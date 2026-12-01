@@ -546,6 +546,10 @@ button.primary:disabled { opacity: .45; cursor: not-allowed; filter: grayscale(.
 .conn-badge { padding: 3px 8px; border-radius: 999px; background: rgba(46,204,138,.14); color: #3ddc97; font-size: 11px; font-weight: 700; }
 .conn-new { width: 100%; justify-content: center; }
 .conn-toast { display: flex; align-items: center; gap: 8px; padding: 10px 14px; margin-bottom: 12px; border-radius: 12px; background: #eef4f0; color: #06120c; font-size: 13px; font-weight: 700; }
+.conn-store { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; margin-bottom: 12px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid var(--hair); color: var(--ink-2); font-size: 13px; line-height: 1.45; }
+.conn-store svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px; color: rgba(255,255,255,.6); }
+.conn-store.warn { background: rgba(245,184,75,.1); border-color: rgba(245,184,75,.3); }
+.conn-store.warn svg, .conn-store.warn b { color: #f5b84b; }
 .conn-sep { margin: 22px 0 8px; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 .conn-head { display: flex; align-items: center; gap: 10px; font-size: 17px; }
 .conn-head b { flex: 1; font-weight: 800; letter-spacing: -.02em; }
@@ -566,6 +570,18 @@ dialog form#fConn { padding: 0; }
 .conn-field { display: flex; gap: 6px; align-items: center; }
 .conn-field input { flex: 1; }
 .conn-err { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: rgba(255,107,107,.08); border: 1px solid rgba(255,107,107,.25); color: var(--ink-2); font-size: 13px; line-height: 1.5; }
+.conn-warn { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: rgba(245,184,75,.08); border: 1px solid rgba(245,184,75,.3); color: var(--ink-2); font-size: 13px; line-height: 1.5; }
+.conn-warn b { color: #f5b84b; }
+.lm-presets { display: flex; gap: 6px; flex-wrap: wrap; margin: 2px 0 6px; }
+.lm-presets button, .lm-url button, #fLocal .actions button { min-height: 44px; white-space: nowrap; }
+.lm-url { flex-wrap: wrap; }
+.lm-url input { min-width: 220px; }
+@media (max-width: 480px) { .lm-url button { flex: 1; } }
+.lm-presets button[aria-pressed="true"] { background: #eef4f0; color: #06120c; border-color: transparent; }
+.lm-busy { margin-top: 12px; font-size: 13px; color: var(--ink-2); line-height: 1.5; }
+.lm-test { margin-top: 12px; }
+.lm-test .conn-check.warn { background: rgba(245,184,75,.14); color: #f5b84b; }
+.ai-slow { display: block; margin-top: 6px; font-size: 12px; color: var(--muted); }
 .conn-ok { display: flex; align-items: center; gap: 12px; }
 .conn-check { width: 40px; height: 40px; border-radius: 50%; background: rgba(46,204,138,.14); color: #3ddc97; display: flex; align-items: center; justify-content: center; font-weight: 800; flex-shrink: 0; }
 .conn-stats { display: flex; gap: 8px; margin: 14px 0 10px; }
@@ -942,6 +958,7 @@ button.primary:hover { background: color-mix(in srgb, var(--cta) 90%, #000); }
 .ai-send:hover { background: color-mix(in srgb, var(--cta) 90%, #000); }
 .ai-send svg { width: 16px; height: 16px; }
 #aiNote { margin-top: 10px; }
+#btnNewChat { white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .ibx, .msg, .ai-empty, .ai-orb, .typing i { animation: none !important; } }
 
 /* ---------- Logótipos ---------- */
@@ -1351,7 +1368,7 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
           <textarea id="aiInput" rows="1" placeholder="Pergunta sobre o teu dinheiro…" aria-label="Pergunta ao assistente"></textarea>
           <button type="submit" class="ai-send" id="aiSend" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
         </form>
-        <div class="hint" id="aiNote">Ao perguntares, um resumo dos teus dados (sem chaves) é enviado à Anthropic. Cada pergunta custa cerca de 0,02–0,05 €.</div>
+        <div class="hint" id="aiNote">Ao perguntares, um resumo dos teus dados (sem chaves) é enviado à Anthropic. Cada pergunta custa cerca de 0,02 a 0,05 €.</div>
       </section>
     </div>
   </div>
@@ -2607,14 +2624,15 @@ document.getElementById('btnDelete').onclick = async () => {
 
 // ---------- Definições: Perfil + Ligações (várias chaves por plataforma) ----------
 const dlgS = document.getElementById('dlgSettings');
+dlgS.addEventListener('close', () => localClose()); // fechar as Definições cancela um teste em curso
 let setTab = 'perfil', keyForm = null, birthEditing = false; // keyForm: { platform, id|null }
 document.getElementById('setTabs').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
-  setTab = b.dataset.t; keyForm = null; birthEditing = false; connW = null; connSaved = null; renderSettings();
+  setTab = b.dataset.t; keyForm = null; birthEditing = false; connW = null; connSaved = null; localClose(); renderSettings();
 });
 function openSettings(tab) {
   if (tab) setTab = tab;
-  keyForm = null; birthEditing = false; connW = null; connSaved = null;
+  keyForm = null; birthEditing = false; connW = null; connSaved = null; localClose();
   renderSettings();
   if (!dlgS.open) dlgS.showModal();
 }
@@ -2672,6 +2690,15 @@ const brokerTile = (pid, size = 36) => `<span class="conn-tile" style="width:${s
 const connEur = (n) => n == null ? '–' : eur0(n);
 function connProgress(n) { return `<div class="conn-prog">${[1, 2, 3].map((i) => `<span class="${i <= n ? 'on' : ''}"></span>`).join('')}</div>`; }
 
+// Onde vivem as chaves (state.secretStore vem do servidor; ausente num servidor antigo = ficheiro)
+function secretStoreHtml() {
+  const st = state.secretStore;
+  if (st && st.kind && st.kind !== 'file') {
+    return `<div class="conn-store" role="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>As chaves ficam no cofre do sistema${st.label ? `: <b style="color:var(--ink)">${esc(st.label)}</b>` : ''}. Ficam cifradas para a tua conta.</span></div>`;
+  }
+  return `<div class="conn-store warn" role="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></svg><span><b>Chaves em texto simples.</b> Ficam no ficheiro de dados deste computador, sem cifra. Não sincronizes essa pasta com a nuvem (OneDrive, Dropbox, iCloud).</span></div>`;
+}
+
 function renderLigacoes() {
   const el = document.getElementById('setLigacoes');
   if (connW) { el.innerHTML = connWizardHtml(); bindConnWizard(); return; }
@@ -2679,6 +2706,7 @@ function renderLigacoes() {
   const saved = connSaved && conns.find((k) => k.id === connSaved);
   el.innerHTML = `
     ${saved ? `<div class="conn-toast">✓ ${esc(brokerName(saved.platform))} ligada${saved.summary ? ` · ${saved.summary.positions} posições` : ''}</div>` : ''}
+    ${secretStoreHtml()}
     <div class="conn-list">
       ${conns.length ? conns.map((k) => `
       <div class="conn-row${k.id === connSaved ? ' new' : ''}">
@@ -2697,6 +2725,7 @@ function renderLigacoes() {
     ${assistantKeysHtml()}`;
   const f = document.getElementById('fKey');
   if (f) f.addEventListener('submit', saveKey);
+  bindLocal();
 }
 
 function connWizardHtml() {
@@ -2768,14 +2797,17 @@ function bindConnWizard() {
 }
 
 function assistantKeysHtml() {
-  return Object.entries(state.platforms).filter(([pid]) => !(state.brokers || []).includes(pid)).map(([pid, pname]) => {
+  const ai = Object.entries(state.platforms).filter(([pid]) => !(state.brokers || []).includes(pid));
+  if (!ai.some(([pid]) => pid === 'local')) ai.push(['local', 'Modelo local']); // servidor antigo: o pedido devolve "Atualiza a Moneta"
+  return ai.map(([pid, pname]) => {
     const keys = state.keys.filter((k) => k.platform === pid);
+    if (pid === 'local') return localGroupHtml(pname, keys);
     return `
     <div class="set-group">
       <div class="set-row" style="border:0;padding-bottom:4px">
         <div class="grow"><div class="set-v" style="font-weight:600">${esc(pname)}</div>
           <div class="tsub">${state.aiProvider === pid ? '<b style="color:#3ddc97">Responde no assistente</b> · ' : ''}${pid === 'gemini' ? 'Gratuito, com limites diários' : 'Pago por utilização'}${keys.length ? ` · ${keys.length} chave${keys.length > 1 ? 's' : ''}` : ''}</div></div>
-        ${keyForm ? '' : `<button type="button" onclick="keyForm={platform:'${pid}',id:null};renderLigacoes()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nova chave</button>`}
+        ${keyForm || localW ? '' : `<button type="button" onclick="keyForm={platform:'${pid}',id:null};renderLigacoes()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nova chave</button>`}
       </div>
       ${keys.map((k) => keyForm && keyForm.id === k.id ? keyFormHtml(pid, k) : `
       <div class="key-card${k.active ? ' active' : ''}">
@@ -2813,6 +2845,148 @@ function keyFormHtml(pid, k) {
     </div>
   </form>`;
 }
+// ---------- Modelo local (Ollama, LM Studio) ----------
+const LOCAL_PRESETS = [['Ollama', 'http://localhost:11434/v1'], ['LM Studio', 'http://localhost:1234/v1']];
+let localW = null; // { baseUrl, models, model, label, phase: 'models'|'test'|'save'|null, error, help, result, ctrl, t0 }
+let localTick = null;
+function localClose() {
+  if (localW?.ctrl) localW.ctrl.abort();
+  clearInterval(localTick); localTick = null; localW = null;
+}
+async function localApi(path, body, signal) {
+  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal });
+  if (r.status === 404) throw new Error('Esta versão da Moneta ainda não sabe usar modelos locais. Atualiza a Moneta e volta a tentar.');
+  const j = await r.json().catch(() => null);
+  if (!j) throw new Error('A Moneta respondeu de forma inesperada. Reinicia a app e tenta outra vez.');
+  if (!r.ok && j.ok !== false) throw new Error(j.error || r.statusText);
+  return j;
+}
+function localGroupHtml(pname, keys) {
+  const w = localW;
+  return `
+    <div class="set-group" id="localGroup">
+      <div class="set-row" style="border:0;padding-bottom:4px">
+        <div class="grow"><div class="set-v" style="font-weight:600">${esc(pname)}</div>
+          <div class="tsub">${state.aiProvider === 'local' ? '<b style="color:#3ddc97">Responde no assistente</b> · ' : ''}No teu computador, sem custos${keys.length ? ` · ${keys.length} modelo${keys.length > 1 ? 's' : ''}` : ''}</div></div>
+        ${w || keyForm ? '' : `<button type="button" id="localNew"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Novo modelo</button>`}
+      </div>
+      ${keys.map((k) => `
+      <div class="key-card${k.active ? ' active' : ''}">
+        <div class="grow">
+          <div class="tname">${esc(k.label)} ${k.active ? '<span class="badge paga">Em uso</span>' : ''}</div>
+          <div class="tsub">${esc(k.model || '')} · ${esc(k.baseUrl || '')}</div>
+        </div>
+        <div class="key-actions">
+          ${k.active ? '' : `<button type="button" class="ghost" onclick="activateKey('${k.id}')">Usar</button>`}
+          <button type="button" class="ghost danger" onclick="deleteKey('${k.id}')">Apagar</button>
+        </div>
+      </div>`).join('')}
+      ${w ? localFormHtml() : ''}
+    </div>`;
+}
+function localFormHtml() {
+  const w = localW, busy = Boolean(w.phase), r = w.result;
+  const preset = LOCAL_PRESETS.find(([, url]) => url === w.baseUrl);
+  return `
+  <form class="key-form" id="fLocal" autocomplete="off">
+    <div class="tname" style="margin-bottom:2px">Novo modelo local</div>
+    <div class="hint" style="margin-top:0">O assistente corre no teu computador e nada sai dele. Abre o Ollama ou o LM Studio antes de continuar. Escolhe um modelo que suporte ferramentas, por exemplo Qwen 2.5 ou 3, ou Llama 3.1, com 7B ou mais.</div>
+    <label id="lmUrlL">Endereço do servidor</label>
+    <div class="lm-presets" role="group" aria-labelledby="lmUrlL">
+      ${LOCAL_PRESETS.map(([name, url]) => `<button type="button" class="ghost" data-preset="${url}" aria-pressed="${preset?.[1] === url}" ${busy ? 'disabled' : ''}>${name}</button>`).join('')}
+    </div>
+    <div class="conn-field lm-url"><input name="baseUrl" type="url" inputmode="url" spellcheck="false" value="${esc(w.baseUrl)}" placeholder="http://localhost:11434/v1" aria-labelledby="lmUrlL" required ${busy ? 'disabled' : ''}>
+      <button type="button" id="lmFind" ${busy || !w.baseUrl ? 'disabled' : ''}>${w.phase === 'models' ? 'A procurar…' : 'Procurar modelos'}</button></div>
+    ${w.models?.length ? `
+    <label for="lmModel">Modelo</label>
+    <select id="lmModel" name="model" ${busy ? 'disabled' : ''}>${w.models.map((m) => `<option value="${esc(m.id)}"${m.id === w.model ? ' selected' : ''}>${esc(m.id)}</option>`).join('')}</select>
+    <label for="lmLabel">Nome <span class="tsub">(opcional)</span></label>
+    <input id="lmLabel" name="label" value="${esc(w.label || '')}" placeholder="${esc(preset ? preset[0] : 'Modelo local')} · ${esc(w.model || '')}" ${busy ? 'disabled' : ''}>` : ''}
+    <div aria-live="polite">
+      ${w.phase === 'test' ? `<div class="lm-busy">A testar <b>${esc(w.model)}</b>… <span id="lmSecs">0 s</span>. Da primeira vez o modelo tem de carregar e pode demorar até um minuto.</div>` : ''}
+      ${w.error ? `<div class="conn-err" role="alert">${esc(w.error)}${w.help ? `<div class="tsub" style="margin-top:6px">${esc(w.help)}</div>` : ''}</div>` : ''}
+      ${r && !busy ? `
+      <div class="conn-ok lm-test"><span class="conn-check${r.tools ? '' : ' warn'}">${r.tools ? '✓' : '!'}</span><div><b>O modelo respondeu</b><div class="tsub">Em ${(r.ms / 1000).toLocaleString('pt-PT', { maximumFractionDigits: 1 })} s${r.reply ? ` · “${esc(String(r.reply).slice(0, 80))}”` : ''}</div></div></div>
+      ${r.tools ? `<div class="conn-perm" style="margin-top:12px"><div><span>Ler os teus dados</span><b class="pos">Sim</b></div><div><span>Enviar dados para fora</span><b>Nunca</b></div></div>`
+        : '<div class="conn-warn"><b>Este modelo não suporta ferramentas.</b> Pode conversar, mas não consegue ler os teus dados, por isso as respostas sobre o teu património vão ser genéricas. Para isso, experimenta Qwen 2.5 ou Llama 3.1.</div>'}` : ''}
+    </div>
+    <div class="actions" style="margin-top:14px">
+      <span class="sp"></span>
+      <button type="button" id="lmCancel">${w.phase === 'test' ? 'Cancelar teste' : 'Cancelar'}</button>
+      ${w.models?.length ? (r && !busy
+        ? `<button type="submit" class="primary">Guardar e usar</button>`
+        : `<button type="button" class="primary" id="lmTest" ${busy || !w.model ? 'disabled' : ''}>${w.phase === 'test' ? 'A testar…' : 'Testar'}</button>`) : ''}
+    </div>
+  </form>`;
+}
+function localRender(focusSel) {
+  renderLigacoes();
+  if (focusSel) document.querySelector(focusSel)?.focus();
+}
+function bindLocal() {
+  const nb = document.getElementById('localNew');
+  if (nb) nb.onclick = () => { localW = { baseUrl: LOCAL_PRESETS[0][1], models: null, model: '', label: '' }; localRender('#fLocal [data-preset]'); };
+  const f = document.getElementById('fLocal');
+  if (!f) return;
+  const reset = () => { localW.models = null; localW.model = ''; localW.result = null; localW.error = null; };
+  f.querySelectorAll('[data-preset]').forEach((b) => b.onclick = () => { localW.baseUrl = b.dataset.preset; reset(); localRender(`#fLocal [data-preset="${b.dataset.preset}"]`); });
+  const url = f.querySelector('[name="baseUrl"]');
+  url.oninput = () => { localW.baseUrl = url.value.trim(); document.getElementById('lmFind').disabled = !localW.baseUrl; };
+  url.onchange = () => { reset(); localRender('#fLocal [name="baseUrl"]'); };
+  url.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); document.getElementById('lmFind').click(); } };
+  const sel = f.querySelector('#lmModel');
+  if (sel) sel.onchange = () => { localW.model = sel.value; localW.result = null; localW.error = null; localRender('#lmModel'); };
+  const lab = f.querySelector('#lmLabel');
+  if (lab) lab.oninput = () => { localW.label = lab.value; };
+  document.getElementById('lmCancel').onclick = () => {
+    if (localW.phase === 'test') { localW.ctrl?.abort(); return; }
+    localClose(); localRender('#localNew');
+  };
+  document.getElementById('lmFind').onclick = async () => {
+    if (!localW.baseUrl) return;
+    reset(); localW.phase = 'models'; localRender();
+    try {
+      const r = await localApi('/api/local-llm/models', { baseUrl: localW.baseUrl });
+      if (!localW) return;
+      if (!r.ok) Object.assign(localW, { error: r.error || 'Não encontrei o servidor.', help: 'Confirma o endereço. No LM Studio, liga também o servidor local no separador Developer.' });
+      else if (!r.models?.length) Object.assign(localW, { error: 'O servidor respondeu, mas não tem modelos instalados.', help: 'No Ollama corre “ollama pull qwen2.5:7b” no terminal. No LM Studio, descarrega um modelo e carrega-o. Depois procura outra vez.' });
+      else Object.assign(localW, { models: r.models, model: r.models[0].id });
+    } catch (err) { if (localW) Object.assign(localW, { error: err.message, help: null }); }
+    if (!localW) return;
+    localW.phase = null; localRender(localW.models ? '#lmModel' : '#lmFind');
+  };
+  const tb = document.getElementById('lmTest');
+  if (tb) tb.onclick = async () => {
+    Object.assign(localW, { phase: 'test', error: null, help: null, result: null, ctrl: new AbortController(), t0: Date.now() });
+    localRender('#lmCancel');
+    clearInterval(localTick);
+    localTick = setInterval(() => { const s = document.getElementById('lmSecs'); if (s && localW) s.textContent = `${Math.round((Date.now() - localW.t0) / 1000)} s`; }, 1000);
+    try {
+      const r = await localApi('/api/local-llm/test', { baseUrl: localW.baseUrl, model: localW.model }, localW.ctrl.signal);
+      if (!localW) return;
+      if (r.ok) localW.result = r;
+      else Object.assign(localW, { error: r.error || 'O modelo não respondeu.', help: 'Confirma que o modelo está carregado no Ollama ou no LM Studio e tenta outra vez.' });
+    } catch (err) {
+      if (!localW) return;
+      localW.error = err.name === 'AbortError' ? 'Teste cancelado.' : err.message;
+    }
+    clearInterval(localTick); localTick = null;
+    localW.phase = null; localW.ctrl = null;
+    localRender(localW.result ? '#fLocal button[type="submit"]' : '#lmTest');
+  };
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    if (!localW.result || localW.phase) return; // só se guarda depois de um teste bem-sucedido
+    const w = localW, preset = LOCAL_PRESETS.find(([, u]) => u === w.baseUrl);
+    const label = (w.label || '').trim() || `${preset ? preset[0] : 'Modelo local'} · ${w.model}`;
+    w.phase = 'save'; localRender();
+    try {
+      state = await api('/api/keys', { method: 'POST', body: { platform: 'local', label, key: w.baseUrl, secret: w.model, activate: true } });
+      localClose(); renderSettings(); loadAll(true).catch(() => {});
+    } catch (err) { Object.assign(w, { phase: null, error: err.message, help: null }); localRender(); }
+  };
+}
+
 async function keyOp(promise) {
   try { state = await promise; renderSettings(); loadAll(true).catch(() => {}); }
   catch (e) { alert(e.message); }
@@ -2827,6 +3001,7 @@ async function saveKey(e) {
 function activateKey(id) { keyOp(api(`/api/keys/${id}/activate`, { method: 'POST' })); }
 function deleteKey(id) {
   const k = state.keys.find((x) => x.id === id);
+  if (k.platform === 'local') { if (confirm(`Apagar “${k.label}” da Moneta?\n\nO modelo continua instalado no ${k.baseUrl?.includes(':1234') ? 'LM Studio' : 'Ollama'}.`)) keyOp(api(`/api/keys/${id}`, { method: 'DELETE' })); return; }
   if (!confirm(`Apagar a chave “${k.label}” deste computador?\n\nIsto não a desativa na ${state.platforms[k.platform] || 'plataforma'}. Se já não a usas, apaga-a também lá.`)) return;
   keyOp(api(`/api/keys/${id}`, { method: 'DELETE' }));
 }
@@ -2990,7 +3165,7 @@ document.getElementById('inboxList').addEventListener('click', (e) => {
 
 // ---------- Assistente: conversa (Claude, em streaming) ----------
 let chat = []; // { role: 'user' | 'assistant', content }
-let chatBusy = false;
+let chatBusy = false, chatSlow = false;
 const SUGGESTIONS = [
   'Como está o meu património e o que mudou?',
   'Quanto consigo juntar para a entrada da casa até ao fim de 2027?',
@@ -3019,12 +3194,16 @@ function md(text) {
 function renderChat() {
   const box = document.getElementById('aiMsgs');
   const key = hasAiKey();
-  document.getElementById('aiStatus').innerHTML = !key ? 'sem chave para o assistente' : chatBusy ? 'a pensar…' : `${state.aiProvider === 'gemini' ? 'Google Gemini' : 'Claude Opus 5.5'} · os teus dados de hoje`;
+  document.getElementById('aiNote').textContent = {
+    local: 'O modelo corre neste computador: as perguntas e os teus dados não saem dele e não há custos. As respostas podem ser mais lentas.',
+    gemini: 'Ao perguntares, um resumo dos teus dados (sem chaves) é enviado à Google. O plano gratuito tem limites diários.',
+  }[state.aiProvider] || 'Ao perguntares, um resumo dos teus dados (sem chaves) é enviado à Anthropic. Cada pergunta custa cerca de 0,02 a 0,05 €.';
+  document.getElementById('aiStatus').innerHTML = !key ? 'sem chave para o assistente' : chatBusy ? 'a pensar…' : state.aiProvider === 'local' ? `Modelo local · ${esc(state.keys.find((k) => k.platform === 'local' && k.active)?.model || 'no teu computador')}` : `${state.aiProvider === 'gemini' ? 'Google Gemini' : 'Claude Opus 5.5'} · os teus dados de hoje`;
   document.getElementById('aiOrb').dataset.busy = String(chatBusy);
   document.getElementById('aiForm').classList.toggle('off', !key);
   if (!key) {
     box.innerHTML = `<div class="ai-empty"><div class="ai-orb big"></div><h4>Liga o teu assistente</h4>
-      <p>Adiciona uma chave em Definições → Ligações → Assistente: <b>Google Gemini</b> (gratuita, em aistudio.google.com) ou <b>Anthropic</b> (paga, em console.anthropic.com). A chave fica só neste computador.</p>
+      <p>Adiciona uma chave em Definições → Ligações → Assistente: <b>Google Gemini</b> (gratuita, em aistudio.google.com) ou <b>Anthropic</b> (paga, em console.anthropic.com), ou um modelo local (<b>Ollama</b> ou <b>LM Studio</b>). A chave fica só neste computador.</p>
       <button class="primary" type="button" onclick="openSettings('ligacoes')">Adicionar chave</button></div>`;
     return;
   }
@@ -3036,7 +3215,7 @@ function renderChat() {
   }
   box.innerHTML = chat.map((m, i) => `<div class="msg ${m.role}${m.error ? ' err' : ''}">
       ${m.role === 'assistant' ? '<span class="ai-orb sm"></span>' : ''}
-      <div class="bubble m">${m.role === 'user' ? `<p>${esc(m.content)}</p>` : (m.content ? md(m.content) : '<span class="typing"><i></i><i></i><i></i></span>')}
+      <div class="bubble m">${m.role === 'user' ? `<p>${esc(m.content)}</p>` : (m.content ? md(m.content) : `<span class="typing"><i></i><i></i><i></i></span>${chatSlow ? '<span class="ai-slow">O modelo local está a arrancar. A primeira resposta pode demorar até um minuto.</span>' : ''}`)}
       ${m.note ? `<div class="msg-note">${esc(m.note)}</div>` : ''}</div></div>`).join('');
   box.scrollTop = box.scrollHeight;
 }
@@ -3050,7 +3229,8 @@ async function askAssistant(question) {
   chat.push({ role: 'user', content: question });
   const reply = { role: 'assistant', content: '' };
   chat.push(reply);
-  chatBusy = true; renderChat();
+  chatBusy = true; chatSlow = false; renderChat();
+  const slowT = state.aiProvider === 'local' ? setTimeout(() => { if (chatBusy && !reply.content) { chatSlow = true; renderChat(); } }, 6000) : null;
   const input = document.getElementById('aiInput'); input.value = ''; autosize();
   try {
     const history = chat.filter((m) => m !== reply && !m.error).map((m) => ({ role: m.role, content: m.content }));
@@ -3076,7 +3256,7 @@ async function askAssistant(question) {
   } catch (e) {
     reply.error = true; reply.content = 'Não consegui responder: ' + e.message;
   } finally {
-    chatBusy = false; renderChat();
+    clearTimeout(slowT); chatBusy = false; chatSlow = false; renderChat();
   }
 }
 const aiInput = document.getElementById('aiInput');
