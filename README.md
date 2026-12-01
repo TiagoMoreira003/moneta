@@ -30,7 +30,9 @@ It was built for an investor in Portugal (the interface is in European Portugues
 | | |
 |---|---|
 | **Visão geral** | Net worth, distribution by category, evolution over time, interest and upcoming dividends. |
-| **Investimentos** | A ledger of every position: weight, value, open profit, sector and type breakdown. |
+| **Investimentos** | A ledger of every position across Trading 212 and IBKR: weight, value, open profit, sector and type breakdown. |
+| **Real return** | Your annual return (IRR) for the whole account or only the invested money, next to the same money put into an index (VWCE or S&P 500) on the same days. |
+| **Dividends** | A calendar of what you received in the last 12 months and an estimate for the next 12, month by month, with gross and withheld amounts. |
 | **Impostos** | An estimate of the capital gains and dividend tax to set aside, from your real Trading 212 history. |
 | **Objetivos** | Savings goals with a projection: when you'll get there at your pace, and how much per month you'd need. |
 | **Assistente** | Ask questions about your money, using Claude or Google Gemini with your own key. |
@@ -39,6 +41,10 @@ It was built for an investor in Portugal (the interface is in European Portugues
 <p align="center">
   <img src="docs/images/investments.png" alt="Investments ledger" width="440">
   <img src="docs/images/goals.png" alt="Goals page" width="440">
+</p>
+
+<p align="center">
+  <img src="docs/images/dividends.png" alt="Dividend calendar: received and estimated dividends per month" width="900">
 </p>
 
 ## Quick start
