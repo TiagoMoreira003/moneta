@@ -195,11 +195,17 @@ export async function validar({ screenshots = true } = {}) {
               await page.waitForTimeout(400);
               ok(await page.locator('.g-money .gm-bar span:not(.gm-free)').count() > 0, `${where}: depois de repartir, a faixa mostra a parte do objetivo`);
               ok(/300/.test(await page.locator('.gm-legend').innerText()), `${where}: a legenda mostra os 300 € atribuídos`);
-              if (await page.locator('.g-main .g-chart').count())
-                ok(await page.locator('.g-main .g-chart path[stroke-width="2.5"]').count() === 1, `${where}: o gráfico do objetivo mostra o caminho real (histórico)`);
+              if (await page.locator('.g-main .g-chart').count()) {
+                const real = page.locator('.g-main .g-chart path[stroke-width="2.5"]');
+                ok(await real.count() === 1, `${where}: o gráfico do objetivo mostra o caminho real (histórico)`);
+                const wReal = await real.evaluate((p) => p.getBBox().width).catch(() => 0);
+                ok(wReal > 150, `${where}: o histórico ocupa a sua fatia do gráfico (${Math.round(wReal)} de 760)`);
+                ok(/desde /.test(await page.locator('.g-main .g-axis').innerText()), `${where}: o gráfico diz desde quando há histórico`);
+              }
+              ok(!/Atribuíste 0\s?€/.test(await page.locator('.g-money').innerText()), `${where}: nunca avisa "0 € a mais"`);
               await page.getByRole('button', { name: 'Histórico' }).click();
               ok(await page.locator('#dlgGoalHist').evaluate((d) => d.open), `${where}: a janela "Histórico" abre`);
-              ok(await page.locator('#dlgGoalHist .gh-sum').count() === 1, `${where}: o "Histórico" resume a evolução do valor`);
+              ok(await page.locator('#dlgGoalHist .gh-now').count() === 1, `${where}: o "Histórico" resume a evolução do valor`);
               await page.keyboard.press('Escape');
             } else await page.keyboard.press('Escape');
           }
