@@ -245,6 +245,55 @@ body.privacy .m { filter: blur(.42em); user-select: none; }
 .rt-verdict b { font-weight: 800; }
 .rt-verdict .tsub { max-width: 520px; line-height: 18px; }
 .rt .empty { grid-column: 1 / -1; padding: 12px 0; text-align: left; }
+/* Calendário de dividendos: 12 colunas mensais. Recebido = verde sólido; estimado = contorno tracejado
+   (a mesma linguagem sólido/tracejado da Distribuição e da Rentabilidade). A cor por empresa fica só na lista. */
+.dv { margin-top: 20px; display: flex; flex-direction: column; gap: 22px; scroll-margin-top: 96px; }
+.dv-sum { display: flex; gap: 32px; flex-wrap: wrap; }
+.dv-sum div { display: flex; flex-direction: column; gap: 4px; }
+.dv-sum .l { font-size: 12px; color: var(--muted); font-weight: 600; }
+.dv-sum b { font-size: 28px; font-weight: 800; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+.dv-sum .est b { color: var(--ink-2); }
+.dv-sum small { font-size: 12px; color: var(--muted); }
+.dv-cols { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; align-items: end; }
+.dv-col { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 6px 2px 4px; border-radius: 10px; background: transparent; color: var(--muted); min-height: 44px; }
+.dv-col:hover { background: rgba(255,255,255,.04); color: var(--ink-2); }
+.dv-col[aria-pressed="true"] { background: rgba(255,255,255,.07); color: var(--ink); }
+.dv-col .v { font-size: 11px; font-weight: 700; color: var(--ink-2); font-variant-numeric: tabular-nums; text-align: center; min-height: 14px; }
+.dv-bar { height: 120px; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; }
+.dv-bar span { display: block; border-radius: 4px; min-height: 3px; }
+.dv-col .got { background: #3ddc97; }
+.dv-col .est { box-shadow: inset 0 0 0 1.5px rgba(61,220,151,.55); background: repeating-linear-gradient(180deg, rgba(61,220,151,.16) 0 4px, transparent 4px 7px); }
+.dv-col .unk { align-self: center; width: 6px; height: 6px !important; min-height: 6px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--muted); }
+.dv-col .m { font-size: 11px; font-weight: 600; text-align: center; text-transform: lowercase; }
+.dv-col .m1 { display: none; }
+.dv-list { display: flex; flex-direction: column; }
+.dv-mh { display: flex; justify-content: space-between; gap: 12px; padding: 14px 0 6px; font-size: 13px; font-weight: 800; color: var(--ink); border-bottom: 1px solid var(--line); }
+.dv-mh span { font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.dv-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--hair); }
+.dv-row:last-child { border-bottom: 0; }
+.dv-row .n { font-size: 13.5px; font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dv-row .s { grid-column: 2; font-size: 12px; color: var(--muted); }
+.dv-row .a { grid-row: 1 / 3; grid-column: 3; text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+.dv-row .a.est { color: var(--ink-2); font-weight: 700; }
+.dv-row .ic { grid-row: 1 / 3; }
+.dv-foot { display: flex; justify-content: space-between; gap: 8px 20px; flex-wrap: wrap; padding-top: 14px; border-top: 1px solid var(--hair); font-size: 12px; color: var(--muted); line-height: 18px; }
+.dv .empty { padding: 12px 0; text-align: left; }
+.dv .banner { margin: 0; }
+.banner.warn { background: rgba(245,184,75,.1); color: var(--ink-2); box-shadow: inset 0 0 0 1px rgba(245,184,75,.28); }
+.banner.warn b { color: #f5b84b; }
+@media (max-width: 720px) {
+  .dv { padding: 18px; gap: 18px; }
+  .dv-sum { gap: 20px; } .dv-sum b { font-size: 24px; }
+  .dv-cols { gap: 3px; } .dv-col { padding: 4px 0; } .dv-bar { height: 90px; }
+  .dv-col .v { display: none; } .dv-col .m3 { display: none; } .dv-col .m1 { display: block; }
+}
+/* Resumo no cartão da Visão geral */
+.dvs-tot { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+.dvs-tot div { padding: 10px 12px; border-radius: 12px; background: var(--card-2); display: flex; flex-direction: column; gap: 2px; }
+.dvs-tot div > span { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+.dvs-tot b { font-size: 17px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.dvs-amt { font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dvs-link { margin-top: auto; align-self: flex-start; font-size: 13px; font-weight: 700; color: var(--accent); padding: 10px 0 0; min-height: 44px; display: inline-flex; align-items: center; }
 @media (max-width: 720px) {
   .rt { grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 18px; } .rt-main b { font-size: 34px; } .rt-main p { max-width: none; }
   .rt-row { grid-template-columns: minmax(0, 1fr); gap: 4px; } .rt-row .v { text-align: left; }
@@ -1252,6 +1301,7 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
   <div class="page-head inv-head"><div><div class="eyebrow" id="brokerMeta">Trading 212 · ações e ETFs</div><h1 class="page-title">Investimentos</h1></div>
     <div class="inv-totals" id="invTotals"></div></div>
   <div id="brokerBody"></div>
+  <div id="dvBody"></div>
   <div id="rtBody"></div>
 
   </div>
@@ -1549,7 +1599,7 @@ async function loadAll(refresh = false) {
     api('/api/state'),
     refresh ? api('/api/broker/refresh', { method: 'POST' }) : api('/api/summary'),
   ]);
-  if (refresh) rtData = {}; // o valor da conta mudou: a rentabilidade volta a ser calculada
+  if (refresh) { rtData = {}; dvData = null; } // o valor da conta mudou: rentabilidade e dividendos voltam a ser calculados
   render();
 }
 
@@ -1670,8 +1720,26 @@ function renderRing() {
 // ---------- Próximos dividendos (pelos meses habituais) ----------
 const MONTHS = { jan: 0, fev: 1, mar: 2, abr: 3, mai: 4, jun: 5, jul: 6, ago: 7, set: 8, out: 9, nov: 10, dez: 11 };
 const MONTH_NAMES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+// Com o calendário calculado no servidor, o cartão diz quanto e quando; sem ele, só os meses habituais
 function renderNextDiv() {
   const el = document.getElementById('nextDiv');
+  if (state?.settings.t212.configured && !dvData && !dvLoading) loadDividends();
+  const d = dvData;
+  if (d?.configured && !d.error && (d.received12 || d.expected12 || d.upcoming?.length)) {
+    const ym = (s) => MONTH_NAMES[Number(s.slice(5, 7)) - 1].slice(0, 3);
+    const thisYm = new Date().toISOString().slice(0, 7);
+    el.innerHTML = `<div class="dvs-tot">
+        <div><span>Recebido, 12 meses</span><b>${eur(d.received12)}</b></div>
+        <div><span>Estimado, próximos 12</span><b>≈ ${eur(d.expected12)}</b></div></div>
+      ${(d.upcoming || []).map((u) => `<div class="drow">
+        ${logoTile(u)}
+        <div class="grow"><div class="tl">${esc(u.name || u.short)}</div></div>
+        <span class="pill ${u.ym === thisYm ? '' : 'blue'}">${u.ym === thisYm ? 'este mês' : ym(u.ym)}</span>
+        <span class="dvs-amt">${u.net == null ? '<span class="muted">por saber</span>' : '≈ ' + eur(u.net)}</span>
+      </div>`).join('')}
+      <a class="dvs-link" href="#investimentos" onclick="dvJump = true">Ver calendário</a>`;
+    return;
+  }
   const br = sum.broker;
   const payers = br && br.positions ? br.positions.filter((p) => p.dividend?.status === 'paga') : [];
   if (!payers.length) { el.innerHTML = '<div class="empty" style="padding:12px">Nenhuma posição paga dividendos.</div>'; return; }
@@ -1866,6 +1934,7 @@ function renderBroker() {
   if (invSel !== 'all' && !list.some((b) => b.id === invSel)) invSel = 'all';
   // A rentabilidade é um cartão à parte: uma falha nela nunca pode esconder as posições
   try { renderReturns(); } catch (e) { console.error('[rentabilidade]', e); document.getElementById('rtBody').innerHTML = ''; }
+  try { renderDividends(); } catch (e) { console.error('[dividendos]', e); document.getElementById('dvBody').innerHTML = ''; }
   if (!list.length) { el.innerHTML = `<div class="empty">Sem corretora ligada. <a href="#" onclick="openSettings('ligacoes');return false">Adicionar uma ligação</a></div>`; meta.textContent = ''; totals.innerHTML = ''; return; }
   if (invSel !== 'all' && !list.some((b) => b.id === invSel)) invSel = 'all';
   if (list.length < 2) invSel = 'all';
@@ -1935,6 +2004,81 @@ function renderBroker() {
       </section>
       <aside class="card lg-rail${side ? ' has-ib' : ''}" aria-label="Distribuição">${side}<div class="lg-sect">${railHtml(order, tot, c, multi ? 'da carteira junta' : several ? 'desta conta' : 'da carteira')}</div></aside>
     </div>`;
+}
+
+// ---------- Investimentos: calendário de dividendos (Trading 212, valores líquidos) ----------
+// Os meses passados vêm do histórico; os próximos são estimados no servidor (último valor por ação × ações de hoje).
+let dvData = null, dvLoading = false, dvView = 'next', dvSel = null, dvJump = false;
+try { dvView = localStorage.getItem('dvView') || 'next'; } catch {}
+function setDvView(v) { dvView = v; dvSel = null; try { localStorage.setItem('dvView', v); } catch {} renderDividends(); }
+function setDvSel(ym) { dvSel = dvSel === ym ? null : ym; renderDividends(); }
+async function loadDividends() {
+  if (dvLoading) return;
+  dvLoading = true;
+  try { dvData = await api('/api/dividends'); }
+  catch (e) { dvData = { error: /404|Not Found/i.test(e.message) ? 'Esta versão do servidor ainda não tem o calendário. Reinicia a Moneta.' : e.message }; }
+  dvLoading = false;
+  renderDividends();
+  if (sum) renderNextDiv();
+}
+function renderDividends() {
+  const el = document.getElementById('dvBody');
+  const list = state ? brokerList() : [];
+  if (!state?.settings.t212.configured || invSel === 'ibkr' || !list.length) { el.innerHTML = ''; return; }
+  if (!dvData && !dvLoading) loadDividends();
+  const d = dvData;
+  const onlyT212 = list.some((b) => b.id === 'ibkr') ? 'Só Trading 212' : 'Trading 212';
+  const seg = `<div class="seg" role="group" aria-label="Período">${[['next', 'Próximos 12 meses'], ['past', 'Últimos 12 meses']].map(([id, n]) =>
+    `<button type="button" class="${dvView === id ? 'on' : ''}" aria-pressed="${dvView === id}" onclick="setDvView('${id}')">${n}</button>`).join('')}</div>`;
+  const shell = (body, withSeg = true) => {
+    el.innerHTML = `<section class="card dv" id="dividendos" aria-label="Calendário de dividendos">
+      <div class="rt-head"><div><h2 class="rt-t">Calendário de dividendos</h2><span class="tsub">${onlyT212} · valores líquidos, depois da retenção na fonte</span></div>${withSeg ? seg : ''}</div>${body}</section>`;
+    if (dvJump) { dvJump = false; document.getElementById('dividendos').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+  };
+  if (!d) return shell('<div class="empty">A ler os dividendos da conta…</div>', false);
+  if (d.error) return shell(`<div class="empty">Não foi possível ler os dividendos: ${esc(d.error)} <button type="button" onclick="dvData=null;renderDividends()">Tentar outra vez</button></div>`, false);
+  if (!d.configured) { el.innerHTML = ''; return; }
+
+  const noPerm = d.missing?.includes('history:dividends');
+  const banner = noPerm ? `<div class="banner warn"><div class="grow">A chave da Trading 212 não tem a permissão de leitura de <b>dividendos</b>, por isso só aparecem os meses habituais, sem valores recebidos.</div><button type="button" onclick="openSettings('ligacoes')">Rever ligação</button></div>` : '';
+  const months = dvView === 'past' ? d.past : d.next;
+  const total = (m) => dvView === 'past' ? m.net : (m.received || 0) + (m.expected || 0);
+  const any = (d.past || []).some((m) => m.items.length) || (d.next || []).some((m) => m.items.length);
+  if (!any) return shell(banner + '<div class="empty">Ainda não recebeste dividendos e nenhuma posição atual costuma pagar.</div>');
+
+  const max = Math.max(...months.map(total), 0.01);
+  const mName = (ym) => MONTH_NAMES[Number(ym.slice(5, 7)) - 1];
+  const H = (v) => `${Math.max(v / max * 100, v > 0 ? 3 : 0)}%`;
+  const cols = months.map((m) => {
+    const got = dvView === 'past' ? m.net : m.received || 0, est = dvView === 'past' ? 0 : m.expected || 0;
+    const unk = dvView === 'next' && m.items.some((i) => i.estimated && i.net == null) && !got && !est;
+    const t = got + est, label = `${mName(m.ym)} ${m.ym.slice(0, 4)}: ${t ? (est ? '≈ ' : '') + fmtEur(t) : unk ? 'valor por saber' : 'sem dividendos'}`;
+    return `<button type="button" class="dv-col" aria-pressed="${dvSel === m.ym}" aria-label="${esc(label)}" title="${esc(label)}" onclick="setDvSel('${m.ym}')">
+      <span class="v">${t ? (privacy ? '•••' : t.toFixed(2).replace('.', ',')) : ''}</span>
+      <span class="dv-bar" aria-hidden="true">${est ? `<span class="est" style="height:${H(est)}"></span>` : ''}${got ? `<span class="got" style="height:${H(got)}"></span>` : ''}${unk ? '<span class="unk"></span>' : ''}</span>
+      <span class="m m3">${mName(m.ym).slice(0, 3)}</span><span class="m m1">${mName(m.ym)[0]}</span></button>`;
+  }).join('');
+
+  // Lista por mês: só os meses com pagamentos (ou o mês escolhido no gráfico)
+  const shown = months.filter((m) => m.items.length && (!dvSel || m.ym === dvSel));
+  const row = (i) => {
+    const est = dvView === 'next' && i.estimated;
+    const sub = est ? (i.net == null ? 'costuma pagar neste mês · valor por saber' : 'estimado a partir do último pagamento')
+      : `recebido a ${ddmm(i.date.slice(0, 10))}${i.gross ? ` · bruto ${fmtEur(i.gross)}, retido ${fmtEur(i.withheld || 0)}` : ''}`;
+    return `<div class="dv-row">${logoTile(i)}<span class="n">${esc(i.name || i.short)}</span><span class="s">${privacy && !est ? 'recebido' : esc(sub)}</span>
+      <span class="a ${est ? 'est' : ''}">${i.net == null ? '<span class="muted">–</span>' : (est ? '≈ ' : '') + eur(i.net)}</span></div>`;
+  };
+  const listHtml = shown.length ? shown.map((m) => `<div class="dv-mh">${cap(mName(m.ym))} ${m.ym.slice(0, 4)}<span>${total(m) ? (dvView === 'next' && m.expected ? '≈ ' : '') + eur(total(m)) : ''}</span></div>${m.items.map(row).join('')}`).join('')
+    : `<div class="empty">${dvSel ? `Sem dividendos em ${mName(dvSel)}.` : 'Sem dividendos neste período.'}</div>`;
+
+  const sumHtml = `<div class="dv-sum">
+      <div><span class="l">Recebido nos últimos 12 meses</span><b>${eur(d.received12)}</b></div>
+      <div class="est"><span class="l">Estimado para os próximos 12</span><b>≈ ${eur(d.expected12)}</b>${d.unknownCount ? `<small>mais ${d.unknownCount} ${d.unknownCount === 1 ? 'pagamento' : 'pagamentos'} por saber</small>` : ''}</div></div>`;
+  shell(`${banner}${sumHtml}
+    <div class="dv-cols" role="group" aria-label="Dividendos por mês; escolhe um mês para filtrar a lista">${cols}</div>
+    <div class="dv-list">${listHtml}</div>
+    <div class="dv-foot"><span>${dvView === 'next' ? 'Verde sólido: já recebido. Tracejado: estimado com o último valor por ação × as ações que tens hoje. Os cortes de dividendo e o câmbio podem mudar o valor.' : 'Valores que chegaram à conta, depois da retenção no país de origem.'}</span>
+      <a href="#impostos">Ver retenções e IRS em Impostos</a></div>`);
 }
 
 // ---------- Investimentos: rentabilidade real (TIR) e o mesmo dinheiro num índice ----------
@@ -3429,6 +3573,11 @@ function route() {
     if (v === 'assistente' && state) renderAssistant();
     if (v === 'objetivos' && state) renderGoals();
     enterView(document.getElementById('v-' + v));
+    // "Ver calendário" na Visão geral: desce até aos dividendos em vez de ficar no topo de Investimentos
+    if (v === 'investimentos' && dvJump && document.getElementById('dividendos')) {
+      dvJump = false;
+      requestAnimationFrame(() => document.getElementById('dividendos').scrollIntoView({ block: 'start' }));
+    }
     // Os gráficos de páginas escondidas não sabem o tamanho; acerta-o agora
     requestAnimationFrame(() => { for (const c of [line, brokerPie]) if (c) c.resize(); });
   }

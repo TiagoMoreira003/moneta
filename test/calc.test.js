@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { dividendTax, pprCap, pprDeductionLeft, projectGrowth, xirr, benchmarkValue } = require('../lib/calc');
+const { dividendTax, pprCap, pprDeductionLeft, projectGrowth, xirr, benchmarkValue, estimateDividends } = require('../lib/calc');
 
 test('dividendTax: credit below Portuguese tax', () => {
   const r = dividendTax({ gross: 100, withheldAbroad: 15 });
@@ -94,4 +94,42 @@ test('benchmarkValue: deposit before the index existed is flagged', () => {
   const r = benchmarkValue([{ date: '2018-01-01', amount: 100 }], [{ date: '2019-01-01', close: 50 }]);
   assert.equal(r.startsLate, true);
   assert.equal(r.value, 100);
+});
+
+const pay = (date, ticker, net, qty, gross = net, withheld = 0) => ({ date, ticker, net, gross, withheld, qty });
+
+test('estimateDividends: repeats last-year months at latest per-share value', () => {
+  const r = estimateDividends(
+    [pay('2026-02-10', 'A', 1, 10, 1.2, 0.2), pay('2026-05-10', 'A', 2, 10, 2.4, 0.4), pay('2025-11-10', 'A', 9, 10)],
+    [{ ticker: 'A', quantity: 20 }], '2026-12-01');
+  assert.deepEqual(r, [
+    { ym: '2027-02', ticker: 'A', net: 4, gross: 4.8, withheld: 0.8 },
+    { ym: '2027-05', ticker: 'A', net: 4, gross: 4.8, withheld: 0.8 },
+  ]);
+});
+
+test('estimateDividends: current month counts, unless already received', () => {
+  const p = [pay('2025-12-05', 'A', 1, 1), pay('2026-06-05', 'A', 1, 1)];
+  assert.deepEqual(estimateDividends(p, [{ ticker: 'A', quantity: 1 }], '2026-12-01').map((e) => e.ym), ['2026-12', '2027-06']);
+  const got = estimateDividends([...p, pay('2026-12-02', 'A', 1, 1)], [{ ticker: 'A', quantity: 1 }], '2026-12-20');
+  assert.deepEqual(got.map((e) => e.ym), ['2027-06']);
+});
+
+test('estimateDividends: two payments in one month stay separate', () => {
+  const r = estimateDividends([pay('2026-05-02', 'N', 1, 2), pay('2026-05-20', 'N', 3, 2)], [{ ticker: 'N', quantity: 4 }], '2026-12-01');
+  assert.deepEqual(r.map((e) => [e.ym, e.net]), [['2027-05', 6], ['2027-05', 6]]);
+});
+
+test('estimateDividends: missing qty uses the payment as is', () => {
+  const r = estimateDividends([pay('2026-03-01', 'A', 5, null)], [{ ticker: 'A', quantity: 100 }], '2026-12-01');
+  assert.equal(r[0].net, 5);
+});
+
+test('estimateDividends: months fallback with unknown value, sold tickers ignored', () => {
+  const r = estimateDividends([pay('2026-03-01', 'S', 5, 1), pay('2024-01-01', 'M', 5, 1)],
+    [{ ticker: 'S', quantity: 0 }, { ticker: 'M', quantity: 3, months: [0, 11] }], '2026-12-01');
+  assert.deepEqual(r, [
+    { ym: '2026-12', ticker: 'M', net: null, gross: null, withheld: null },
+    { ym: '2027-01', ticker: 'M', net: null, gross: null, withheld: null },
+  ]);
 });
