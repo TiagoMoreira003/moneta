@@ -426,16 +426,37 @@ button.lg-row.open { border-bottom-color: transparent; }
 .al-line i { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
 .al-line input { width: 120px; flex-shrink: 0; text-align: right; }
 .g-foot { gap: 8px; }
-.gh-sum { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; padding: 14px 16px; border-radius: 14px; background: #18201c; }
-.gh-sum > div { display: flex; flex-direction: column; gap: 2px; }
-.gh-sum b { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.gh-arrow { color: var(--muted); padding-bottom: 3px; }
-.gh-delta { margin-left: auto; font-weight: 800; padding-bottom: 3px; }
-.gh-spark { display: block; width: 100%; height: 70px; margin: 12px 0 0; }
-.gh-h { margin: 18px 0 8px; font-size: 14px; font-weight: 800; }
+.gh-hd { justify-content: flex-start; gap: 10px; margin-bottom: 0; }
+.gh-hd h3 { flex: 1; min-width: 0; font-size: 18px; font-weight: 800; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.gh-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+.gh-sub { color: var(--muted); font-size: 13px; margin: 4px 0 16px 20px; }
+.gh-now { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.gh-now small { display: block; color: var(--muted); font-size: 12px; font-weight: 600; margin-bottom: 2px; }
+.gh-now b { font-size: 28px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.gh-chip { white-space: nowrap; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; padding: 5px 10px; border-radius: 999px; }
+.gh-chip.up { color: #3ddc97; background: rgba(61,220,151,.1); }
+.gh-chip.down { color: #ff6b6b; background: rgba(255,107,107,.1); }
+.gh-chip.zero { color: var(--ink-2); background: rgba(255,255,255,.05); font-weight: 700; }
+.gh-chart { margin-top: 14px; background: var(--card-2); border-radius: 14px; padding: 12px 12px 8px; }
+.gh-chart svg { display: block; width: 100%; height: auto; }
+.gh-chart text { font-family: inherit; font-size: 10.5px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.gh-note { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
+.gh-new { background: var(--card-2); border-radius: 14px; padding: 18px; margin-top: 14px; font-size: 13px; color: var(--ink-2); line-height: 1.5; display: flex; gap: 12px; align-items: center; }
+.gh-new i { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.gh-h { margin: 20px 0 8px; font-size: 14px; font-weight: 800; display: flex; justify-content: space-between; gap: 12px; }
+.gh-h span { color: var(--muted); font-weight: 600; font-size: 12px; font-variant-numeric: tabular-nums; }
+.gh-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; gap: 2px; margin-bottom: 8px; }
+.gh-src { list-style: none; margin: 0; padding: 0; }
+.gh-src li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--hair); font-size: 13.5px; color: var(--ink-2); }
+.gh-src li:last-child { border-bottom: 0; }
+.gh-src i { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+.gh-src span { min-width: 0; overflow-wrap: anywhere; }
+.gh-src em { font-style: normal; margin-left: auto; color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .gh-log { list-style: none; margin: 0; padding: 0; max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; }
-.gh-log li { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--hair); font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+.gh-log li { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--hair); font-size: 13px; line-height: 1.45; color: var(--ink-2); overflow-wrap: anywhere; }
 .gh-log li:last-child { border-bottom: 0; }
+.gh-log time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.gh-empty { font-size: 13px; color: var(--muted); background: rgba(255,255,255,.03); border: 1px dashed var(--line); border-radius: 12px; padding: 12px 14px; line-height: 1.5; }
 @media (max-width: 560px) { .gh-log li { grid-template-columns: 1fr; gap: 2px; } }
 .al-src.over { border-color: rgba(255,107,107,.5); }
 .al-err { margin: 4px 0 0; font-size: 12px; font-weight: 600; text-align: right; }
@@ -1304,7 +1325,8 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 <!-- Histórico de um objetivo -->
 <dialog id="dlgGoalHist" style="width:min(560px, calc(100vw - 24px))">
   <div class="dlg">
-    <div class="dlg-h">
+    <div class="dlg-h gh-hd">
+      <span class="gh-dot" id="ghDot" aria-hidden="true"></span>
       <h3 id="ghTitle">Histórico</h3>
       <button type="button" class="ghost icon" aria-label="Fechar" onclick="this.closest('dialog').close()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
@@ -2934,7 +2956,13 @@ function allocState() {
   const src = cashSources(), byKey = {};
   for (const s of src) byKey[s.key] = { ...s, assigned: 0 };
   for (const g of state.goals || []) for (const [k, v] of Object.entries(g.alloc || {})) if (byKey[k]) byKey[k].assigned += v;
-  for (const s of Object.values(byKey)) { s.factor = s.assigned > s.available ? s.available / s.assigned : 1; s.over = Math.max(0, s.assigned - s.available); s.free = Math.max(0, s.available - s.assigned); }
+  // Tolerância de meio cêntimo: somas de cêntimos em vírgula flutuante não podem dar um "a mais" fantasma
+  for (const s of Object.values(byKey)) {
+    const over = s.assigned - s.available > 0.005;
+    s.factor = over ? s.available / s.assigned : 1;
+    s.over = over ? s.assigned - s.available : 0;
+    s.free = Math.max(0, s.available - s.assigned);
+  }
   return byKey;
 }
 // Euros que este objetivo tem de facto em cada fonte (já com o corte proporcional)
@@ -2942,7 +2970,7 @@ function goalAlloc(g, st = allocState()) {
   let total = 0; const parts = [];
   for (const [k, v] of Object.entries(g.alloc || {})) {
     const s = st[k]; if (!s) continue;
-    const eff = v * s.factor; total += eff; parts.push({ label: s.label, v: eff });
+    const eff = v * s.factor; total += eff; parts.push({ k, label: s.label, v: eff });
   }
   return { total, parts };
 }
@@ -2987,24 +3015,31 @@ function goalChart(v, color, hist = []) {
   const W = 760, H = 200, top = 34, bottom = 186;
   const ends = [v.deadline, v.paceEnd].filter((x) => x != null);
   // O histórico real (linha cheia) começa no primeiro registo; as projeções (tracejadas) partem de hoje
-  const past = hist.filter((h) => h.d < new Date().toISOString().slice(0, 10)).map((h) => ({ i: dayIdx(h.d), v: h.v }));
-  const start = Math.min(v.now, ...past.map((p) => p.i));
-  const end = Math.max(v.now + 6, ...ends.map((x) => x + 2));
-  const X = (i) => ((i - start) / (end - start)) * (W - 16) + 8;
+  const today = new Date().toISOString().slice(0, 10), tNow = dayIdx(today); // hoje com a fração do mês
+  const past = hist.filter((h) => h.d < today).map((h) => ({ i: dayIdx(h.d), v: h.v }));
+  const start = past.length ? Math.min(...past.map((p) => p.i)) : tNow;
+  const end = Math.max(tNow + 6, ...ends.map((x) => x + 2));
+  // O passado tem uma fatia fixa da largura (escala própria), para uns dias de histórico não ficarem espremidos
+  // ao lado de anos de projeção; o futuro usa o resto
+  const L = 8, R = W - 8, mid = past.length ? L + (R - L) * 0.3 : L;
+  // Xp: pontos do histórico; X: hoje e projeções (um prazo no mês atual fica em "hoje", nunca no passado)
+  const Xp = (i) => past.length && tNow > start ? L + ((Math.min(i, tNow) - start) / (tNow - start)) * (mid - L) : mid;
+  const X = (i) => mid + (Math.max(0, i - tNow) / (end - tNow)) * (R - mid);
   const Y = (val) => bottom - (Math.min(Math.max(val, 0), v.target) / (v.target || 1)) * (bottom - top);
-  const sx = X(v.now), sy = Y(v.saved);
+  const sx = X(tNow), sy = Y(v.saved);
   const parts = [`<line x1="0" y1="${top}" x2="${W}" y2="${top}" stroke="#fff" stroke-opacity=".15" stroke-dasharray="4 5"/>`];
-  if (past.length) parts.push(`<path d="${[...past, { i: v.now, v: v.saved }].map((p, n) => `${n ? 'L' : 'M'}${X(p.i).toFixed(1)} ${Y(p.v).toFixed(1)}`).join(' ')}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round"/>`);
+  if (past.length) parts.push(`<line x1="${sx}" y1="8" x2="${sx}" y2="${H}" stroke="#fff" stroke-opacity=".12"/>`,
+    `<path d="${[...past, { i: tNow, v: v.saved }].map((p, n) => `${n ? 'L' : 'M'}${Xp(p.i).toFixed(1)} ${Y(p.v).toFixed(1)}`).join(' ')}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round"/>`);
   if (v.deadline != null) parts.push(`<line x1="${X(v.deadline)}" y1="8" x2="${X(v.deadline)}" y2="${H}" stroke="${color}" stroke-opacity=".5" stroke-dasharray="3 4"/>`);
   if (v.required != null) parts.push(`<path d="M${sx} ${sy} L${X(v.deadline)} ${top}" fill="none" stroke="#3ddc97" stroke-width="2" stroke-dasharray="6 5"/>`);
   if (v.paceEnd != null) parts.push(`<path d="M${sx} ${sy} L${X(v.paceEnd)} ${top}" fill="none" stroke="#f5b84b" stroke-width="2" stroke-dasharray="6 5"/>`);
   parts.push(`<circle cx="${sx}" cy="${sy}" r="5" fill="${color}"/>`);
-  const labels = [{ i: v.now, t: 'hoje' }];
-  if (past.length && v.now - past[0].i > 0.4) { const d = hist[0].d; labels.unshift({ i: past[0].i, t: `desde ${Number(d.slice(8, 10))} ${MESES[Number(d.slice(5, 7)) - 1]}` }); }
-  if (v.deadline != null) labels.push({ i: v.deadline, t: idxLabel(v.deadline) + ' · prazo' });
-  if (v.paceEnd != null && v.paceEnd !== v.deadline) labels.push({ i: v.paceEnd, t: idxLabel(v.paceEnd) });
+  const labels = [{ x: sx, t: 'hoje' }];
+  if (past.length) { const d = hist.find((h) => h.d < today).d; labels.unshift({ x: Xp(past[0].i), t: `desde ${Number(d.slice(8, 10))} ${MESES[Number(d.slice(5, 7)) - 1]}` }); }
+  if (v.deadline != null) labels.push({ x: X(v.deadline), t: idxLabel(v.deadline) + ' · prazo' });
+  if (v.paceEnd != null && v.paceEnd !== v.deadline) labels.push({ x: X(v.paceEnd), t: idxLabel(v.paceEnd) });
   return `<div class="g-chart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${parts.join('')}</svg>
-    <div class="g-axis">${labels.map((l) => `<span style="left:${(X(l.i) / W * 100).toFixed(1)}%">${l.t}</span>`).join('')}</div></div>`;
+    <div class="g-axis">${labels.map((l) => `<span style="left:${(l.x / W * 100).toFixed(1)}%">${l.t}</span>`).join('')}</div></div>`;
 }
 
 function renderGoals() {
@@ -3113,7 +3148,7 @@ function moneyStrip() {
         ${segs.map((x) => `<span style="flex-grow:${x.v};background:${goalColor(x.g)}" title="${esc(x.g.name)} · ${Math.round(x.v)} €"></span>`).join('')}
         ${s.free > 0 ? `<span class="gm-free" style="flex-grow:${s.free}" title="Sem objetivo · ${Math.round(s.free)} €"></span>` : ''}
       </div>
-      ${s.over > 0 ? `<div class="gm-warn">Atribuíste ${eur0(s.over)} a mais do que tens em ${esc(s.label)}. Os objetivos foram reduzidos na mesma proporção até corrigires.</div>` : ''}
+      ${s.over > 0 ? `<div class="gm-warn">Atribuíste ${s.over >= 1 ? eur0(s.over) : eur(s.over)} a mais do que tens em ${esc(s.label)}. Os objetivos foram reduzidos na mesma proporção até corrigires.</div>` : ''}
     </div>`;
   }).join('');
   const st0 = allocState();
@@ -3180,29 +3215,91 @@ fAl.addEventListener('submit', async (e) => {
   try { state = await api('/api/goals/alloc', { method: 'POST', body: { alloc } }); dlgAl.close(); renderGoals(); } catch (err) { alert(err.message); }
 });
 
-// Janela "Histórico" de um objetivo: como o valor evoluiu e a lista das alterações
+const GH_PALETTE = ['#2ecc8a', '#60a5fa', '#f5b84b', '#a78bfa', '#fb7185', '#2dd4bf', '#fb923c', '#a3e635', '#f472b6', '#22d3ee', '#d6c7a1'];
+const ghDays = (d) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) / 864e5;
+const ghDM = (d) => `${+d.slice(8, 10)}/${+d.slice(5, 7)}`;
+const ghDMY = (d) => `${ghDM(d)}/${d.slice(0, 4)}`;
+const ghIso = (n) => new Date(n * 864e5).toISOString().slice(0, 10);
+const ghEur = (n) => (Math.round(n * 100) / 100).toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+function ghChart(g, h, phone) {
+  const color = goalColor(g), n = h.length, W = phone ? 330 : 512, H = phone ? 110 : 130;
+  const x0 = 6, x1 = W - 48, top = 12, bot = H - 30, d0 = ghDays(h[0].d), span = ghDays(h[n - 1].d) - d0 || 1;
+  const vs = h.map((p) => p.v), min = Math.min(...vs), max = Math.max(...vs), flat = max - min < 0.005;
+  const X = (p) => x0 + (ghDays(p.d) - d0) / span * (x1 - x0);
+  const Y = (v) => flat ? (top + bot) / 2 : bot - (v - min) / (max - min) * (bot - top);
+  const lbl = (v) => privacy ? '•••' : Math.round(v).toLocaleString('pt-PT') + ' €';
+  const guide = (v) => `<line x1="0" y1="${Y(v).toFixed(1)}" x2="${x1}" y2="${Y(v).toFixed(1)}" stroke="rgba(255,255,255,.06)" stroke-dasharray="3 4"/><text x="${x1 + 6}" y="${(Y(v) + 4).toFixed(1)}">${lbl(v)}</text>`;
+  let out = flat ? guide(max) : guide(max) + guide(min), bands = '';
+  const runs = [[h[0]]], gaps = [];
+  for (let i = 1; i < n; i++) {
+    const a = h[i - 1], b = h[i], miss = ghDays(b.d) - ghDays(a.d) - 1;
+    if (miss > 0) {
+      gaps.push([ghDays(a.d) + 1, ghDays(b.d) - 1]);
+      out += `<line x1="${X(a).toFixed(1)}" y1="${Y(a.v).toFixed(1)}" x2="${X(b).toFixed(1)}" y2="${Y(b.v).toFixed(1)}" stroke="${color}" stroke-width="2" stroke-dasharray="2 5" opacity=".6"/>`;
+      if (miss > 3) {
+        const bx = X(a) + 6, bw = X(b) - X(a) - 12;
+        if (bw > 0) bands += `<rect x="${bx.toFixed(1)}" y="${top - 4}" width="${bw.toFixed(1)}" height="${bot - top + 8}" fill="rgba(255,255,255,.025)"/>`;
+        if (bw > 70 && (phone || n > 7)) bands += `<text x="${(bx + bw / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle">sem registo</text>`;
+      }
+      runs.push([b]);
+    } else runs[runs.length - 1].push(b);
+  }
+  for (const r of runs) if (r.length > 1) out += `<polyline fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${r.map((p) => `${X(p).toFixed(1)},${Y(p.v).toFixed(1)}`).join(' ')}"/>`;
+  if (n <= 7) out += h.slice(0, -1).map((p) => `<circle cx="${X(p).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="3" fill="${color}"/>`).join('');
+  const last = h[n - 1];
+  out += `<circle cx="${X(last).toFixed(1)}" cy="${Y(last.v).toFixed(1)}" r="4" fill="${color}" stroke="#18201c" stroke-width="2"/>`;
+  const ticks = !phone && n <= 7 ? h : [h[0], last];
+  out += ticks.map((p, i) => `<text x="${X(p).toFixed(1)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === ticks.length - 1 ? 'end' : 'middle'}">${ghDM(p.d)}</text>`).join('');
+  const d = last.v - h[0].v, same = Math.abs(d) < 0.005;
+  const aria = privacy ? `Evolução de ${ghDM(h[0].d)} a ${ghDM(last.d)}, ${same ? 'sem variação' : d > 0 ? 'subiu' : 'desceu'}`
+    : `Valor de ${ghEur(h[0].v)} em ${ghDM(h[0].d)} a ${ghEur(last.v)} em ${ghDM(last.d)}, ${same ? 'sem variação' : d > 0 ? `subiu ${ghEur(d)}` : `desceu ${ghEur(-d)}`}`;
+  const missing = gaps.reduce((s, [a, b]) => s + b - a + 1, 0);
+  let note = '';
+  if (missing === 1) note = `A tracejado: ${ghDM(ghIso(gaps[0][0]))}, dia sem registo.`;
+  else if (missing > 1) note = `A tracejado: dias em que a app esteve fechada (${gaps.map(([a, b]) => a === b ? ghDM(ghIso(a)) : `${ghDM(ghIso(a))} a ${ghDM(ghIso(b))}`).join(', ')}).`;
+  if (flat) note = ('O valor manteve-se igual. ' + note).trim();
+  return `<div class="gh-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(aria)}">${bands}${out}</svg></div>${note ? `<p class="gh-note">${note}</p>` : ''}`;
+}
+function ghSources(g, now) {
+  if (g.kind === 'ppr') return `<ul class="gh-src"><li><i style="background:${goalColor(g)}"></i><span>Lido dos teus PPR</span><em>${eurC(now)}</em></li></ul>`;
+  const st = allocState(), keys = Object.keys(st), own = goalColor(g), pal = GH_PALETTE.filter((c) => c !== own);
+  const rows = goalAlloc(g, st).parts.filter((p) => p.v >= 0.005).map((p) => ({
+    label: p.k === 't212' || p.k === 'ibkr' ? `${p.label} (dinheiro)` : p.label, v: p.v, c: pal[keys.indexOf(p.k) % pal.length],
+  }));
+  if ((g.saved || 0) >= 0.005) rows.push({ label: 'Noutro sítio (escrito à mão)', v: g.saved, c: '#94a3b8' });
+  if (!rows.length) return '<div class="gh-empty">Ainda não há dinheiro neste objetivo.</div>';
+  const bar = rows.length > 1 ? `<div class="gh-bar" aria-hidden="true">${rows.map((r) => `<span style="flex:${r.v.toFixed(2)};background:${r.c}"></span>`).join('')}</div>` : '';
+  return bar + `<ul class="gh-src">${rows.map((r) => `<li><i style="background:${r.c}"></i><span>${esc(r.label)}</span><em>${eurC(r.v)}</em></li>`).join('')}</ul>`;
+}
+// Janela "Histórico" de um objetivo: valor de hoje, evolução diária, de onde vem o dinheiro e as alterações
 function openGoalHist(id) {
   const g = (state.goals || []).find((x) => x.id === id); if (!g) return;
-  const h = g.hist || [], log = g.log || [];
-  const dt = (s) => new Date(s.length === 10 ? s + 'T12:00' : s);
-  const day = (s) => dt(s).toLocaleDateString('pt-PT', { day: 'numeric', month: 'short', year: 'numeric' });
-  let head = '<p class="hint" style="margin-top:0">O histórico começou hoje: a partir de agora, o valor deste objetivo fica guardado todos os dias.</p>';
-  if (h.length > 1) {
-    const a = h[0], b = h[h.length - 1], d = b.v - a.v;
-    head = `<div class="gh-sum"><div><span class="tsub">${day(a.d)}</span><b>${eurC(a.v)}</b></div><span class="gh-arrow" aria-hidden="true">→</span>
-      <div><span class="tsub">${day(b.d)}</span><b>${eurC(b.v)}</b></div><div class="gh-delta ${d >= 0 ? 'pos' : 'neg'}">${d >= 0 ? '+' : '−'}${eurC(Math.abs(d))}</div></div>`;
+  const all = (g.hist || []).filter((p) => /^\d{4}-\d{2}-\d{2}$/.test(p.d) && Number.isFinite(p.v)), log = g.log || [];
+  const h = all.slice(-30), color = goalColor(g), phone = matchMedia('(max-width: 560px)').matches;
+  const t = new Date(), todayIso = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+  const now = goalNow(g).saved;
+  let sub, chip = '', chart;
+  if (h.length < 2) {
+    sub = !h.length || h[0].d === todayIso ? 'Criado hoje' : `Primeiro registo a ${ghDMY(h[0].d)}`;
+    chart = `<div class="gh-new"><i style="background:${color}"></i>Primeiro registo hoje. O gráfico aparece a partir de amanhã, quando houver dois dias para comparar.</div>`;
+  } else {
+    sub = all.length > 30 ? 'Histórico dos últimos 30 dias' : `Histórico desde ${ghDMY(h[0].d)}`;
+    const d = h[h.length - 1].v - h[0].v, since = ghDM(h[0].d);
+    chip = Math.abs(d) < 0.005 ? `<span class="gh-chip zero">Sem variação desde ${since}</span>`
+      : `<span class="gh-chip ${d > 0 ? 'up' : 'down'}"><span class="m">${(d > 0 ? '+' : '−') + ghEur(Math.abs(d))}</span> desde ${since}</span>`;
+    chart = ghChart(g, h, phone);
   }
-  // Um mini gráfico com um ponto por dia (só quando já há vários dias)
-  let spark = '';
-  if (h.length > 2) {
-    const W = 520, H = 70, max = Math.max(...h.map((x) => x.v), 1), min = Math.min(...h.map((x) => x.v), 0);
-    const pts = h.map((x, n) => `${(n / (h.length - 1) * (W - 8) + 4).toFixed(1)},${(H - 6 - (x.v - min) / ((max - min) || 1) * (H - 12)).toFixed(1)}`).join(' ');
-    spark = `<svg class="gh-spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${goalColor(g)}" stroke-width="2"/></svg>`;
-  }
+  const hasMoney = Object.keys(g.alloc || {}).length > 0 || (g.saved || 0) > 0;
+  const when = (s) => { const a = new Date(s); return `${a.getDate()}/${a.getMonth() + 1}, ${String(a.getHours()).padStart(2, '0')}:${String(a.getMinutes()).padStart(2, '0')}`; };
   document.getElementById('ghTitle').textContent = g.name;
-  document.getElementById('ghBody').innerHTML = head + spark + `<h4 class="gh-h">Alterações</h4>` + (log.length
-    ? `<ol class="gh-log">${log.map((e) => `<li><span class="tsub">${dt(e.at).toLocaleString('pt-PT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span><span>${esc(e.t)}</span></li>`).join('')}</ol>`
-    : '<p class="hint">Ainda não há alterações registadas. Cada vez que mudares este objetivo ou repartires dinheiro, fica aqui.</p>');
+  document.getElementById('ghDot').style.background = color;
+  document.getElementById('ghBody').innerHTML = `<p class="gh-sub">${sub}</p>
+    <div class="gh-now"><div><small>Hoje, ${ghDMY(todayIso)}</small><b>${eurC(now)}</b></div>${chip}</div>
+    ${chart}
+    <h4 class="gh-h">De onde vem o valor <span>${eurC(now)}</span></h4>${ghSources(g, now)}
+    <h4 class="gh-h">Alterações</h4>` + (log.length
+    ? `<ol class="gh-log">${log.map((e) => `<li><time datetime="${esc(e.at)}">${when(e.at)}</time><span>${esc(e.t)}</span></li>`).join('')}</ol>`
+    : `<div class="gh-empty">${g.kind !== 'ppr' && hasMoney ? 'Ainda não há alterações registadas. O dinheiro acima foi atribuído antes de a app guardar este registo; as próximas mudanças aparecem aqui.' : 'Ainda não há alterações registadas.'}</div>`);
   document.getElementById('dlgGoalHist').showModal();
 }
 

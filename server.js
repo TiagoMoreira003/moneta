@@ -117,7 +117,7 @@ function goalValues() {
     let v = g.saved || 0, known = true;
     for (const [k, amt] of Object.entries(g.alloc || {})) {
       if (!(k in avail)) { known = false; break; }
-      v += amt * (assigned[k] > avail[k] ? avail[k] / assigned[k] : 1);
+      v += amt * (assigned[k] - avail[k] > 0.005 ? avail[k] / assigned[k] : 1);
     }
     out[g.id] = known ? Math.round(v * 100) / 100 : null;
   }
@@ -146,7 +146,7 @@ function describeGoalChange(before, after) {
   if ((before.target || 0) !== (after.target || 0)) out.push(`Valor a juntar: ${fmtC(before.target || 0)} → ${fmtC(after.target || 0)}`);
   if ((before.deadline || '') !== (after.deadline || '')) out.push(`Prazo: ${ym(before.deadline)} → ${ym(after.deadline)}`);
   if ((before.monthly || 0) !== (after.monthly || 0)) out.push(`Poupança por mês: ${fmtC(before.monthly || 0)} → ${fmtC(after.monthly || 0)}`);
-  if ((before.saved || 0) !== (after.saved || 0)) out.push(`Outro dinheiro: ${fmtC(before.saved || 0)} → ${fmtC(after.saved || 0)}`);
+  if ((before.saved || 0) !== (after.saved || 0)) out.push(`Valor noutro sítio: ${fmtC(before.saved || 0)} → ${fmtC(after.saved || 0)}`);
   out.push(...describeAlloc(before.alloc, after.alloc));
   return out;
 }
@@ -155,7 +155,8 @@ function describeAlloc(a = {}, b = {}) {
   for (const k of new Set([...Object.keys(a || {}), ...Object.keys(b || {})])) {
     const x = a?.[k] || 0, y = b?.[k] || 0;
     if (Math.abs(x - y) < 0.005) continue;
-    out.push(y > x ? `${srcName(k)}: +${fmtC(y - x)} (agora ${fmtC(y)})` : `${srcName(k)}: −${fmtC(x - y)} (agora ${fmtC(y)})`);
+    const name = srcName(k);
+    out.push(x < 0.005 ? `Atribuído ${fmtC(y)} ${k === 't212' || k === 'ibkr' ? 'da' : 'de'} ${name}` : `${name}: ${fmtC(x)} → ${fmtC(y)}`);
   }
   return out;
 }
@@ -1662,7 +1663,7 @@ const server = http.createServer(async (req, res) => {
         if (changes.length) logGoal(x, changes.join(' · '));
       } else {
         const ng = { id: crypto.randomUUID(), ...g, createdAt: now, updatedAt: now };
-        logGoal(ng, ['Objetivo criado', ...describeAlloc({}, g.alloc)].join(' · '));
+        logGoal(ng, `Objetivo criado com ${fmtC(Object.values(g.alloc).reduce((t, v) => t + v, g.saved || 0))}`);
         data.goals.push(ng);
       }
       if (!data.goals.some((x) => x.primary) && data.goals.length) data.goals[0].primary = true;
@@ -1680,7 +1681,7 @@ const server = http.createServer(async (req, res) => {
       for (const g of data.goals) if (next[g.id]) {
         const lines = describeAlloc(g.alloc, next[g.id]);
         g.alloc = next[g.id];
-        if (lines.length) logGoal(g, 'Repartir · ' + lines.join(' · '));
+        if (lines.length) logGoal(g, lines.join(' · '));
       }
       recordGoalHistory();
       save();

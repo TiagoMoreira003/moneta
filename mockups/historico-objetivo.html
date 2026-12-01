@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pt-PT"><head><meta charset="utf-8"><title>Mockup: Histórico do objetivo</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#080a09;--card:#101513;--card-2:#18201c;--hair:rgba(255,255,255,.06);--line:rgba(255,255,255,.09);--ink:#eef4f0;--ink-2:#c2cdc7;--muted:#7d8a84;--accent:#2ecc8a;--pos:#3ddc97;--neg:#ff6b6b;--warn:#f5b84b}
+html{min-height:100%;background:radial-gradient(120% 60% at 50% 110%,rgba(24,140,92,.62),transparent 60%),linear-gradient(#0c0607,#080a09 35%,#0a1a13 75%,#0f3324);background-attachment:fixed}
+body{margin:0;padding:40px;font-family:Manrope,system-ui,sans-serif;color:var(--ink);display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start}
+.lbl{width:100%;color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:-28px}
+.dlg{width:560px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 30px 80px rgba(0,0,0,.55);box-sizing:border-box}
+.dlg.phone{width:366px;padding:18px}
+.hd{display:flex;align-items:center;gap:10px}
+.dot{width:10px;height:10px;border-radius:3px}
+.hd h2{margin:0;font-size:18px;font-weight:800;letter-spacing:-.01em;flex:1}
+.x{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.04);border:1px solid var(--hair);color:var(--ink-2);display:grid;place-items:center;font-size:16px}
+.sub{color:var(--muted);font-size:13px;margin:4px 0 16px 20px}
+.now{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.now small{display:block;color:var(--muted);font-size:12px;font-weight:600;margin-bottom:2px}
+.now b{font-size:28px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.chip{white-space:nowrap;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;padding:5px 10px;border-radius:999px}
+.chip.pos{color:var(--pos);background:rgba(61,220,151,.1)}
+.chip.neg{color:var(--neg);background:rgba(255,107,107,.1)}
+.chip.zero{color:var(--ink-2);background:rgba(255,255,255,.05);font-weight:700}
+.chart{margin-top:14px;background:var(--card-2);border-radius:14px;padding:12px 12px 8px}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:Manrope;font-size:10.5px;fill:#7d8a84;font-variant-numeric:tabular-nums}
+.note{font-size:12px;color:var(--muted);margin-top:6px;display:flex;gap:6px;align-items:center}
+.h{margin:20px 0 8px;font-size:14px;font-weight:800;display:flex;justify-content:space-between}
+.h span{color:var(--muted);font-weight:600;font-size:12px}
+.bar{display:flex;height:8px;border-radius:4px;overflow:hidden;gap:2px;margin-bottom:8px}
+.src{list-style:none;margin:0;padding:0}
+.src li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--hair);font-size:13.5px;color:var(--ink-2)}
+.src li:last-child{border-bottom:0}
+.src i{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+.src em{font-style:normal;margin-left:auto;color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+.src .tot{color:var(--ink);font-weight:800}
+.log{list-style:none;margin:0;padding:0}
+.log li{display:grid;grid-template-columns:104px 1fr;gap:12px;padding:9px 0;border-bottom:1px solid var(--hair);font-size:13px;color:var(--ink-2)}
+.log li:last-child{border-bottom:0}
+.log time{color:var(--muted);font-variant-numeric:tabular-nums}
+.phone .log li{grid-template-columns:1fr;gap:2px}
+.empty{font-size:13px;color:var(--muted);background:rgba(255,255,255,.03);border:1px dashed var(--line);border-radius:12px;padding:12px 14px;line-height:1.5}
+.new{background:var(--card-2);border-radius:14px;padding:18px;margin-top:14px;font-size:13px;color:var(--ink-2);line-height:1.5;display:flex;gap:12px;align-items:center}
+.new .pt{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+</style></head><body>
+
+<div class="lbl">1 · Desktop, com movimento (subiu)</div>
+<div class="dlg">
+  <div class="hd"><span class="dot" style="background:#f5b84b"></span><h2>Fundo de emergência</h2><span class="x">✕</span></div>
+  <div class="sub">Histórico dos últimos 30 dias</div>
+  <div class="now"><div><small>Hoje, 1/12/2026</small><b>1 250,00 €</b></div><span class="chip pos">+250,00 € desde 2/11</span></div>
+  <div class="chart"><svg viewBox="0 0 512 130">
+    <line x1="0" y1="20" x2="470" y2="20" stroke="rgba(255,255,255,.06)" stroke-dasharray="3 4"/><text x="476" y="24">1 250 €</text>
+    <line x1="0" y1="100" x2="470" y2="100" stroke="rgba(255,255,255,.06)" stroke-dasharray="3 4"/><text x="476" y="104">1 000 €</text>
+    <polyline fill="none" stroke="#f5b84b" stroke-width="2" stroke-linejoin="round" points="0,100 60,100 120,100 180,100"/>
+    <line x1="180" y1="100" x2="300" y2="60" stroke="#f5b84b" stroke-width="2" stroke-dasharray="2 5" opacity=".6"/>
+    <polyline fill="none" stroke="#f5b84b" stroke-width="2" stroke-linejoin="round" points="300,60 360,60 420,20 470,20"/>
+    <rect x="186" y="10" width="108" height="98" fill="rgba(255,255,255,.025)"/>
+    <circle cx="470" cy="20" r="4" fill="#f5b84b" stroke="#18201c" stroke-width="2"/>
+    <text x="0" y="124">2/11</text><text x="222" y="124">sem registo</text><text x="448" y="124">1/12</text>
+  </svg></div>
+  <div class="note">A tracejado: dias em que a app esteve fechada (8/11 a 15/11).</div>
+  <div class="h">De onde vem o valor <span>1 250,00 €</span></div>
+  <div class="bar"><span style="flex:1000;background:#2ecc8a"></span><span style="flex:250;background:#94a3b8"></span></div>
+  <ul class="src">
+    <li><i style="background:#2ecc8a"></i>Trading 212 (dinheiro)<em>1 000,00 €</em></li>
+    <li><i style="background:#94a3b8"></i>Noutro sítio (escrito à mão)<em>250,00 €</em></li>
+  </ul>
+  <div class="h">Alterações</div>
+  <ul class="log">
+    <li><time>28/11, 14:02</time>Valor noutro sítio: 0,00 € → 250,00 €</li>
+    <li><time>2/11, 09:15</time>Atribuído 1 000,00 € da Trading 212</li>
+  </ul>
+</div>
+
+<div class="lbl">2 · Desktop, sem variação + registo vazio (caso real)</div>
+<div class="dlg">
+  <div class="hd"><span class="dot" style="background:#f5b84b"></span><h2>Fundo de emergência</h2><span class="x">✕</span></div>
+  <div class="sub">Histórico desde 27/11/2026</div>
+  <div class="now"><div><small>Hoje, 1/12/2026</small><b>1 000,00 €</b></div><span class="chip zero">Sem variação desde 27/11</span></div>
+  <div class="chart"><svg viewBox="0 0 512 90">
+    <line x1="0" y1="45" x2="470" y2="45" stroke="rgba(255,255,255,.06)" stroke-dasharray="3 4"/><text x="476" y="49">1 000 €</text>
+    <polyline fill="none" stroke="#f5b84b" stroke-width="2" points="0,45 156,45 313,45"/>
+    <line x1="313" y1="45" x2="470" y2="45" stroke="#f5b84b" stroke-width="2" stroke-dasharray="2 5" opacity=".6"/>
+    <circle cx="0" cy="45" r="3" fill="#f5b84b"/><circle cx="156" cy="45" r="3" fill="#f5b84b"/><circle cx="313" cy="45" r="3" fill="#f5b84b"/>
+    <circle cx="470" cy="45" r="4" fill="#f5b84b" stroke="#18201c" stroke-width="2"/>
+    <text x="0" y="82">27/11</text><text x="146" y="82">28/11</text><text x="303" y="82">29/11</text><text x="448" y="82">1/12</text>
+  </svg></div>
+  <div class="note">O valor manteve-se igual. A tracejado: 30/11, dia sem registo.</div>
+  <div class="h">De onde vem o valor <span>1 000,00 €</span></div>
+  <div class="bar"><span style="flex:1;background:#2ecc8a"></span></div>
+  <ul class="src"><li><i style="background:#2ecc8a"></i>Trading 212 (dinheiro)<em>1 000,00 €</em></li></ul>
+  <div class="h">Alterações</div>
+  <div class="empty">Ainda não há alterações registadas. O dinheiro acima foi atribuído antes de a app guardar este registo; as próximas mudanças aparecem aqui.</div>
+</div>
+
+<div class="lbl">3 · Telemóvel: desceu / objetivo novo (1 ponto)</div>
+<div class="dlg phone">
+  <div class="hd"><span class="dot" style="background:#2dd4bf"></span><h2>Casa</h2><span class="x">✕</span></div>
+  <div class="sub">Histórico desde 3/11/2026</div>
+  <div class="now"><div><small>Hoje, 1/12/2026</small><b>1 906,70 €</b></div><span class="chip neg">−93,30 € desde 3/11</span></div>
+  <div class="chart"><svg viewBox="0 0 330 110">
+    <line x1="0" y1="20" x2="280" y2="20" stroke="rgba(255,255,255,.06)" stroke-dasharray="3 4"/><text x="286" y="24">2 000 €</text>
+    <line x1="0" y1="80" x2="280" y2="80" stroke="rgba(255,255,255,.06)" stroke-dasharray="3 4"/><text x="286" y="84">1 907 €</text>
+    <polyline fill="none" stroke="#2dd4bf" stroke-width="2" points="0,20 90,20 140,80 280,80"/>
+    <circle cx="280" cy="80" r="4" fill="#2dd4bf" stroke="#18201c" stroke-width="2"/>
+    <text x="0" y="104">3/11</text><text x="258" y="104">1/12</text>
+  </svg></div>
+  <div class="h">De onde vem o valor <span>1 906,70 €</span></div>
+  <ul class="src">
+    <li><i style="background:#60a5fa"></i>Conta à ordem<em>1 406,70 €</em></li>
+    <li><i style="background:#94a3b8"></i>Noutro sítio<em>500,00 €</em></li>
+  </ul>
+  <div class="h">Alterações</div>
+  <ul class="log"><li><time>12/11, 18:40</time>Conta à ordem: 1 500,00 € → 1 406,70 €</li></ul>
+</div>
+
+<div class="dlg phone">
+  <div class="hd"><span class="dot" style="background:#a78bfa"></span><h2>Viagem</h2><span class="x">✕</span></div>
+  <div class="sub">Criado hoje</div>
+  <div class="now"><div><small>Hoje, 1/12/2026</small><b>300,00 €</b></div></div>
+  <div class="new"><span class="pt" style="background:#a78bfa"></span>Primeiro registo hoje. O gráfico aparece a partir de amanhã, quando houver dois dias para comparar.</div>
+  <div class="h">De onde vem o valor <span>300,00 €</span></div>
+  <ul class="src"><li><i style="background:#94a3b8"></i>Noutro sítio (escrito à mão)<em>300,00 €</em></li></ul>
+  <div class="h">Alterações</div>
+  <ul class="log"><li><time>1/12, 10:05</time>Objetivo criado com 300,00 €</li></ul>
+</div>
+</body></html>
