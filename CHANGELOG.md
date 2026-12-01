@@ -1,31 +1,40 @@
 # Changelog
 
-Alterações da Moneta por versão.
+All notable changes to Moneta. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/), and entries are grouped by [Conventional Commits](https://www.conventionalcommits.org/) type.
 
-## 0.2.0 (2026-12-01)
+## [0.2.0] - 2026-12-01
 
-### Adicionado
+### Features
 
-- **Duas corretoras.** A Interactive Brokers (relatório Flex, só leitura) junta-se à Trading 212. Investimentos mostra as duas juntas ou cada uma à parte, e as posições que estão nas duas aparecem numa só linha, com o detalhe "Onde está".
-- **Rentabilidade real.** Um cartão novo em Investimentos com a taxa anual (TIR), que conta quanto tempo cada euro esteve investido.
-  - **Conta toda:** os depósitos contra o valor de hoje, com o dinheiro parado e os juros incluídos.
-  - **Só o investido:** as compras, vendas e dividendos, sem o dinheiro parado.
-  - **Comparação com um índice:** em ambas as vistas, o mesmo dinheiro nos mesmos dias no Mundo (VWCE) ou no S&P 500 (SXR8).
-- **Calendário de dividendos.** Uma secção nova em Investimentos com o que recebeste nos últimos 12 meses e uma estimativa para os próximos 12, mês a mês, com o bruto e a retenção de cada pagamento. A estimativa usa o último valor por ação × as ações que tens hoje.
-- **Assistente com ferramentas.** O assistente lê os teus dados e faz contas (IRS dos dividendos, dedução do PPR, projeções) num ciclo local, em vez de responder só a partir de um resumo.
+- **investments:** Interactive Brokers support (read-only Flex report) alongside Trading 212. Investimentos shows both brokers together or one at a time, and a position held in both appears as a single row with a "where is it" breakdown. ([#1], [#2])
+- **investments:** real return card with the money-weighted annual return (IRR), which accounts for how long each euro was invested. ([#3], [#4])
+  - **Whole account:** deposits against today's value, idle cash and interest included.
+  - **Invested only:** buys, sells and dividends, idle cash left out.
+  - **Index comparison:** in both views, the same money on the same days in the world index (VWCE) or the S&P 500 (SXR8).
+- **investments:** dividend calendar with what you received in the last 12 months and an estimate for the next 12, month by month, with gross and withheld amounts per payment. The estimate uses the latest amount per share times the shares you hold today. ([#6])
+- **assistant:** local agent loop with read and calculation tools (dividend tax, PPR deduction, projections), instead of answering from a summary only. ([#2])
 
-### Alterado
+### Changes
 
-- **Cartão de dividendos da Visão geral.** Passa a dizer quanto recebeste, quanto esperas receber e os 3 próximos pagamentos, com uma ligação para o calendário.
-- **Gráfico dos Objetivos.** O histórico tem sempre o seu espaço no gráfico, mesmo quando o prazo está a anos de distância, e "hoje" fica no dia certo.
-- **Janela Histórico dos Objetivos.** Mostra a evolução do valor, de onde vem o dinheiro e as alterações em linguagem simples.
-- **Histórico da Trading 212.** Guarda também os depósitos, levantamentos e compras, por isso é lido outra vez na primeira abertura depois de atualizares (pode demorar um minuto).
+- **overview:** the dividends card now shows received and expected totals and the next 3 payments, with a link to the calendar. ([#6])
+- **goals:** the goal chart always gives the history its own share of the width, even when the deadline is years away, and "today" sits on the right day. ([#5])
+- **goals:** the History dialog shows how the value changed, where the money comes from, and the changes in plain language. ([#5])
+- **trading212:** the cached history now also keeps deposits, withdrawals and buy orders, so it is read again on the first launch after updating (this can take a minute). ([#3], [#4])
 
-### Corrigido
+### Bug Fixes
 
-- **Aviso falso "Atribuíste 0 € a mais"** nos Objetivos, quando a repartição batia certo com o dinheiro livre ao cêntimo.
-- **Imposto sobre juros.** A estimativa de IRS conta só os juros, mesmo agora que o histórico também guarda depósitos.
+- **goals:** false "you assigned 0 € too much" warning when the allocation matched the free cash to the cent. ([#5])
+- **taxes:** the interest tax estimate only counts interest, now that the history also stores deposits. ([#3])
 
-## 0.1.0 (2026-11-27)
+## [0.1.0] - 2026-11-27
 
-Primeira versão: património líquido, investimentos da Trading 212, estimativa de IRS, PPR, objetivos, assistente e recursos, numa app local.
+First release: net worth, Trading 212 investments, tax estimate, PPR, goals, assistant and resources, in a local app.
+
+[0.2.0]: https://github.com/TiagoMoreira003/moneta/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/TiagoMoreira003/moneta/releases/tag/v0.1.0
+[#1]: https://github.com/TiagoMoreira003/moneta/pull/1
+[#2]: https://github.com/TiagoMoreira003/moneta/pull/2
+[#3]: https://github.com/TiagoMoreira003/moneta/pull/3
+[#4]: https://github.com/TiagoMoreira003/moneta/pull/4
+[#5]: https://github.com/TiagoMoreira003/moneta/pull/5
+[#6]: https://github.com/TiagoMoreira003/moneta/pull/6
