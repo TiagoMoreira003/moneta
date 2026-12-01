@@ -790,16 +790,29 @@ async function t212AllPages(k, first) {
 const INTEREST = new Set(['INTEREST_ON_FREE_CASH', 'LENDING_INTEREST']);
 const CASH_FLOW = new Set(['DEPOSIT', 'WITHDRAW', 'TRANSFER']);
 // Sobe quando o que se guarda do histórico muda, para o voltar a ler da Trading 212
-const HIST_VERSION = 2;
+const HIST_VERSION = 3;
+// Compras e vendas: as vendas servem o IRS, ambas a comparação do dinheiro investido com um índice
+const slimOrder = (x, rates) => {
+  const w = x.fill.walletImpact || {};
+  const qty = Math.abs(x.fill.quantity || 0), ccy = x.order.instrument?.currency || x.order.currency;
+  let value = w.netValue != null ? Math.abs(w.netValue) : null, valueCcy = w.currency;
+  if (value == null) {
+    // Sem netValue: quantidade × preço na moeda do título, em euros se houver câmbio
+    const eur = rates ? convert(qty * x.fill.price, ccy, BASE_CCY, rates) : null;
+    [value, valueCcy] = eur != null ? [eur, BASE_CCY] : [qty * x.fill.price, ccy];
+  }
+  return {
+    side: x.order.side, date: x.fill.filledAt, ticker: x.order.ticker, name: x.order.instrument?.name || x.order.ticker,
+    qty, price: x.fill.price, ccy, value, valueCcy,
+    pnl: w.realisedProfitLoss, pnlCcy: w.currency,
+    fees: (w.taxes || []).filter((t) => t.currency === w.currency).reduce((s, t) => s + Math.abs(t.quantity || 0), 0),
+  };
+};
 const slim = {
-  orders: (list) => list
-    .filter((x) => x.order?.side === 'SELL' && (x.fill?.type || 'TRADE') === 'TRADE' && x.fill?.walletImpact)
-    .map((x) => ({
-      date: x.fill.filledAt, ticker: x.order.ticker, name: x.order.instrument?.name || x.order.ticker,
-      qty: Math.abs(x.fill.quantity), price: x.fill.price, ccy: x.order.instrument?.currency || x.order.currency,
-      pnl: x.fill.walletImpact.realisedProfitLoss, pnlCcy: x.fill.walletImpact.currency,
-      fees: (x.fill.walletImpact.taxes || []).filter((t) => t.currency === x.fill.walletImpact.currency).reduce((s, t) => s + Math.abs(t.quantity || 0), 0),
-    })),
+  orders: (list, rates) => list
+    .filter((x) => (x.order?.side === 'SELL' || x.order?.side === 'BUY') && (x.fill?.type || 'TRADE') === 'TRADE' && x.fill?.filledAt
+      && (x.order.side === 'BUY' || x.fill.walletImpact))
+    .map((x) => slimOrder(x, rates)),
   dividends: (list) => list.map((d) => ({
     date: d.paidOn, ticker: d.ticker, name: d.instrument?.name || d.ticker, type: d.type,
     amount: d.amount, ccy: d.currency, amountEUR: d.amountInEuro, qty: d.quantity, grossPerShare: d.grossAmountPerShare,
@@ -818,10 +831,13 @@ async function getHistory(force = false) {
   if (histLoading) return histLoading;
   histLoading = (async () => {
     const out = { v: HIST_VERSION, at: Date.now(), keyId: k.id, missing: [], errors: [] };
+    const rates = await getRates().catch(() => null);
     for (const [kind, def] of Object.entries(HIST_KINDS)) {
-      try { out[kind] = slim[kind](await t212AllPages(k, def.path)); }
+      try { out[kind] = slim[kind](await t212AllPages(k, def.path), rates); }
       catch (e) {
         out[kind] = (hist && hist.keyId === k.id && hist[kind]) || [];
+        // Caches antigas (versão 2) só tinham vendas, sem o campo side
+        if (kind === 'orders') out[kind] = out[kind].map((o) => (o.side ? o : { ...o, side: 'SELL' }));
         if (e.status === 403) out.missing.push(def.scope); else out.errors.push(e.message);
       }
     }
@@ -841,7 +857,7 @@ async function taxEstimate(year, force) {
   const toEUR = (v, c) => (v == null ? 0 : convert(v, c || BASE_CCY, BASE_CCY, rates) ?? v);
 
   // Mais e menos-valias: o resultado de cada venda calculado pela Trading 212
-  const sells = h.orders.filter((o) => inYear(o.date)).map((o) => ({ ...o, pnlEUR: toEUR(o.pnl, o.pnlCcy) }))
+  const sells = h.orders.filter((o) => o.side === 'SELL' && inYear(o.date)).map((o) => ({ ...o, pnlEUR: toEUR(o.pnl, o.pnlCcy) }))
     .sort((a, b) => new Date(b.date) - new Date(a.date));
   const gains = sells.filter((s) => s.pnlEUR > 0).reduce((s, x) => s + x.pnlEUR, 0);
   const losses = sells.filter((s) => s.pnlEUR < 0).reduce((s, x) => s + x.pnlEUR, 0);
@@ -934,6 +950,36 @@ async function returnsEstimate(benchId, force) {
   const bv = prices ? calc.benchmarkValue(moves, prices) : null;
   const bIrr = bv ? calc.xirr([...moves.map((m) => ({ date: m.date, amount: -m.amount })), { date: today, amount: bv.value }]) : null;
 
+  // Só o dinheiro investido: as compras feitas vs. os mesmos euros no índice nos mesmos dias (sem o dinheiro parado)
+  let invested = null;
+  if (h.missing.includes('history:orders')) invested = { missing: ['history:orders'] };
+  else {
+    const trades = (h.orders || []).filter((o) => o.date && o.value && (o.side === 'BUY' || o.side === 'SELL'))
+      .map((o) => ({ date: o.date.slice(0, 10), side: o.side, eur: Math.abs(toEUR(o.value, o.valueCcy)) }))
+      .sort((a, b) => a.date.localeCompare(b.date));
+    const buys = trades.filter((t) => t.side === 'BUY');
+    if (buys.length) {
+      const since = buys[0].date;
+      const bought = buys.reduce((s, t) => s + t.eur, 0);
+      const sold = trades.filter((t) => t.side === 'SELL').reduce((s, t) => s + t.eur, 0);
+      const divs = h.dividends.filter((d) => d.date && d.date.slice(0, 10) >= since)
+        .map((d) => ({ date: d.date.slice(0, 10), amount: d.amountEUR ?? toEUR(d.amount, d.ccy) ?? 0 }));
+      const dividends = divs.reduce((s, d) => s + d.amount, 0);
+      const positionsValue = broker.positions.reduce((s, p) => s + (toEUR(p.value || 0, acct) || 0), 0);
+      const tradeFlows = trades.map((t) => ({ date: t.date, amount: t.side === 'BUY' ? -t.eur : t.eur }));
+      const iIrr = calc.xirr([...tradeFlows, ...divs, { date: today, amount: positionsValue }]);
+      // Do lado do índice os dividendos não entram: os ETFs de acumulação já os reinvestem
+      const ibv = prices ? calc.benchmarkValue(trades.map((t) => ({ date: t.date, amount: t.side === 'BUY' ? t.eur : -t.eur })), prices) : null;
+      invested = {
+        since, count: trades.length, bought: round(bought), sold: round(sold), dividends: round(dividends),
+        positionsValue: round(positionsValue), gain: round(positionsValue + sold + dividends - bought), irr: iIrr,
+        benchmark: ibv
+          ? { value: ibv.value, gain: round(ibv.value + sold - bought), irr: calc.xirr([...tradeFlows, { date: today, amount: ibv.value }]) }
+          : { error: 'Não foi possível ler as cotações do índice.' },
+      };
+    }
+  }
+
   return {
     configured: true, fetchedAt: h.at, since: moves[0].date, days, count: moves.length,
     deposited: round(deposited), withdrawn: round(withdrawn), netIn: round(netIn), value: round(value),
@@ -942,6 +988,7 @@ async function returnsEstimate(benchId, force) {
       id: bench, name: BENCHMARKS[bench].name, options: Object.entries(BENCHMARKS).map(([id, b]) => ({ id, name: b.name })),
       ...(bv ? { value: bv.value, gain: round(bv.value - netIn), irr: bIrr, priceDate: bv.priceDate, startsLate: bv.startsLate } : { error: 'Não foi possível ler as cotações do índice.' }),
     },
+    invested,
   };
 }
 
