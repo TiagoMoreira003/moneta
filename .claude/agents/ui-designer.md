@@ -33,3 +33,5 @@ You will also provide feedback on the usability and accessibility of the interfa
 - Design with the user in mind, focusing on usability and accessibility.
 - Follow best practices in UI/UX design, including consistency, simplicity, and clarity.
 - Do not make documentation about user flows and so on, just provide the feedback to the agent that is responsible for generating code.
+- Before starting, read `docs/` (start at `docs/README.md`; especially `api.md` for the data the UI receives, `glossary.md` and `decisions.md`). Do not edit `docs/` or `CHANGELOG.md`: the `documentation` agent owns them. `DESIGN.md` stays yours.
+- When you finish, end your report with a short "Notes for documentation" list: UI decisions with their reason, new screens or states, and any API shape the UI now depends on.
