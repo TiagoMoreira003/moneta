@@ -785,7 +785,12 @@ async function t212AllPages(k, first) {
   return items;
 }
 
-// Só guardamos o que interessa ao IRS: vendas com resultado, dividendos e juros
+// Só guardamos o que interessa ao IRS (vendas com resultado, dividendos e juros)
+// e à rentabilidade (depósitos, levantamentos e transferências)
+const INTEREST = new Set(['INTEREST_ON_FREE_CASH', 'LENDING_INTEREST']);
+const CASH_FLOW = new Set(['DEPOSIT', 'WITHDRAW', 'TRANSFER']);
+// Sobe quando o que se guarda do histórico muda, para o voltar a ler da Trading 212
+const HIST_VERSION = 2;
 const slim = {
   orders: (list) => list
     .filter((x) => x.order?.side === 'SELL' && (x.fill?.type || 'TRADE') === 'TRADE' && x.fill?.walletImpact)
@@ -801,7 +806,7 @@ const slim = {
     tickerCcy: d.tickerCurrency || d.instrument?.currency, isin: d.instrument?.isin,
   })),
   transactions: (list) => list
-    .filter((t) => t.type === 'INTEREST_ON_FREE_CASH' || t.type === 'LENDING_INTEREST')
+    .filter((t) => INTEREST.has(t.type) || CASH_FLOW.has(t.type))
     .map((t) => ({ date: t.dateTime, amount: t.amount, ccy: t.currency, type: t.type })),
 };
 
@@ -809,10 +814,10 @@ let histLoading = null;
 async function getHistory(force = false) {
   const k = activeKey('trading212');
   if (!k) return null;
-  if (!force && hist && hist.keyId === k.id && Date.now() - hist.at < 6 * 3600_000) return hist;
+  if (!force && hist && hist.v === HIST_VERSION && hist.keyId === k.id && Date.now() - hist.at < 6 * 3600_000) return hist;
   if (histLoading) return histLoading;
   histLoading = (async () => {
-    const out = { at: Date.now(), keyId: k.id, missing: [], errors: [] };
+    const out = { v: HIST_VERSION, at: Date.now(), keyId: k.id, missing: [], errors: [] };
     for (const [kind, def] of Object.entries(HIST_KINDS)) {
       try { out[kind] = slim[kind](await t212AllPages(k, def.path)); }
       catch (e) {
@@ -859,7 +864,7 @@ async function taxEstimate(year, force) {
   const sumBy = (arr, k) => arr.reduce((s, x) => s + (x[k] || 0), 0);
 
   // Juros do dinheiro parado (a Trading 212 paga sem reter imposto em Portugal)
-  const interest = h.transactions.filter((t) => inYear(t.date)).reduce((s, t) => s + toEUR(t.amount, t.ccy), 0);
+  const interest = h.transactions.filter((t) => INTEREST.has(t.type) && inYear(t.date)).reduce((s, t) => s + toEUR(t.amount, t.ccy), 0);
 
   return {
     configured: true, year, fetchedAt: h.at, missing: h.missing, errors: h.errors,
@@ -868,6 +873,75 @@ async function taxEstimate(year, force) {
     dividends: { count: divs.length, gross: sumBy(divs, 'grossEUR'), net: sumBy(divs, 'netEUR'), withheld: sumBy(divs, 'withheld'), credit: sumBy(divs, 'credit'), tax: sumBy(divs, 'tax'),
       ptGross: sumBy(divs.filter((d) => d.portuguese), 'grossEUR') },
     interest: { received: interest, tax: interest * 0.28 },
+  };
+}
+
+// ---------- Rentabilidade real: quanto puseste vs. quanto vale, e o mesmo dinheiro num índice ----------
+// Índices de comparação: ETFs de acumulação cotados em euros na Xetra (sem câmbio nem dividendos a reinvestir).
+const BENCHMARKS = {
+  world: { symbol: 'VWCE.DE', name: 'Mundo (VWCE)' },
+  sp500: { symbol: 'SXR8.DE', name: 'S&P 500 (SXR8)' },
+};
+// Cotações diárias da Yahoo Finance: só o símbolo público do ETF sai do PC. Guardadas 12 horas.
+const BENCH_FILE = path.join(DATA_DIR, 'indices-cache.json');
+let benchCache = {};
+try { benchCache = JSON.parse(fs.readFileSync(BENCH_FILE, 'utf8')); } catch {}
+async function benchPrices(symbol) {
+  const c = benchCache[symbol];
+  if (c && Date.now() - c.at < 12 * 3600_000) return c.prices;
+  try {
+    const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=max&interval=1d`,
+      { headers: { 'User-Agent': 'Mozilla/5.0 (Moneta)' } });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const res = (await r.json()).chart?.result?.[0];
+    const ts = res?.timestamp || [], q = res?.indicators?.adjclose?.[0]?.adjclose || res?.indicators?.quote?.[0]?.close || [];
+    const prices = ts.map((t, i) => ({ date: new Date(t * 1000).toISOString().slice(0, 10), close: q[i] })).filter((p) => p.close > 0);
+    if (!prices.length) throw new Error('sem cotações');
+    benchCache[symbol] = { at: Date.now(), prices };
+    try { fs.writeFileSync(BENCH_FILE, JSON.stringify(benchCache)); } catch {}
+    return prices;
+  } catch (e) {
+    console.warn('[índices] falhou:', symbol, e.message);
+    return c ? c.prices : null; // cotações antigas são melhores do que nenhumas
+  }
+}
+
+async function returnsEstimate(benchId, force) {
+  const h = await getHistory(force);
+  if (!h) return { configured: false };
+  if (h.missing.includes('history:transactions')) return { configured: true, missing: ['history:transactions'] };
+  const broker = await getBroker();
+  if (!brokerOk(broker)) return { configured: true, error: broker?.error || 'Sem dados da conta.' };
+  const rates = await getRates(), acct = broker.currency || 'EUR';
+  const toEUR = (v, c) => convert(v, c || acct, BASE_CCY, rates) ?? v;
+  // Depósitos positivos, levantamentos negativos; transferências entre contas trazem o sinal
+  const moves = h.transactions.filter((t) => CASH_FLOW.has(t.type) && t.date && t.amount).map((t) => {
+    const a = Math.abs(toEUR(t.amount, t.ccy));
+    return { date: t.date.slice(0, 10), amount: t.type === 'DEPOSIT' ? a : t.type === 'WITHDRAW' ? -a : Math.sign(t.amount) * a };
+  }).sort((a, b) => a.date.localeCompare(b.date));
+  if (!moves.length) return { configured: true, empty: true };
+  const today = new Date().toISOString().slice(0, 10);
+  const value = broker.totalEUR;
+  const deposited = moves.filter((m) => m.amount > 0).reduce((s, m) => s + m.amount, 0);
+  const withdrawn = -moves.filter((m) => m.amount < 0).reduce((s, m) => s + m.amount, 0);
+  const netIn = deposited - withdrawn;
+  const days = Math.round((Date.parse(today) - Date.parse(moves[0].date)) / 86_400_000);
+  // TIR na ótica do investidor: o dinheiro que entra na conta sai do teu bolso (negativo)
+  const irr = calc.xirr([...moves.map((m) => ({ date: m.date, amount: -m.amount })), { date: today, amount: value }]);
+
+  const bench = BENCHMARKS[benchId] ? benchId : 'world';
+  const prices = await benchPrices(BENCHMARKS[bench].symbol);
+  const bv = prices ? calc.benchmarkValue(moves, prices) : null;
+  const bIrr = bv ? calc.xirr([...moves.map((m) => ({ date: m.date, amount: -m.amount })), { date: today, amount: bv.value }]) : null;
+
+  return {
+    configured: true, fetchedAt: h.at, since: moves[0].date, days, count: moves.length,
+    deposited: round(deposited), withdrawn: round(withdrawn), netIn: round(netIn), value: round(value),
+    gain: round(value - netIn), irr,
+    benchmark: {
+      id: bench, name: BENCHMARKS[bench].name, options: Object.entries(BENCHMARKS).map(([id, b]) => ({ id, name: b.name })),
+      ...(bv ? { value: bv.value, gain: round(bv.value - netIn), irr: bIrr, priceDate: bv.priceDate, startsLate: bv.startsLate } : { error: 'Não foi possível ler as cotações do índice.' }),
+    },
   };
 }
 
@@ -1450,6 +1524,11 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/tax/estimate' && req.method === 'GET') {
       const year = Number(url.searchParams.get('year')) || new Date().getFullYear();
       try { return send(res, 200, await taxEstimate(year, url.searchParams.get('refresh') === '1')); }
+      catch (e) { return send(res, 502, { error: e.message }); }
+    }
+
+    if (p === '/api/returns' && req.method === 'GET') {
+      try { return send(res, 200, await returnsEstimate(url.searchParams.get('bench'), url.searchParams.get('refresh') === '1')); }
       catch (e) { return send(res, 502, { error: e.message }); }
     }
 

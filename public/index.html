@@ -218,6 +218,37 @@ body.privacy .m { filter: blur(.42em); user-select: none; }
 .lg-cap { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: 12px; }
 .lg-cap b { color: var(--ink); font-weight: 700; }
 .lg-body { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
+/* Rentabilidade: a TIR em destaque e duas barras com a mesma escala (a tua conta e o índice).
+   Parte sólida = o que puseste; o ganho continua a barra, sólido na tua conta e tracejado no índice, como as colunas da Distribuição. */
+.rt { margin-top: 20px; display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 28px 36px; }
+.rt-head { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.card h2.rt-t { margin: 0; font-size: 15px; font-weight: 800; letter-spacing: -.01em; }
+.rt-head .tsub { display: block; margin-top: 3px; }
+.rt-head .seg button { padding: 4px 10px; font-size: 12px; min-height: 30px; }
+.rt-main { display: flex; flex-direction: column; gap: 6px; }
+.rt-main .l { font-size: 12px; color: var(--muted); font-weight: 600; }
+.rt-main b { font-size: 40px; font-weight: 800; letter-spacing: -.035em; line-height: 1; font-variant-numeric: tabular-nums; }
+.rt-main p { margin: 6px 0 0; font-size: 13px; line-height: 19px; color: var(--ink-2); max-width: 240px; }
+.rt-rows { display: flex; flex-direction: column; gap: 18px; justify-content: center; }
+.rt-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; align-items: baseline; }
+.rt-row .n { font-size: 13px; font-weight: 700; color: var(--ink); }
+.rt-row .v { font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; text-align: right; }
+.rt-row .v b { color: var(--ink); font-weight: 800; font-size: 15px; }
+.rt-bar { grid-column: 1 / -1; display: flex; height: 12px; gap: 2px; }
+.rt-bar span { border-radius: 3px; min-width: 2px; }
+.rt-bar .in { background: rgba(255,255,255,.16); }
+.rt-bar .up { background: var(--pos); }
+.rt-bar .dash { background: repeating-linear-gradient(90deg, var(--pos) 0 5px, transparent 5px 8px); }
+.rt-bar .down { box-shadow: inset 0 0 0 1.5px var(--neg); background: transparent; }
+.rt-verdict { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px 20px; flex-wrap: wrap; padding-top: 16px; border-top: 1px solid var(--hair); font-size: 13px; color: var(--ink-2); }
+.rt-verdict b { font-weight: 800; }
+.rt-verdict .tsub { max-width: 520px; line-height: 18px; }
+.rt .empty { grid-column: 1 / -1; padding: 12px 0; text-align: left; }
+@media (max-width: 720px) {
+  .rt { grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 18px; } .rt-main b { font-size: 34px; } .rt-main p { max-width: none; }
+  .rt-row { grid-template-columns: minmax(0, 1fr); gap: 4px; } .rt-row .v { text-align: left; }
+  .rt-head .seg { width: 100%; } .rt-head .seg button { flex: 1; min-height: 44px; }
+}
 .lg-table { padding: 8px 20px; display: flex; flex-direction: column; }
 .lg-row { display: flex; align-items: center; width: 100%; padding: 11px 0; border: 0; border-bottom: 1px solid rgba(255,255,255,.06); border-radius: 0; background: transparent !important; color: var(--ink); font-size: 13px; text-align: left; justify-content: flex-start; font-variant-numeric: tabular-nums; }
 button.lg-row:hover { background: rgba(255,255,255,.025) !important; }
@@ -1199,6 +1230,7 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
   <div class="page-head inv-head"><div><div class="eyebrow" id="brokerMeta">Trading 212 · ações e ETFs</div><h1 class="page-title">Investimentos</h1></div>
     <div class="inv-totals" id="invTotals"></div></div>
   <div id="brokerBody"></div>
+  <div id="rtBody"></div>
 
   </div>
 
@@ -1494,6 +1526,7 @@ async function loadAll(refresh = false) {
     api('/api/state'),
     refresh ? api('/api/broker/refresh', { method: 'POST' }) : api('/api/summary'),
   ]);
+  if (refresh) rtData = {}; // o valor da conta mudou: a rentabilidade volta a ser calculada
   render();
 }
 
@@ -1807,6 +1840,9 @@ function brokerTabs(list) {
 function renderBroker() {
   const el = document.getElementById('brokerBody'), meta = document.getElementById('brokerMeta'), totals = document.getElementById('invTotals');
   const list = brokerList();
+  if (invSel !== 'all' && !list.some((b) => b.id === invSel)) invSel = 'all';
+  // A rentabilidade é um cartão à parte: uma falha nela nunca pode esconder as posições
+  try { renderReturns(); } catch (e) { console.error('[rentabilidade]', e); document.getElementById('rtBody').innerHTML = ''; }
   if (!list.length) { el.innerHTML = `<div class="empty">Sem corretora ligada. <a href="#" onclick="openSettings('ligacoes');return false">Adicionar uma ligação</a></div>`; meta.textContent = ''; totals.innerHTML = ''; return; }
   if (invSel !== 'all' && !list.some((b) => b.id === invSel)) invSel = 'all';
   if (list.length < 2) invSel = 'all';
@@ -1876,6 +1912,69 @@ function renderBroker() {
       </section>
       <aside class="card lg-rail${side ? ' has-ib' : ''}" aria-label="Distribuição">${side}<div class="lg-sect">${railHtml(order, tot, c, multi ? 'da carteira junta' : several ? 'desta conta' : 'da carteira')}</div></aside>
     </div>`;
+}
+
+// ---------- Investimentos: rentabilidade real (TIR) e o mesmo dinheiro num índice ----------
+// Só a Trading 212 tem o histórico de depósitos; a IBKR fica de fora e o cartão diz isso.
+let rtBench = 'world', rtData = {}, rtLoading = null;
+try { rtBench = localStorage.getItem('rtBench') || 'world'; } catch {}
+function setRtBench(id) { rtBench = id; try { localStorage.setItem('rtBench', id); } catch {} renderReturns(); }
+async function loadReturns(bench) {
+  if (rtLoading) return;
+  rtLoading = bench; renderReturns();
+  try { rtData[bench] = await api('/api/returns?bench=' + encodeURIComponent(bench)); }
+  catch (e) { rtData[bench] = { error: e.message }; }
+  rtLoading = null; renderReturns();
+}
+const monthYear = (iso) => `${MESES[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`; // MESES: ver Objetivos
+function renderReturns() {
+  const el = document.getElementById('rtBody');
+  const list = state ? brokerList() : [];
+  if (!state?.settings.t212.configured || invSel === 'ibkr' || !list.length) { el.innerHTML = ''; return; }
+  const r = rtData[rtBench];
+  if (!r && rtLoading !== rtBench) loadReturns(rtBench);
+  const onlyT212 = list.some((b) => b.id === 'ibkr') ? 'Só Trading 212 · ' : 'Trading 212 · ';
+  const opts = r?.benchmark?.options || [{ id: 'world', name: 'Mundo (VWCE)' }, { id: 'sp500', name: 'S&P 500 (SXR8)' }];
+  const head = (sub) => `<div class="rt-head"><div><h2 class="rt-t">Rentabilidade real</h2><span class="tsub">${onlyT212}${sub}</span></div>
+    <div class="seg" role="group" aria-label="Comparar com">${opts.map((o) => `<button type="button" class="${o.id === rtBench ? 'on' : ''}" aria-pressed="${o.id === rtBench}" onclick="setRtBench('${o.id}')">${esc(o.name)}</button>`).join('')}</div></div>`;
+  const shell = (sub, body) => { el.innerHTML = `<section class="card rt" aria-label="Rentabilidade real">${head(sub)}${body}</section>`; };
+  if (!r) return shell('depósitos e levantamentos', '<div class="empty">A calcular a partir dos teus depósitos (a primeira leitura do histórico pode demorar um minuto)…</div>');
+  if (r.error) return shell('depósitos e levantamentos', `<div class="empty">Não foi possível calcular: ${esc(r.error)} <button type="button" onclick="rtData={};renderReturns()">Tentar outra vez</button></div>`);
+  if (r.missing?.length) return shell('depósitos e levantamentos', `<div class="empty">A chave da Trading 212 não tem a permissão de leitura de <b>transações</b>, que traz os depósitos. <a href="#" onclick="openSettings('ligacoes');return false">Rever ligação</a></div>`);
+  if (!r.configured) { el.innerHTML = ''; return; }
+  if (r.empty) return shell('depósitos e levantamentos', '<div class="empty">Ainda não há depósitos no histórico da conta.</div>');
+
+  // Menos de um ano: mostrar o resultado do período, não uma taxa anualizada que exagera
+  const short = r.days < 365;
+  const rate = (irr) => irr == null ? null : (short ? Math.pow(1 + irr, r.days / 365) - 1 : irr) * 100;
+  const mine = rate(r.irr), b = r.benchmark, theirs = b.value != null ? rate(b.irr) : null;
+  const per = short ? 'no período' : 'por ano';
+  const max = Math.max(r.value, b.value || 0, r.netIn) || 1;
+  // Barra: o que puseste (sólido neutro) + ganho (verde) ou a parte perdida (contorno vermelho)
+  const bar = (value, dashed) => {
+    const base = Math.min(value, r.netIn), diff = value - r.netIn;
+    return `<div class="rt-bar" aria-hidden="true"><span class="in" style="flex:0 0 ${base / max * 100}%"></span>${diff > 0
+      ? `<span class="${dashed ? 'dash' : 'up'}" style="flex:0 0 ${diff / max * 100}%"></span>`
+      : diff < 0 ? `<span class="down" style="flex:0 0 ${-diff / max * 100}%"></span>` : ''}</div>`;
+  };
+  const gainTxt = (g, p) => `<span class="${sign(g)}">${g >= 0 ? '+' : '−'}${eur0(Math.abs(g))}${p != null ? ' · ' + pct1(p) : ''}</span>`;
+  const delta = b.value != null ? r.value - b.value : null;
+  shell(`desde ${monthYear(r.since)} · ${r.count} ${r.count === 1 ? 'movimento' : 'movimentos'}`, `
+    <div class="rt-main">
+      <span class="l">${short ? 'Rentabilidade no período' : 'Rentabilidade anual (TIR)'}</span>
+      <b class="${sign(mine)}">${pct1(mine)}</b>
+      <p>Puseste ${eur0(r.netIn)}${r.withdrawn ? ` (${eur0(r.deposited)} depositados, ${eur0(r.withdrawn)} levantados)` : ''} e hoje vale ${eur0(r.value)}. A taxa conta quanto tempo cada depósito esteve investido.</p>
+    </div>
+    <div class="rt-rows">
+      <div class="rt-row"><span class="n">A tua conta</span><span class="v"><b>${eur0(r.value)}</b> ${gainTxt(r.gain, mine)}${short ? '' : '/ano'}</span>${bar(r.value, false)}</div>
+      ${b.value != null
+        ? `<div class="rt-row"><span class="n">Os mesmos depósitos no ${esc(b.name)}</span><span class="v"><b>${eur0(b.value)}</b> ${gainTxt(b.gain, theirs)}${short ? '' : '/ano'}</span>${bar(b.value, true)}</div>`
+        : `<div class="rt-row"><span class="n">${esc(b.name)}</span><span class="v">${esc(b.error || 'Sem cotações.')}</span></div>`}
+    </div>
+    <div class="rt-verdict">
+      ${delta != null ? `<span>${Math.abs(delta) < 1 ? 'Ficaste <b>igual</b> ao índice.' : `Ficaste <b class="${sign(delta)}">${eur0(Math.abs(delta))} ${delta > 0 ? 'acima' : 'abaixo'}</b> do ${esc(b.name)}.`}</span>` : '<span></span>'}
+      <span class="tsub">Conta com o dinheiro parado e os juros. No índice, cada depósito compra ao fecho desse dia${b.priceDate ? ` (cotações até ${ddmm(b.priceDate)})` : ''}${b.startsLate ? '; os depósitos anteriores ao ETF usam a primeira cotação' : ''}. Antes de impostos.</span>
+    </div>`);
 }
 
 // ---------- Investimentos: linha aberta mostra custo médio, dividendos e impostos ----------
