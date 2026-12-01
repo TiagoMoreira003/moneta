@@ -2,6 +2,12 @@
 
 All notable changes to Moneta. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/), and entries are grouped by [Conventional Commits](https://www.conventionalcommits.org/) type.
 
+## [Unreleased]
+
+### Documentation
+
+- **docs:** shared project documentation in `docs/` (architecture, API, data, decisions, glossary, team) and a documentation agent.
+
 ## [0.2.0] - 2026-12-01
 
 ### Features
@@ -30,6 +36,7 @@ All notable changes to Moneta. The format follows [Keep a Changelog](https://kee
 
 First release: net worth, Trading 212 investments, tax estimate, PPR, goals, assistant and resources, in a local app.
 
+[Unreleased]: https://github.com/TiagoMoreira003/moneta/compare/v0.2.0...HEAD
 [0.2.0]: https://github.com/TiagoMoreira003/moneta/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/TiagoMoreira003/moneta/releases/tag/v0.1.0
 [#1]: https://github.com/TiagoMoreira003/moneta/pull/1
