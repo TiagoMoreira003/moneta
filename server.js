@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const calc = require('./lib/calc');
+const secrets = require('./lib/secrets');
 
 const PORT = Number(process.env.PORT) || 3210;
 // Os dados ficam na pasta de dados da app do sistema, fora da pasta do código
@@ -178,8 +179,70 @@ if (!data.keys.length && data.settings.t212.key) {
   data.activeKeys.trading212 = k.id;
   data.settings.t212.key = ''; data.settings.t212.secret = ''; // a chave passa a viver só na lista
 }
+// ---------- Cofre do sistema: a chave e o segredo saem do ficheiro de dados ----------
+const vault = secrets.open(DATA_DIR);
+console.log(`Chaves API guardadas em: ${vault.label}`);
+const inVault = (k) => k.stored && k.stored !== 'file';
+function loadSecrets() {
+  const ids = data.keys.filter(inVault).map((k) => k.id);
+  let found = new Map();
+  try { found = vault.loadAll(ids); } catch (e) { console.warn('[cofre] não foi possível ler as chaves:', e.message); }
+  for (const k of data.keys.filter(inVault)) {
+    const v = found.get(k.id);
+    if (v) { k.key = v.key; k.secret = v.secret; }
+    else { k.key = ''; k.secret = ''; console.warn(`[cofre] a chave "${k.label}" não está no cofre; volta a adicioná-la.`); }
+  }
+}
+// Guarda a chave e o segredo no cofre; se falhar, ficam no ficheiro e avisa
+function storeSecret(k) {
+  if (vault.kind === 'file') { k.stored = 'file'; return; }
+  try {
+    vault.setMany([[k.id, { key: k.key, secret: k.secret }]]);
+    k.stored = vault.kind;
+  } catch (e) {
+    k.stored = 'file';
+    console.warn(`[cofre] a chave "${k.label}" ficou no ficheiro de dados:`, e.message);
+  }
+}
+function dropSecret(k) {
+  if (!inVault(k)) return;
+  try { vault.del(k.id); } catch (e) { console.warn('[cofre] não foi possível apagar a chave do cofre:', e.message); }
+}
+// Migração: chaves em texto simples passam para o cofre, só depois de confirmar que o cofre as devolve
+function migrateSecrets() {
+  if (vault.kind === 'file') return;
+  const plain = data.keys.filter((k) => !inVault(k) && k.key);
+  if (plain.length) {
+    try {
+      vault.setMany(plain.map((k) => [k.id, { key: k.key, secret: k.secret || '' }]));
+      const back = vault.loadAll(plain.map((k) => k.id));
+      let moved = 0;
+      for (const k of plain) {
+        const v = back.get(k.id);
+        if (v && v.key === k.key && v.secret === (k.secret || '')) { k.stored = vault.kind; moved++; }
+        else console.warn(`[cofre] a chave "${k.label}" não foi confirmada no cofre; fica no ficheiro.`);
+      }
+      if (moved) { save(); console.log(`[cofre] ${moved} chave(s) passaram para: ${vault.label}`); }
+    } catch (e) {
+      console.warn('[cofre] migração falhou; as chaves ficam no ficheiro:', e.message);
+    }
+  }
+  const bak = DATA_FILE + '.bak';
+  if (!fs.existsSync(bak)) return;
+  try {
+    const d = JSON.parse(fs.readFileSync(bak, 'utf8'));
+    const { changed, left } = secrets.stripPlain(d, data.keys.filter(inVault));
+    if (changed) {
+      fs.writeFileSync(bak + '.tmp', JSON.stringify(d, null, 2)); fs.renameSync(bak + '.tmp', bak);
+      console.log('[cofre] cópia de segurança limpa: as chaves que estão no cofre saíram do ficheiro.');
+    }
+    if (left) console.warn(`[cofre] ${bak} ainda tem ${left} chave(s) antiga(s) em texto simples que não estão na app.`);
+  } catch (e) {
+    console.warn('[cofre] não foi possível limpar', bak, e.message);
+  }
+}
 function activeKey(platform) {
-  const list = data.keys.filter((k) => k.platform === platform);
+  const list = data.keys.filter((k) => k.platform === platform && k.key);
   return list.find((k) => k.id === data.activeKeys[platform]) || list[0] || null;
 }
 
@@ -273,9 +336,11 @@ const isHttpUrl = (u) => { try { return ['http:', 'https:'].includes(new URL(u).
 
 function save() {
   const tmp = DATA_FILE + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(data, null, 2));
+  fs.writeFileSync(tmp, JSON.stringify({ ...data, keys: data.keys.map(secrets.persistKey) }, null, 2));
   fs.renameSync(tmp, DATA_FILE);
 }
+loadSecrets();
+migrateSecrets();
 
 // ---------- Câmbios (BCE via frankfurter.app, sem chave) ----------
 let fx = { rates: { EUR: 1 }, at: 0, ok: false };
@@ -733,12 +798,13 @@ function publicState() {
     goals: data.goals,
     platforms: PLATFORMS,
     // Nunca enviar a chave/segredo completos para o browser: só os últimos 4 caracteres
-    keys: data.keys.map((k) => ({ id: k.id, platform: k.platform, label: k.label, env: k.env, hint: '••••' + k.key.slice(-4),
-      hasSecret: Boolean(k.secret), createdAt: k.createdAt, updatedAt: k.updatedAt, active: activeKey(k.platform)?.id === k.id,
+    keys: data.keys.map((k) => ({ id: k.id, platform: k.platform, label: k.label, env: k.env, hint: '••••' + (k.key ? k.key.slice(-4) : k.hint || ''),
+      hasSecret: k.key ? Boolean(k.secret) : Boolean(k.hasSecret), missing: !k.key, createdAt: k.createdAt, updatedAt: k.updatedAt, active: activeKey(k.platform)?.id === k.id,
       summary: k.summary || null })),
     brokers: BROKERS,
     aiProviders: AI_PROVIDERS,
     aiProvider: aiProvider(),
+    secretStore: { kind: vault.kind, label: vault.label },
     settings: {
       birthYear: data.settings.birthYear,
       birthDate: data.settings.birthDate || null,
@@ -1693,6 +1759,7 @@ const server = http.createServer(async (req, res) => {
       const k = { id: crypto.randomUUID(), platform: t.cred.platform, label: String(b.label || '').trim().slice(0, 60) || PLATFORMS[t.cred.platform],
         env: t.cred.env, key: t.cred.key, secret: t.cred.secret, createdAt: now, updatedAt: now,
         summary: { ...t.result, at: now } };
+      storeSecret(k);
       data.keys.push(k);
       data.activeKeys[k.platform] = k.id; // a ligação nova passa a ser a usada
       if (BROKERS.includes(k.platform)) resetBroker();
@@ -1709,6 +1776,7 @@ const server = http.createServer(async (req, res) => {
       const now = new Date().toISOString();
       const k = { id: crypto.randomUUID(), platform: b.platform, label: String(b.label || '').trim().slice(0, 60) || 'Chave',
         env: b.env === 'demo' ? 'demo' : 'live', key, secret, createdAt: now, updatedAt: now };
+      storeSecret(k);
       data.keys.push(k);
       if (!activeKey(b.platform) || b.activate) data.activeKeys[b.platform] = k.id;
       if (AI_PROVIDERS.includes(b.platform) && (b.activate || !aiProvider())) data.settings.aiProvider = b.platform;
@@ -1735,6 +1803,7 @@ const server = http.createServer(async (req, res) => {
       if (typeof b.key === 'string' && b.key.trim()) k.key = b.key.trim();
       if (typeof b.secret === 'string' && b.secret.trim()) k.secret = b.secret.trim();
       if (b.clearSecret) k.secret = '';
+      if (k.key) storeSecret(k);
       k.updatedAt = new Date().toISOString();
       if (activeKey(k.platform)?.id === k.id) resetBroker();
       save();
@@ -1744,6 +1813,7 @@ const server = http.createServer(async (req, res) => {
       const k = data.keys.find((x) => x.id === kId[1]);
       if (!k) return send(res, 404, { error: 'não encontrada' });
       const wasActive = activeKey(k.platform)?.id === k.id;
+      dropSecret(k);
       data.keys = data.keys.filter((x) => x.id !== k.id);
       if (wasActive) { delete data.activeKeys[k.platform]; resetBroker(); }
       save();
@@ -1840,9 +1910,7 @@ const server = http.createServer(async (req, res) => {
       if (b.t212) {
         const t = data.settings.t212;
         if (b.t212.env) t.env = b.t212.env === 'demo' ? 'demo' : 'live';
-        if (typeof b.t212.key === 'string' && b.t212.key.trim()) t.key = b.t212.key.trim();
-        if (typeof b.t212.secret === 'string' && b.t212.secret.trim()) t.secret = b.t212.secret.trim();
-        if (b.t212.clear) { t.key = ''; t.secret = ''; }
+        t.key = ''; t.secret = '';
         accountInfo = null; brokerCache = null; instruments = null;
       }
       save();

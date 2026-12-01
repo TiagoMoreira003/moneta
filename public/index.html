@@ -546,6 +546,10 @@ button.primary:disabled { opacity: .45; cursor: not-allowed; filter: grayscale(.
 .conn-badge { padding: 3px 8px; border-radius: 999px; background: rgba(46,204,138,.14); color: #3ddc97; font-size: 11px; font-weight: 700; }
 .conn-new { width: 100%; justify-content: center; }
 .conn-toast { display: flex; align-items: center; gap: 8px; padding: 10px 14px; margin-bottom: 12px; border-radius: 12px; background: #eef4f0; color: #06120c; font-size: 13px; font-weight: 700; }
+.conn-store { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; margin-bottom: 12px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid var(--hair); color: var(--ink-2); font-size: 13px; line-height: 1.45; }
+.conn-store svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px; color: rgba(255,255,255,.6); }
+.conn-store.warn { background: rgba(245,184,75,.1); border-color: rgba(245,184,75,.3); }
+.conn-store.warn svg, .conn-store.warn b { color: #f5b84b; }
 .conn-sep { margin: 22px 0 8px; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 .conn-head { display: flex; align-items: center; gap: 10px; font-size: 17px; }
 .conn-head b { flex: 1; font-weight: 800; letter-spacing: -.02em; }
@@ -2672,6 +2676,15 @@ const brokerTile = (pid, size = 36) => `<span class="conn-tile" style="width:${s
 const connEur = (n) => n == null ? '–' : eur0(n);
 function connProgress(n) { return `<div class="conn-prog">${[1, 2, 3].map((i) => `<span class="${i <= n ? 'on' : ''}"></span>`).join('')}</div>`; }
 
+// Onde vivem as chaves (state.secretStore vem do servidor; ausente num servidor antigo = ficheiro)
+function secretStoreHtml() {
+  const st = state.secretStore;
+  if (st && st.kind && st.kind !== 'file') {
+    return `<div class="conn-store" role="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>As chaves ficam no cofre do sistema${st.label ? `: <b style="color:var(--ink)">${esc(st.label)}</b>` : ''}. Ficam cifradas para a tua conta.</span></div>`;
+  }
+  return `<div class="conn-store warn" role="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></svg><span><b>Chaves em texto simples.</b> Ficam no ficheiro de dados deste computador, sem cifra. Não sincronizes essa pasta com a nuvem (OneDrive, Dropbox, iCloud).</span></div>`;
+}
+
 function renderLigacoes() {
   const el = document.getElementById('setLigacoes');
   if (connW) { el.innerHTML = connWizardHtml(); bindConnWizard(); return; }
@@ -2679,6 +2692,7 @@ function renderLigacoes() {
   const saved = connSaved && conns.find((k) => k.id === connSaved);
   el.innerHTML = `
     ${saved ? `<div class="conn-toast">✓ ${esc(brokerName(saved.platform))} ligada${saved.summary ? ` · ${saved.summary.positions} posições` : ''}</div>` : ''}
+    ${secretStoreHtml()}
     <div class="conn-list">
       ${conns.length ? conns.map((k) => `
       <div class="conn-row${k.id === connSaved ? ' new' : ''}">
