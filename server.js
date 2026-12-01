@@ -849,6 +849,71 @@ async function getHistory(force = false) {
   return histLoading;
 }
 
+// Um dividendo em euros: líquido recebido, bruto (do valor por ação) e o imposto retido na fonte.
+// Partilhado pelo IRS e pelo calendário para os números nunca divergirem.
+function dividendEUR(d, instr, rates) {
+  const netEUR = d.amountEUR ?? (d.amount == null ? 0 : convert(d.amount, d.ccy || BASE_CCY, BASE_CCY, rates) ?? d.amount);
+  const ccy = d.tickerCcy || instr[d.ticker]?.currencyCode;
+  const grossRaw = d.grossPerShare && d.qty && ccy ? convert(d.grossPerShare * d.qty, ccy, BASE_CCY, rates) : null;
+  const grossEUR = grossRaw != null && grossRaw >= netEUR ? grossRaw : netEUR;
+  const withheld = Math.max(0, grossEUR - netEUR);
+  const portuguese = (d.isin || '').startsWith('PT') || /_PT_/.test(d.ticker);
+  return { netEUR, grossEUR, withheld, portuguese };
+}
+
+const MONTHS_PT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
+// Calendário de dividendos da Trading 212: recebidos nos últimos 12 meses e esperados nos próximos 12
+async function dividendsCalendar(force) {
+  const h = await getHistory(force);
+  if (!h) return { configured: false };
+  const broker = await getBroker();
+  if (!brokerOk(broker)) return { configured: true, error: broker?.error || 'Sem dados da conta.' };
+  const [instr, rates] = await Promise.all([getInstruments(), getRates()]);
+  const missing = h.missing.filter((m) => m === 'history:dividends');
+  const today = new Date().toISOString().slice(0, 10);
+  const cur = today.slice(0, 7);
+  const held = new Map(broker.positions.map((p) => [p.ticker, p]));
+  const label = (ticker, name) => {
+    const p = held.get(ticker), meta = instr[ticker] || {};
+    return { short: p?.short || meta.short || ticker.replace(/_.*$/, ''), name: p?.name || meta.name || name || ticker.replace(/_.*$/, '') };
+  };
+
+  const paid = (missing.length ? [] : h.dividends).filter((d) => d.date).map((d) => {
+    const e = dividendEUR(d, instr, rates);
+    return { date: d.date.slice(0, 10), ticker: d.ticker, rawName: d.name, net: e.netEUR, gross: e.grossEUR, withheld: e.withheld, qty: d.qty };
+  });
+  const item = (x) => ({ ticker: x.ticker, ...label(x.ticker, x.rawName),
+    net: x.net == null ? null : round(x.net), gross: x.gross == null ? null : round(x.gross), withheld: x.withheld == null ? null : round(x.withheld) });
+
+  const holdings = broker.positions.map((p) => ({ ticker: p.ticker, quantity: p.quantity,
+    months: String(p.dividend?.months || '').split('·').map((m) => MONTHS_PT.indexOf(m.trim().slice(0, 3))).filter((i) => i >= 0) }));
+  const estimates = calc.estimateDividends(paid, holdings, today);
+
+  const sum = (arr) => round(arr.reduce((s, x) => s + (x.net || 0), 0));
+  const past = Array.from({ length: 12 }, (_, i) => {
+    const ym = calc.ymShift(cur, i - 12);
+    const items = paid.filter((d) => d.date.startsWith(ym)).sort((a, b) => a.date.localeCompare(b.date)).map((d) => ({ date: d.date, ...item(d) }));
+    return { ym, net: sum(items), items };
+  });
+  const next = Array.from({ length: 12 }, (_, i) => {
+    const ym = calc.ymShift(cur, i);
+    const got = i ? [] : paid.filter((d) => d.date.startsWith(ym)).sort((a, b) => a.date.localeCompare(b.date)).map((d) => ({ date: d.date, ...item(d), estimated: false }));
+    const est = estimates.filter((e) => e.ym === ym).map((e) => ({ ...item(e), estimated: true }));
+    return { ym, received: sum(got), expected: sum(est), items: [...got, ...est] };
+  });
+  const allEst = next.flatMap((m) => m.items.filter((x) => x.estimated).map((x) => ({ ym: m.ym, ...x })));
+
+  return {
+    configured: true, missing, fetchedAt: h.at,
+    received12: round(past.reduce((s, m) => s + m.net, 0) + next[0].received),
+    expected12: sum(allEst),
+    unknownCount: allEst.filter((x) => x.net == null).length,
+    past, next,
+    upcoming: allEst.slice(0, 3),
+  };
+}
+
 // Estimativa do IRS dos investimentos num ano (anexo J, taxa autónoma de 28%)
 async function taxEstimate(year, force) {
   const h = await getHistory(force);
@@ -869,12 +934,7 @@ async function taxEstimate(year, force) {
   // Dividendos portugueses (EDP, NOS…): a retenção em Portugal é definitiva, não há mais imposto a pagar.
   const instr = await getInstruments();
   const divs = h.dividends.filter((d) => inYear(d.date)).map((d) => {
-    const netEUR = d.amountEUR ?? toEUR(d.amount, d.ccy);
-    const ccy = d.tickerCcy || instr[d.ticker]?.currencyCode;
-    const grossRaw = d.grossPerShare && d.qty && ccy ? convert(d.grossPerShare * d.qty, ccy, BASE_CCY, rates) : null;
-    const grossEUR = grossRaw != null && grossRaw >= netEUR ? grossRaw : netEUR;
-    const withheld = Math.max(0, grossEUR - netEUR);
-    const portuguese = (d.isin || '').startsWith('PT') || /_PT_/.test(d.ticker);
+    const { netEUR, grossEUR, withheld, portuguese } = dividendEUR(d, instr, rates);
     const credit = portuguese ? withheld : Math.min(withheld, grossEUR * 0.15);
     return { ...d, netEUR, grossEUR, withheld, credit, portuguese, tax: portuguese ? 0 : Math.max(0, grossEUR * 0.28 - credit) };
   });
@@ -1577,6 +1637,11 @@ const server = http.createServer(async (req, res) => {
 
     if (p === '/api/returns' && req.method === 'GET') {
       try { return send(res, 200, await returnsEstimate(url.searchParams.get('bench'), url.searchParams.get('refresh') === '1')); }
+      catch (e) { return send(res, 502, { error: e.message }); }
+    }
+
+    if (p === '/api/dividends' && req.method === 'GET') {
+      try { return send(res, 200, await dividendsCalendar(url.searchParams.get('refresh') === '1')); }
       catch (e) { return send(res, 502, { error: e.message }); }
     }
 
