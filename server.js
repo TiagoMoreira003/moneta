@@ -5,6 +5,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const calc = require('./lib/calc');
 
 const PORT = Number(process.env.PORT) || 3210;
 // Os dados ficam na pasta de dados da app do sistema, fora da pasta do código
@@ -872,7 +873,7 @@ async function taxEstimate(year, force) {
 
 // ---------- Assistente financeiro (Claude, via SDK oficial da Anthropic) ----------
 // A chave fica na lista de chaves (plataforma "anthropic"). Os dados enviados ao modelo são um
-// retrato do património construído aqui: nunca as chaves API.
+// resumo do património e resultados de ferramentas construídos aqui: nunca as chaves API.
 let AnthropicSDK = null;
 async function assistantClient() {
   const k = activeKey('anthropic');
@@ -885,15 +886,20 @@ const ASSISTANT_SYSTEM = `És o assistente financeiro pessoal do utilizador, den
 
 Quem é o utilizador: vive em Portugal (residente fiscal português), escreve em português de Portugal. Responde sempre em português de Portugal (não do Brasil), de forma direta, calorosa e concisa.
 
+Ferramentas:
+- O bloco "Resumo atual" tem os totais (património líquido, ativos, passivos, distribuição). Se a pergunta se responde só com ele, responde logo, sem chamar ferramentas. Para detalhes (posições, histórico, dividendos, PPR, impostos de um ano) usa as ferramentas de leitura antes de responder; não inventes valores.
+- Para contas de impostos sobre dividendos, dedução do PPR ou projeções de crescimento usa sempre as ferramentas de cálculo (calc_dividend_tax, calc_ppr_deduction_left, project_growth) em vez de fazer as contas de cabeça.
+- Pede só os dados de que precisas; não chames a mesma ferramenta duas vezes com os mesmos argumentos.
+
 Como responder:
-- Baseia-te nos dados do bloco "Dados atuais" e faz as contas por ele, com números concretos (formato português: 1.234,56 €).
+- Responde com números concretos (formato português: 1.234,56 €).
 - Se faltar um dado para responder bem, diz qual e onde se preenche na app (Definições, Poupança, Impostos…).
 - Parágrafos curtos; listas quando ajudam. Evita tabelas grandes. Não repitas os dados todos: usa só os relevantes. Não uses travessões (o carácter —); usa vírgulas, dois pontos ou parênteses.
 - A app é só de leitura: não executas ordens nem alteras dados. Se for útil, diz o que o utilizador pode fazer na app.
 
 Contexto fiscal português que deves ter presente (confirma sempre no Portal das Finanças quando o assunto é decisivo):
 - Juros, dividendos e mais-valias obtidos através de corretora estrangeira: declarados no anexo J; taxa autónoma de 28%, ou opção pelo englobamento.
-- PPR: dedução à coleta de 20% das entregas do ano, até 400 € (menos de 35 anos a 1 de janeiro), 350 € (35–50) ou 300 € (mais de 50); conta para o limite global de deduções; resgates fora das condições legais obrigam a devolver o benefício.
+- PPR: dedução à coleta de 20% das entregas do ano, até 400 € (menos de 35 anos a 1 de janeiro), 350 € (35 a 50) ou 300 € (mais de 50); conta para o limite global de deduções; resgates fora das condições legais obrigam a devolver o benefício.
 - Crédito à habitação: garantia pública para jovens até aos 35 anos e isenções de IMT/Imposto do Selo na primeira habitação própria e permanente, dentro de limites que mudam todos os anos.
 
 Limites: não és consultor financeiro certificado. Explica opções, riscos, cenários e contas, mas não dês ordens de compra ou venda de títulos concretos nem garantias de rentabilidade. Em decisões grandes (crédito, impostos complexos, vender posições), sugere confirmar com o banco ou um contabilista.`;
@@ -904,43 +910,184 @@ function ageOnJan1(year) {
   if (bd) return year - Number(bd.slice(0, 4)) - (bd.slice(5) === '01-01' ? 0 : 1);
   return by ? year - by - 1 : null;
 }
-async function financialSnapshot() {
+async function financialSummary() {
   const s = await summary();
   const year = new Date().getFullYear();
-  const L = [];
-  L.push(`Data de hoje: ${new Date().toISOString().slice(0, 10)}`);
   const age = ageOnJan1(year);
-  L.push(`Idade a 1 de janeiro de ${year}: ${age ?? 'desconhecida'}${data.settings.birthDate ? '' : ' (só se conhece o ano de nascimento)'}`);
-  L.push(`\nPatrimónio líquido: ${fmt(s.net)} (ativos ${fmt(s.assetsTotal)}, passivos ${fmt(s.liabilities)})`);
-  L.push('Distribuição: ' + Object.entries(s.byCat).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${fmt(v)} (${(v / s.assetsTotal * 100).toFixed(1)}%)`).join('; '));
-  const br = s.broker;
-  if (br && br.positions) {
-    L.push(`\nTrading 212 (${br.stale ? 'dados em cache' : 'atualizado'}): total ${fmt(br.totalEUR)}, investido ${fmt(br.invested)}, lucro/prejuízo em aberto ${fmt(br.ppl)}, resultado realizado desde sempre ${fmt(br.result)}, dinheiro livre ${fmt(br.free)} (rende juros diários; o utilizador reparte-o pelos objetivos na página Objetivos).`);
-    L.push('Posições (ticker | nome | tipo | setor | valor | lucro/prejuízo | dividendos):');
-    for (const p of br.positions) {
-      const d = p.dividend || {};
-      L.push(`- ${p.short} | ${p.name} | ${p.type} | ${p.sector || 'sem setor'} | ${fmt(p.value)} | ${fmt(p.ppl)} (${p.pplPct != null ? p.pplPct.toFixed(1) + '%' : '–'}) | ${d.status === 'paga' ? `paga, ${d.freq || ''}${d.months ? ', normalmente em ' + d.months : ''}` : d.status === 'acumula' ? 'ETF de acumulação' : d.status === 'nao' ? 'não paga' : 'desconhecido'}`);
-    }
-  } else L.push('\nTrading 212: sem dados (conta não ligada ou erro).');
-  const assets = enriched();
-  const pprs = assets.filter((a) => a.type === 'ppr');
-  if (pprs.length) {
-    L.push('\nPPR:');
-    for (const a of pprs) {
-      const byYear = a.computed ? a.contribByYear : { [year]: a.contribYear || 0 };
-      L.push(`- ${a.name} (${a.entity || ''}${a.fundClass ? ', classe ' + a.fundClass : ''}): valor ${fmt(a.value)}, entregue no total ${fmt(a.contribTotal)}, entregas por ano ${JSON.stringify(byYear)}${a.computed ? `, ${a.units?.toFixed(4)} UP, cotação ${a.unitPrice ?? '–'} em ${a.unitPriceDate ?? '–'}` : ' (valor escrito à mão)'}`);
-    }
-  }
-  const others = assets.filter((a) => a.type !== 'ppr');
-  if (others.length) {
-    L.push('\nOutros ativos e passivos (manuais):');
-    for (const a of others) L.push(`- [${a.type}] ${a.name}${a.entity ? ' (' + a.entity + ')' : ''}: ${fmt(a.value)}${a.rate ? `, taxa ${a.rate}%` : ''}`);
-  }
-  const t = (data.tax || {})[year] || {};
-  L.push(`\nImpostos ${year} (introduzidos à mão): taxa de juro do dinheiro livre ${t.interestRate ?? 2.5}%, juros já recebidos ${fmt(t.interestReceived ?? 0)}, dividendos brutos recebidos ${fmt(t.dividendsGross ?? 0)}, retido no estrangeiro ${fmt(t.dividendsWithheld ?? 0)}.`);
-  const h = data.history.slice(-12);
-  if (h.length) L.push('\nHistórico do património líquido (últimos registos): ' + h.map((x) => `${x.date} ${fmt(x.net)}`).join('; '));
-  return L.join('\n');
+  return [
+    `Data de hoje: ${new Date().toISOString().slice(0, 10)}`,
+    `Idade a 1 de janeiro de ${year}: ${age ?? 'desconhecida'}${data.settings.birthDate || age == null ? '' : ' (só se conhece o ano de nascimento)'}`,
+    `Património líquido: ${fmt(s.net)} (ativos ${fmt(s.assetsTotal)}, passivos ${fmt(s.liabilities)})`,
+    'Distribuição: ' + (Object.entries(s.byCat).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${fmt(v)} (${(v / s.assetsTotal * 100).toFixed(1)}%)`).join('; ') || 'sem ativos'),
+  ].join('\n');
+}
+
+// ---------- Ferramentas do assistente (só leitura e cálculo) ----------
+const currentYear = () => new Date().getFullYear();
+const brokerOk = (b) => b && b.positions && (!b.error || b.stale);
+const BROKER_NAMES = ['Trading 212', 'Interactive Brokers'];
+const r2 = (n) => (n == null || isNaN(n) ? null : round(n));
+const yearArg = (y) => {
+  const n = y == null ? currentYear() : Number(y);
+  if (!Number.isInteger(n) || n < 2000 || n > 2100) throw new Error('ano inválido');
+  return n;
+};
+function pprContribs(year) {
+  return enriched().filter((a) => a.type === 'ppr')
+    .reduce((s, a) => s + (a.computed ? a.contribByYear[year] || 0 : year === currentYear() ? Number(a.contribYear) || 0 : 0), 0);
+}
+async function brokerPositions() {
+  const s = await summary();
+  return [s.broker, s.ibkr].flatMap((b, i) => brokerOk(b) ? b.positions.map((p) => ({ p, b, broker: BROKER_NAMES[i] })) : []);
+}
+
+const ASSISTANT_TOOLS = [
+  {
+    name: 'get_overview',
+    description: 'Totais do património, distribuição por categoria, resumo de cada corretora e lista dos ativos e passivos manuais.',
+    schema: { type: 'object', properties: {} },
+    async run() {
+      const s = await summary();
+      return {
+        net: r2(s.net), assets: r2(s.assetsTotal), liabilities: r2(s.liabilities), byCat: mapRound(s.byCat),
+        brokers: [s.broker, s.ibkr].map((b, i) => brokerOk(b) ? {
+          name: BROKER_NAMES[i], stale: Boolean(b.stale), totalEUR: r2(b.totalEUR), invested: r2(b.invested), openPnl: r2(b.ppl),
+          realisedResult: r2(b.result), free: r2(b.free), positions: b.positions.length,
+        } : { name: BROKER_NAMES[i], connected: false }),
+        manual: enriched().filter((a) => a.type !== 'ppr').map((a) => ({ type: a.type, name: a.name, entity: a.entity || null, value: r2(Number(a.value)), rate: a.rate ?? null })),
+      };
+    },
+  },
+  {
+    name: 'get_positions',
+    description: 'Posições nas corretoras (Trading 212 e Interactive Brokers). Filtros opcionais por tipo (STOCK, ETF), setor ou ticker.',
+    schema: { type: 'object', properties: {
+      type: { type: 'string', description: 'STOCK ou ETF' },
+      sector: { type: 'string', description: 'Setor, por exemplo Tecnologia' },
+      ticker: { type: 'string', description: 'Ticker curto, por exemplo AAPL' },
+    } },
+    async run({ type, sector, ticker } = {}) {
+      const eq = (a, b) => !b || String(a || '').toLowerCase() === String(b).toLowerCase();
+      const list = (await brokerPositions())
+        .filter(({ p }) => eq(p.type, type) && eq(p.sector, sector) && (eq(p.short, ticker) || eq(p.ticker, ticker)))
+        .map(({ p, b, broker }) => ({ broker, ticker: p.short, name: p.name, type: p.type, sector: p.sector || null,
+          value: r2(p.value), currency: b.currency, pnl: r2(p.ppl), pnlPct: p.pplPct != null ? round(p.pplPct) : null }))
+        .sort((a, b) => (b.value || 0) - (a.value || 0));
+      return { count: list.length, positions: list };
+    },
+  },
+  {
+    name: 'get_history',
+    description: 'Evolução do património líquido num período (registos diários guardados pela app).',
+    schema: { type: 'object', properties: { period: { type: 'string', description: 'Por exemplo 1m, 3m, 6m, 1y, 5y ou all' } }, required: ['period'] },
+    async run({ period = 'all' } = {}) {
+      const p = String(period).trim().toLowerCase();
+      const m = /^(\d+)([dmy])$/.exec(p);
+      if (!m && p !== 'all') throw new Error('período inválido (usa 3m, 1y ou all)');
+      let from = '';
+      if (m) {
+        const d = new Date(), n = Number(m[1]);
+        if (m[2] === 'd') d.setDate(d.getDate() - n); else if (m[2] === 'm') d.setMonth(d.getMonth() - n); else d.setFullYear(d.getFullYear() - n);
+        from = d.toISOString().slice(0, 10);
+      }
+      const h = data.history.filter((x) => x.date >= from);
+      const step = Math.max(1, Math.ceil(h.length / 60));
+      const points = h.filter((_, i) => i % step === 0 || i === h.length - 1).map((x) => ({ date: x.date, net: x.net }));
+      const first = h[0], last = h[h.length - 1];
+      return { period: p, count: h.length, change: first ? round(last.net - first.net) : null,
+        changePct: first && first.net ? round((last.net / first.net - 1) * 100) : null, points };
+    },
+  },
+  {
+    name: 'get_dividends',
+    description: 'Dividendos: estado de cada posição (paga, acumula, não paga), frequência e meses habituais, e os dividendos recebidos e retidos no ano (introduzidos à mão).',
+    schema: { type: 'object', properties: { year: { type: 'integer' } } },
+    async run({ year } = {}) {
+      const y = yearArg(year);
+      const positions = (await brokerPositions()).map(({ p, broker }) => {
+        const d = p.dividend || {};
+        return { broker, ticker: p.short, name: p.name, value: r2(p.value), status: d.status || 'desconhecido', freq: d.freq || null, months: d.months || null };
+      });
+      const t = (data.tax || {})[y] || {};
+      return { year: y, positions, received: { gross: t.dividendsGross ?? 0, withheldAbroad: t.dividendsWithheld ?? 0 } };
+    },
+  },
+  {
+    name: 'get_ppr',
+    description: 'Cada PPR: valor, total entregue, entregas por ano, unidades de participação e cotação.',
+    schema: { type: 'object', properties: {} },
+    async run() {
+      const y = currentYear();
+      return { pprs: enriched().filter((a) => a.type === 'ppr').map((a) => ({
+        name: a.name, entity: a.entity || null, fundClass: a.fundClass || null, value: r2(Number(a.value)), contribTotal: r2(Number(a.contribTotal)),
+        contribByYear: a.computed ? a.contribByYear : { [y]: Number(a.contribYear) || 0 },
+        units: a.computed ? Number(a.units.toFixed(4)) : null, unitPrice: a.unitPrice ?? null, unitPriceDate: a.unitPriceDate ?? null,
+        manual: !a.computed,
+      })) };
+    },
+  },
+  {
+    name: 'get_tax_year',
+    description: 'Impostos dos investimentos num ano: vendas (mais e menos-valias), dividendos e juros pela Trading 212, mais os valores introduzidos à mão na página Impostos e as entregas para PPR.',
+    schema: { type: 'object', properties: { year: { type: 'integer' } } },
+    async run({ year } = {}) {
+      const y = yearArg(year);
+      const t = (data.tax || {})[y] || {};
+      const manual = { interestRate: t.interestRate ?? 2.5, interestReceived: t.interestReceived ?? 0, dividendsGross: t.dividendsGross ?? 0, dividendsWithheld: t.dividendsWithheld ?? 0 };
+      let broker;
+      try {
+        const e = await taxEstimate(y, false);
+        broker = !e.configured ? { configured: false } : {
+          missing: e.missing, errors: e.errors,
+          sales: { count: e.sales.count, gains: r2(e.sales.gains), losses: r2(e.sales.losses), net: r2(e.sales.net), fees: r2(e.sales.fees), tax: r2(e.sales.tax),
+            recent: e.sales.list.slice(0, 10).map((x) => ({ ...x, pnl: r2(x.pnl) })) },
+          dividends: { count: e.dividends.count, gross: r2(e.dividends.gross), net: r2(e.dividends.net), withheld: r2(e.dividends.withheld),
+            credit: r2(e.dividends.credit), tax: r2(e.dividends.tax), ptGross: r2(e.dividends.ptGross) },
+          interest: { received: r2(e.interest.received), tax: r2(e.interest.tax) },
+        };
+      } catch (err) { broker = { error: err.message }; }
+      return { year: y, manual, trading212: broker, pprContributions: round(pprContribs(y)) };
+    },
+  },
+  {
+    name: 'calc_dividend_tax',
+    description: 'Calcula o imposto português sobre dividendos estrangeiros à taxa autónoma de 28%, com crédito por dupla tributação limitado ao imposto português.',
+    schema: { type: 'object', properties: {
+      gross: { type: 'number', description: 'Dividendos brutos em euros' },
+      withheldAbroad: { type: 'number', description: 'Imposto retido no estrangeiro em euros' },
+      year: { type: 'integer' },
+    }, required: ['gross'] },
+    run: (a) => calc.dividendTax(a),
+  },
+  {
+    name: 'calc_ppr_deduction_left',
+    description: 'Dedução do PPR no IRS de um ano: 20% das entregas, limite pela idade a 1 de janeiro, quanto falta deduzir e quanto falta entregar.',
+    schema: { type: 'object', properties: { year: { type: 'integer' } } },
+    run({ year } = {}) {
+      const y = yearArg(year);
+      return calc.pprDeductionLeft({ contributions: pprContribs(y), age: ageOnJan1(y), year: y });
+    },
+  },
+  {
+    name: 'project_growth',
+    description: 'Projeção de crescimento com capitalização mensal: valor final, total entregue, ganhos e um ponto por ano.',
+    schema: { type: 'object', properties: {
+      initial: { type: 'number', description: 'Valor inicial em euros' },
+      monthly: { type: 'number', description: 'Entrega mensal em euros' },
+      annualRatePct: { type: 'number', description: 'Rentabilidade anual em %' },
+      years: { type: 'number', description: 'Número de anos (1 a 80)' },
+    }, required: ['initial', 'monthly', 'annualRatePct', 'years'] },
+    run: (a) => calc.projectGrowth(a),
+  },
+];
+const TOOL_BY_NAME = Object.fromEntries(ASSISTANT_TOOLS.map((t) => [t.name, t]));
+const MAX_TOOL_ROUNDS = 8;
+
+async function runTool(name, input) {
+  const tool = TOOL_BY_NAME[name];
+  if (!tool) return { error: true, result: { error: `ferramenta desconhecida: ${name}` } };
+  try { return { error: false, result: await tool.run(input && typeof input === 'object' ? input : {}) }; }
+  catch (e) { return { error: true, result: { error: e.message } }; }
 }
 
 function cleanChat(msgs) {
@@ -953,6 +1100,68 @@ function cleanChat(msgs) {
   return out;
 }
 
+// Ciclo do agente: pede ao modelo, corre as ferramentas que ele chamar, junta os resultados e repete.
+// Cada fornecedor tem um adaptador com round(out, allowTools) e addResults(results).
+async function agentLoop(adapter, out) {
+  const usage = { input: 0, output: 0, cacheRead: 0 };
+  for (let i = 0; ; i++) {
+    const r = await adapter.round(out, i < MAX_TOOL_ROUNDS);
+    for (const k of Object.keys(usage)) usage[k] += r.usage[k] || 0;
+    if (r.finish === 'refusal') out({ t: 'error', m: adapter.refusal });
+    else if (r.finish === 'max_tokens') out({ t: 'note', m: 'A resposta foi cortada por ser demasiado longa.' });
+    if (!r.calls.length) break;
+    if (i >= MAX_TOOL_ROUNDS) { out({ t: 'note', m: 'O assistente parou depois de demasiadas consultas aos dados.' }); break; }
+    const results = [];
+    for (const c of r.calls) {
+      out({ t: 'tool', name: c.name });
+      results.push({ ...c, ...(await runTool(c.name, c.input)) });
+    }
+    adapter.addResults(results);
+  }
+  out({ t: 'done', usage });
+}
+
+function anthropicAdapter(client, messages, system, onStream) {
+  const tools = ASSISTANT_TOOLS.map((t) => ({ name: t.name, description: t.description, input_schema: t.schema }));
+  const msgs = [...messages];
+  return {
+    refusal: 'O modelo não respondeu a este pedido por razões de segurança.',
+    async round(out, allowTools) {
+      const stream = client.beta.messages.stream({
+        model: 'claude-opus-5-5',
+        max_tokens: 64000,
+        output_config: { effort: 'medium' },
+        // Se o modelo recusar por segurança, a API tenta automaticamente outro modelo
+        betas: ['server-side-fallback-2026-07-01'],
+        fallbacks: 'default',
+        cache_control: { type: 'ephemeral' },
+        system,
+        tools,
+        tool_choice: { type: allowTools ? 'auto' : 'none' },
+        messages: msgs,
+      });
+      onStream(stream);
+      for await (const ev of stream) {
+        if (ev.type === 'content_block_delta' && ev.delta.type === 'text_delta') out({ t: 'text', d: ev.delta.text });
+      }
+      const final = await stream.finalMessage();
+      const calls = final.stop_reason === 'tool_use'
+        ? final.content.filter((b) => b.type === 'tool_use').map((b) => ({ id: b.id, name: b.name, input: b.input })) : [];
+      if (calls.length) msgs.push({ role: 'assistant', content: final.content });
+      return {
+        calls,
+        finish: final.stop_reason === 'refusal' ? 'refusal' : final.stop_reason === 'max_tokens' ? 'max_tokens' : null,
+        usage: { input: final.usage.input_tokens, output: final.usage.output_tokens, cacheRead: final.usage.cache_read_input_tokens || 0 },
+      };
+    },
+    addResults(results) {
+      msgs.push({ role: 'user', content: results.map((r) => ({
+        type: 'tool_result', tool_use_id: r.id, content: JSON.stringify(r.result), ...(r.error ? { is_error: true } : {}),
+      })) });
+    },
+  };
+}
+
 async function assistantChat(req, res) {
   let messages;
   try { messages = cleanChat((await readBody(req)).messages); } catch (e) { return send(res, 400, { error: e.message }); }
@@ -962,33 +1171,16 @@ async function assistantChat(req, res) {
   const client = await assistantClient();
 
   res.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store' });
-  const out = (o) => res.write(JSON.stringify(o) + '\n');
+  const out = (o) => { if (!res.writableEnded) res.write(JSON.stringify(o) + '\n'); };
   let stream = null;
   // Se o browser fechar a ligação a meio, pára o pedido ao modelo
   res.on('close', () => { if (stream && !res.writableEnded) stream.abort(); });
   try {
-    const snapshot = await financialSnapshot();
-    stream = client.beta.messages.stream({
-      model: 'claude-opus-5-5',
-      max_tokens: 64000,
-      output_config: { effort: 'medium' },
-      // Se o modelo recusar por segurança, a API tenta automaticamente outro modelo
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
-      cache_control: { type: 'ephemeral' },
-      system: [
-        { type: 'text', text: ASSISTANT_SYSTEM },
-        { type: 'text', text: 'Dados atuais do utilizador (gerados pela app agora):\n\n' + snapshot },
-      ],
-      messages,
-    });
-    for await (const ev of stream) {
-      if (ev.type === 'content_block_delta' && ev.delta.type === 'text_delta') out({ t: 'text', d: ev.delta.text });
-    }
-    const final = await stream.finalMessage();
-    if (final.stop_reason === 'refusal') out({ t: 'error', m: 'O modelo não respondeu a este pedido por razões de segurança.' });
-    else if (final.stop_reason === 'max_tokens') out({ t: 'note', m: 'A resposta foi cortada por ser demasiado longa.' });
-    out({ t: 'done', usage: { input: final.usage.input_tokens, output: final.usage.output_tokens, cacheRead: final.usage.cache_read_input_tokens || 0 } });
+    const system = [
+      { type: 'text', text: ASSISTANT_SYSTEM },
+      { type: 'text', text: 'Resumo atual do utilizador (gerado pela app agora):\n\n' + await financialSummary() },
+    ];
+    await agentLoop(anthropicAdapter(client, messages, system, (s) => { stream = s; }), out);
   } catch (e) {
     const A = AnthropicSDK;
     const m = A && e instanceof A.AuthenticationError ? 'A chave da Anthropic é inválida ou foi revogada.'
@@ -1004,9 +1196,9 @@ async function assistantChat(req, res) {
 
 // ---------- Assistente com Google Gemini (chave gratuita do Google AI Studio) ----------
 const GEMINI_API = 'https://generativelanguage.googleapis.com/v1beta';
-let geminiModel = null; // escolhido uma vez: o "flash" mais recente que a chave consegue usar
-async function pickGeminiModel(key) {
-  if (geminiModel) return geminiModel;
+let geminiModels = null; // os "flash" que a chave consegue usar, do mais recente para o mais antigo
+async function pickGeminiModels(key) {
+  if (geminiModels) return geminiModels;
   try {
     const r = await fetch(`${GEMINI_API}/models?pageSize=200`, { headers: { 'x-goog-api-key': key } });
     const list = r.ok ? (await r.json()).models || [] : [];
@@ -1015,54 +1207,120 @@ async function pickGeminiModel(key) {
       .map((m) => ({ name: m.name.replace(/^models\//, ''), v: Number((m.name.match(/^models\/gemini-(\d+(?:\.\d+)?)-flash$/) || [])[1]) }))
       .filter((m) => m.v)
       .sort((a, b) => b.v - a.v);
-    geminiModel = flash[0]?.name || 'gemini-2.5-flash';
-  } catch { geminiModel = 'gemini-2.5-flash'; }
-  return geminiModel;
+    geminiModels = flash.length ? flash.map((m) => m.name) : ['gemini-2.5-flash'];
+  } catch { return ['gemini-2.5-flash']; }
+  return geminiModels;
+}
+const GEMINI_FIRST_RESPONSE_MS = 15000; // tempo para o modelo começar a responder (com pouco raciocínio, responde em 1 a 3 s)
+const GEMINI_TIMEOUT_MS = 120000; // tempo máximo de uma ronda
+
+function geminiError(status, msg) {
+  return new Error(status === 400 && /API key/i.test(msg) ? 'A chave do Gemini é inválida.'
+    : status === 403 ? 'A chave do Gemini não tem acesso a este modelo.'
+    : status === 429 ? 'Chegaste ao limite gratuito do Gemini. Tenta mais tarde.'
+    : `Erro do Gemini (${status}): ${msg.slice(0, 200)}`);
+}
+const geminiMsg = async (r) => (await r.json().catch(() => ({}))).error?.message || '';
+
+function geminiAdapter(key, models, messages, system, signal) {
+  let model = models[0];
+  const declarations = ASSISTANT_TOOLS.map((t) => ({ name: t.name, description: t.description,
+    ...(Object.keys(t.schema.properties).length ? { parameters: t.schema } : {}) }));
+  const contents = messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
+  let useTools = true;
+  const request = async (allowTools) => {
+    // Se o modelo nem começa a responder a tempo, conta como sobrecarregado
+    const start = new AbortController();
+    const timer = setTimeout(() => start.abort(new DOMException('sem resposta', 'TimeoutError')), GEMINI_FIRST_RESPONSE_MS);
+    try {
+      return await fetch(`${GEMINI_API}/models/${model}:streamGenerateContent?alt=sse`, {
+        method: 'POST', signal: AbortSignal.any([signal, start.signal, AbortSignal.timeout(GEMINI_TIMEOUT_MS)]),
+        headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: system }] },
+          contents,
+          // Pouco raciocínio: as contas vivem nas ferramentas, por isso a resposta pode ser rápida
+          ...(model.startsWith('gemini-3') ? { generationConfig: { thinkingConfig: { thinkingLevel: 'low' } } } : {}),
+          ...(useTools ? { tools: [{ functionDeclarations: declarations }], toolConfig: { functionCallingConfig: { mode: allowTools ? 'AUTO' : 'NONE' } } } : {}),
+        }),
+      });
+    } finally { clearTimeout(timer); }
+  };
+  return {
+    refusal: 'O Gemini não respondeu a este pedido por razões de segurança.',
+    async round(out, allowTools) {
+      // Modelo sobrecarregado ou calado: passa ao seguinte da lista (e fica com ele nas rondas seguintes)
+      let r;
+      for (;;) {
+        const i = models.indexOf(model), next = models[i + 1];
+        const skip = (why) => { console.log(`Gemini: ${model} ${why}, a tentar ${next}`); model = next; };
+        try { r = await request(allowTools); }
+        catch (e) { if (e.name === 'TimeoutError' && !signal.aborted && next) { skip('sem resposta'); continue; } throw e; }
+        // Modelo retirado pela Google: sai da lista de vez
+        if (r.status === 404 && models.length > 1) { console.log(`Gemini: ${model} já não existe`); models.splice(i, 1); model = models[Math.min(i, models.length - 1)]; continue; }
+        if ((r.status === 503 || r.status === 429) && next) { skip(`ocupado (${r.status})`); continue; }
+        break;
+      }
+      // O modelo que respondeu passa para o início da lista: as próximas perguntas começam por ele
+      if (r.ok && model !== models[0]) { models.splice(models.indexOf(model), 1); models.unshift(model); }
+      if (r.ok) console.log(`Gemini: respondeu ${model}`);
+      if (!r.ok) {
+        const msg = await geminiMsg(r);
+        // Modelo sem suporte para ferramentas: responde só com o resumo
+        if (!(useTools && r.status === 400 && /function|tool/i.test(msg))) throw geminiError(r.status, msg);
+        useTools = false;
+        out({ t: 'note', m: 'Este modelo do Gemini não aceita ferramentas: a resposta usa só o resumo do património.' });
+        r = await request(false);
+        if (!r.ok) throw geminiError(r.status, await geminiMsg(r));
+      }
+      let buf = '', usage = null, finish = null;
+      const parts = [], calls = [];
+      const dec = new TextDecoder();
+      for await (const chunk of r.body) {
+        buf += dec.decode(chunk, { stream: true });
+        let i;
+        while ((i = buf.indexOf('\n')) >= 0) {
+          const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+          if (!line.startsWith('data:')) continue;
+          const ev = JSON.parse(line.slice(5));
+          const cand = ev.candidates?.[0];
+          for (const p of cand?.content?.parts || []) {
+            parts.push(p); // guardadas tal como vêm (com thoughtSignature) para a ronda seguinte
+            if (p.functionCall) calls.push({ id: p.functionCall.id || null, name: p.functionCall.name, input: p.functionCall.args || {} });
+            else if (p.text && !p.thought) out({ t: 'text', d: p.text });
+          }
+          if (cand?.finishReason) finish = cand.finishReason;
+          if (ev.usageMetadata) usage = ev.usageMetadata;
+        }
+      }
+      if (calls.length) contents.push({ role: 'model', parts });
+      return {
+        calls,
+        finish: finish === 'SAFETY' || finish === 'PROHIBITED_CONTENT' ? 'refusal' : finish === 'MAX_TOKENS' ? 'max_tokens' : null,
+        usage: { input: usage?.promptTokenCount || 0, output: usage?.candidatesTokenCount || 0, cacheRead: usage?.cachedContentTokenCount || 0 },
+      };
+    },
+    addResults(results) {
+      contents.push({ role: 'user', parts: results.map((r) => ({ functionResponse: {
+        ...(r.id ? { id: r.id } : {}), name: r.name, response: r.error ? r.result : { result: r.result },
+      } })) });
+    },
+  };
 }
 
 async function geminiChat(messages, res) {
   const key = activeKey('gemini').key;
   res.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store' });
-  const out = (o) => res.write(JSON.stringify(o) + '\n');
+  const out = (o) => { if (!res.writableEnded) res.write(JSON.stringify(o) + '\n'); };
   const ctrl = new AbortController();
   res.on('close', () => { if (!res.writableEnded) ctrl.abort(); });
   try {
-    const [snapshot, model] = [await financialSnapshot(), await pickGeminiModel(key)];
-    const r = await fetch(`${GEMINI_API}/models/${model}:streamGenerateContent?alt=sse`, {
-      method: 'POST', signal: ctrl.signal,
-      headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: ASSISTANT_SYSTEM + '\n\nDados atuais do utilizador (gerados pela app agora):\n\n' + snapshot }] },
-        contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
-      }),
-    });
-    if (!r.ok) {
-      const msg = (await r.json().catch(() => ({}))).error?.message || '';
-      throw new Error(r.status === 400 && /API key/i.test(msg) ? 'A chave do Gemini é inválida.'
-        : r.status === 403 ? 'A chave do Gemini não tem acesso a este modelo.'
-        : r.status === 429 ? 'Chegaste ao limite gratuito do Gemini. Tenta mais tarde.'
-        : `Erro do Gemini (${r.status}): ${msg.slice(0, 200)}`);
-    }
-    let buf = '', usage = null, finish = null;
-    const dec = new TextDecoder();
-    for await (const chunk of r.body) {
-      buf += dec.decode(chunk, { stream: true });
-      let i;
-      while ((i = buf.indexOf('\n')) >= 0) {
-        const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
-        if (!line.startsWith('data:')) continue;
-        const ev = JSON.parse(line.slice(5));
-        const cand = ev.candidates?.[0];
-        for (const p of cand?.content?.parts || []) if (p.text && !p.thought) out({ t: 'text', d: p.text });
-        if (cand?.finishReason) finish = cand.finishReason;
-        if (ev.usageMetadata) usage = ev.usageMetadata;
-      }
-    }
-    if (finish === 'SAFETY' || finish === 'PROHIBITED_CONTENT') out({ t: 'error', m: 'O Gemini não respondeu a este pedido por razões de segurança.' });
-    else if (finish === 'MAX_TOKENS') out({ t: 'note', m: 'A resposta foi cortada por ser demasiado longa.' });
-    out({ t: 'done', usage: { input: usage?.promptTokenCount || 0, output: usage?.candidatesTokenCount || 0, cacheRead: usage?.cachedContentTokenCount || 0 } });
+    const [summaryText, models] = [await financialSummary(), await pickGeminiModels(key)];
+    const system = ASSISTANT_SYSTEM + '\n\nResumo atual do utilizador (gerado pela app agora):\n\n' + summaryText;
+    await agentLoop(geminiAdapter(key, models, messages, system, ctrl.signal), out);
   } catch (e) {
-    if (e.name !== 'AbortError') out({ t: 'error', m: e.message.startsWith('fetch failed') ? 'Sem ligação ao Gemini. Verifica a internet.' : e.message });
+    if (e.name === 'TimeoutError') out({ t: 'error', m: 'O Gemini demorou demasiado a responder. Tenta daqui a pouco.' });
+    else if (e.name !== 'AbortError') out({ t: 'error', m: e.message.startsWith('fetch failed') ? 'Sem ligação ao Gemini. Verifica a internet.' : e.message });
   }
   res.end();
 }
