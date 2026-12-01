@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const calc = require('./lib/calc');
+const localllm = require('./lib/localllm');
 
 const PORT = Number(process.env.PORT) || 3210;
 // Os dados ficam na pasta de dados da app do sistema, fora da pasta do código
@@ -52,8 +53,8 @@ let data = load();
 // ---------- Chaves API (várias por plataforma) ----------
 // data.keys = [{ id, platform, label, env, key, secret, createdAt, updatedAt }]
 // data.activeKeys = { trading212: id }  → a chave que a app usa
-const PLATFORMS = { trading212: 'Trading 212', ibkr: 'Interactive Brokers', anthropic: 'Anthropic (Claude)', gemini: 'Google Gemini' };
-const AI_PROVIDERS = ['anthropic', 'gemini'];
+const PLATFORMS = { trading212: 'Trading 212', ibkr: 'Interactive Brokers', anthropic: 'Anthropic (Claude)', gemini: 'Google Gemini', local: 'Modelo local' };
+const AI_PROVIDERS = ['anthropic', 'gemini', 'local'];
 // Qual dos modelos responde no assistente: o último escolhido, desde que tenha chave
 function aiProvider() {
   const pref = data.settings.aiProvider;
@@ -735,7 +736,9 @@ function publicState() {
     // Nunca enviar a chave/segredo completos para o browser: só os últimos 4 caracteres
     keys: data.keys.map((k) => ({ id: k.id, platform: k.platform, label: k.label, env: k.env, hint: '••••' + k.key.slice(-4),
       hasSecret: Boolean(k.secret), createdAt: k.createdAt, updatedAt: k.updatedAt, active: activeKey(k.platform)?.id === k.id,
-      summary: k.summary || null })),
+      summary: k.summary || null,
+      // O modelo local não tem segredos: o endereço e o nome do modelo podem ir para a página
+      ...(k.platform === 'local' ? { baseUrl: k.key, model: k.secret } : {}) })),
     brokers: BROKERS,
     aiProviders: AI_PROVIDERS,
     aiProvider: aiProvider(),
@@ -1350,6 +1353,7 @@ async function assistantChat(req, res) {
   const provider = aiProvider();
   if (!provider) return send(res, 400, { error: 'Falta uma chave para o assistente (Definições → Ligações → Assistente).' });
   if (provider === 'gemini') return geminiChat(messages, res);
+  if (provider === 'local') return localChat(messages, res);
   const client = await assistantClient();
 
   res.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -1507,6 +1511,153 @@ async function geminiChat(messages, res) {
   res.end();
 }
 
+// ---------- Assistente com um modelo local (Ollama, LM Studio ou outro servidor compatível com OpenAI) ----------
+// Os pedidos só vão para o endereço configurado (neste PC ou na rede de casa)
+const LOCAL_LIST_TIMEOUT_MS = 5000;
+const LOCAL_TEST_TIMEOUT_MS = 60000;
+const LOCAL_FIRST_RESPONSE_MS = 120000; // o primeiro pedido pode carregar o modelo para a memória
+const LOCAL_TIMEOUT_MS = 600000;
+
+function localError(e, baseUrl) {
+  if (e.name === 'TimeoutError') return new Error('O modelo local demorou demasiado a responder. Pode estar a carregar: tenta outra vez daqui a pouco.');
+  if (e.name === 'AbortError') return e;
+  if (/fetch failed|ECONNREFUSED|ENOTFOUND|EHOSTUNREACH/i.test(e.message + (e.cause?.code || ''))) {
+    return new Error(`Não encontrei nenhum servidor em ${baseUrl}. Confirma que o Ollama ou o LM Studio está aberto.`);
+  }
+  return e;
+}
+const localMsg = async (r) => {
+  const t = await r.text().catch(() => '');
+  try { const j = JSON.parse(t); return String(j.error?.message || j.error || j.message || t); } catch { return t; }
+};
+const localHttpError = (status, msg, model) => new Error(status === 404 && model
+  ? `O servidor local não tem o modelo "${model}". Escolhe outro na lista.`
+  : `Erro do modelo local (${status}): ${String(msg).slice(0, 200)}`);
+
+async function localModels(rawUrl) {
+  const baseUrl = localllm.normalizeBaseUrl(rawUrl);
+  let r;
+  try { r = await fetch(`${baseUrl}/models`, { signal: AbortSignal.timeout(LOCAL_LIST_TIMEOUT_MS), redirect: 'error' }); }
+  catch (e) {
+    if (e.name === 'TimeoutError') throw new Error(`O servidor em ${baseUrl} não respondeu em 5 segundos.`);
+    throw localError(e, baseUrl);
+  }
+  if (!r.ok) throw r.status === 404 ? new Error(`O servidor em ${baseUrl} não tem a lista de modelos. Confirma que o endereço acaba em /v1.`) : localHttpError(r.status, await localMsg(r));
+  const j = await r.json().catch(() => null);
+  if (!Array.isArray(j?.data)) throw new Error('A resposta do servidor local não parece compatível com OpenAI.');
+  return j.data.filter((m) => m && typeof m.id === 'string').map((m) => ({ id: m.id }));
+}
+
+async function localTest(rawUrl, model) {
+  const baseUrl = localllm.normalizeBaseUrl(rawUrl);
+  model = String(model || '').trim();
+  if (!model) throw new Error('Escolhe um modelo primeiro.');
+  const tool = { name: 'get_time', description: 'Devolve a hora atual.', schema: { type: 'object', properties: {} } };
+  const body = (withTools) => JSON.stringify({
+    model, stream: false, max_tokens: 200,
+    messages: [{ role: 'user', content: withTools ? 'Que horas são? Usa a ferramenta get_time.' : 'Responde só "olá".' }],
+    ...(withTools ? { tools: localllm.toOpenAITools([tool]) } : {}),
+  });
+  const t0 = Date.now();
+  const signal = AbortSignal.timeout(LOCAL_TEST_TIMEOUT_MS);
+  const post = (withTools) => fetch(`${baseUrl}/chat/completions`, { method: 'POST', signal, redirect: 'error',
+    headers: { 'Content-Type': 'application/json' }, body: body(withTools) });
+  try {
+    let tools = true;
+    let r = await post(true);
+    if (!r.ok) {
+      const msg = await localMsg(r);
+      if (!(r.status === 400 && /tool|function/i.test(msg))) throw localHttpError(r.status, msg, model);
+      tools = false;
+      r = await post(false);
+      if (!r.ok) throw localHttpError(r.status, await localMsg(r), model);
+    }
+    const j = await r.json();
+    const m = j.choices?.[0]?.message || {};
+    const reply = m.tool_calls?.length ? `(pediu a ferramenta ${m.tool_calls[0].function?.name})` : String(m.content || '').trim().slice(0, 200);
+    return { ok: true, tools, ms: Date.now() - t0, reply };
+  } catch (e) { throw localError(e, baseUrl); }
+}
+
+function localAdapter(baseUrl, model, messages, system, signal) {
+  const tools = localllm.toOpenAITools(ASSISTANT_TOOLS);
+  const msgs = localllm.toOpenAIMessages(messages, system);
+  let useTools = true;
+  const request = async (allowTools) => {
+    const start = new AbortController();
+    const timer = setTimeout(() => start.abort(new DOMException('sem resposta', 'TimeoutError')), LOCAL_FIRST_RESPONSE_MS);
+    try {
+      return await fetch(`${baseUrl}/chat/completions`, {
+        method: 'POST', redirect: 'error', signal: AbortSignal.any([signal, start.signal, AbortSignal.timeout(LOCAL_TIMEOUT_MS)]),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model, stream: true, stream_options: { include_usage: true }, messages: msgs,
+          ...(useTools ? { tools, tool_choice: allowTools ? 'auto' : 'none' } : {}),
+        }),
+      });
+    } finally { clearTimeout(timer); }
+  };
+  return {
+    refusal: 'O modelo local não respondeu a este pedido.',
+    async round(out, allowTools) {
+      let r = await request(allowTools);
+      if (!r.ok) {
+        const msg = await localMsg(r);
+        // Modelo sem suporte para ferramentas: responde só com o resumo
+        if (!(useTools && r.status === 400 && /tool|function/i.test(msg))) throw localHttpError(r.status, msg, model);
+        useTools = false;
+        out({ t: 'note', m: 'Este modelo local não sabe usar as ferramentas da app: a resposta usa só o resumo do património.' });
+        r = await request(false);
+        if (!r.ok) throw localHttpError(r.status, await localMsg(r), model);
+      }
+      const st = localllm.createStreamState();
+      const dec = new TextDecoder();
+      let buf = '';
+      const onText = (d) => out({ t: 'text', d });
+      const line = (l) => {
+        l = l.trim();
+        if (!l.startsWith('data:')) return;
+        const payload = l.slice(5).trim();
+        if (!payload || payload === '[DONE]') return;
+        try { localllm.applyChunk(st, JSON.parse(payload), onText); } catch {}
+      };
+      for await (const chunk of r.body) {
+        buf += dec.decode(chunk, { stream: true });
+        let i;
+        while ((i = buf.indexOf('\n')) >= 0) { line(buf.slice(0, i)); buf = buf.slice(i + 1); }
+      }
+      line(buf);
+      const calls = useTools ? localllm.finishCalls(st) : [];
+      if (calls.length) msgs.push(localllm.assistantToolMessage(st.text, calls));
+      return {
+        calls,
+        finish: st.finish === 'content_filter' ? 'refusal' : st.finish === 'length' ? 'max_tokens' : null,
+        usage: { input: st.usage?.prompt_tokens || 0, output: st.usage?.completion_tokens || 0, cacheRead: 0 },
+      };
+    },
+    addResults(results) { msgs.push(...localllm.toolResultMessages(results)); },
+  };
+}
+
+async function localChat(messages, res) {
+  const k = activeKey('local');
+  res.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store' });
+  const out = (o) => { if (!res.writableEnded) res.write(JSON.stringify(o) + '\n'); };
+  const ctrl = new AbortController();
+  res.on('close', () => { if (!res.writableEnded) ctrl.abort(); });
+  let baseUrl = k.key;
+  try {
+    baseUrl = localllm.normalizeBaseUrl(k.key);
+    if (!k.secret) throw new Error('Falta escolher o modelo local (Definições, Ligações, Assistente).');
+    const system = ASSISTANT_SYSTEM + '\n\nResumo atual do utilizador (gerado pela app agora):\n\n' + await financialSummary();
+    await agentLoop(localAdapter(baseUrl, k.secret, messages, system, ctrl.signal), out);
+  } catch (e) {
+    const err = localError(e, baseUrl);
+    if (err.name !== 'AbortError') out({ t: 'error', m: err.message });
+  }
+  res.end();
+}
+
 // ---------- HTTP ----------
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
 
@@ -1659,6 +1810,18 @@ const server = http.createServer(async (req, res) => {
 
     if (p === '/api/assistant/chat' && req.method === 'POST') return assistantChat(req, res);
 
+    // ----- Modelo local: listar modelos e testar -----
+    if (p === '/api/local-llm/models' && req.method === 'POST') {
+      const b = await readBody(req);
+      try { return send(res, 200, { ok: true, models: await localModels(b.baseUrl) }); }
+      catch (e) { return send(res, 200, { ok: false, error: e.message }); }
+    }
+    if (p === '/api/local-llm/test' && req.method === 'POST') {
+      const b = await readBody(req);
+      try { return send(res, 200, await localTest(b.baseUrl, b.model)); }
+      catch (e) { return send(res, 200, { ok: false, error: e.message }); }
+    }
+
     const lg = p.match(/^\/api\/logo\/([\w.-]{1,12})$/);
     if (lg && req.method === 'GET') {
       const logo = await getLogo(decodeURIComponent(lg[1]));
@@ -1704,8 +1867,13 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/keys' && req.method === 'POST') {
       const b = await readBody(req);
       if (!PLATFORMS[b.platform]) return send(res, 400, { error: 'plataforma desconhecida' });
-      const key = String(b.key || '').trim(), secret = String(b.secret || '').trim();
-      if (!key) return send(res, 400, { error: 'a chave é obrigatória' });
+      let key = String(b.key || '').trim();
+      const secret = String(b.secret || '').trim();
+      if (!key) return send(res, 400, { error: b.platform === 'local' ? 'o endereço do servidor é obrigatório' : 'a chave é obrigatória' });
+      if (b.platform === 'local') {
+        try { key = localllm.normalizeBaseUrl(key); } catch (e) { return send(res, 400, { error: e.message }); }
+        if (!secret) return send(res, 400, { error: 'escolhe um modelo' });
+      }
       const now = new Date().toISOString();
       const k = { id: crypto.randomUUID(), platform: b.platform, label: String(b.label || '').trim().slice(0, 60) || 'Chave',
         env: b.env === 'demo' ? 'demo' : 'live', key, secret, createdAt: now, updatedAt: now };
@@ -1732,7 +1900,10 @@ const server = http.createServer(async (req, res) => {
       const b = await readBody(req);
       if (typeof b.label === 'string' && b.label.trim()) k.label = b.label.trim().slice(0, 60);
       if (b.env) k.env = b.env === 'demo' ? 'demo' : 'live';
-      if (typeof b.key === 'string' && b.key.trim()) k.key = b.key.trim();
+      if (typeof b.key === 'string' && b.key.trim()) {
+        if (k.platform !== 'local') k.key = b.key.trim();
+        else try { k.key = localllm.normalizeBaseUrl(b.key); } catch (e) { return send(res, 400, { error: e.message }); }
+      }
       if (typeof b.secret === 'string' && b.secret.trim()) k.secret = b.secret.trim();
       if (b.clearSecret) k.secret = '';
       k.updatedAt = new Date().toISOString();
