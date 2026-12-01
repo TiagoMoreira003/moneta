@@ -1321,7 +1321,7 @@ const ASSISTANT_TOOLS = [
   },
   {
     name: 'project_growth',
-    description: 'Projeção de crescimento com capitalização mensal: valor final, total entregue, ganhos e um ponto por ano.',
+    description: 'Projeção de crescimento com capitalização mensal: valor final, total entregue, ganhos e um ponto por ano. Para "quanto vou ter daqui a N anos", usa como initial o património líquido atual (do Resumo atual ou de get_overview) ou o valor da parte em causa (carteira, PPR).',
     schema: { type: 'object', properties: {
       initial: { type: 'number', description: 'Valor inicial em euros' },
       monthly: { type: 'number', description: 'Entrega mensal em euros' },
@@ -1332,6 +1332,7 @@ const ASSISTANT_TOOLS = [
   },
 ];
 const TOOL_BY_NAME = Object.fromEntries(ASSISTANT_TOOLS.map((t) => [t.name, t]));
+const TOOL_NAMES = new Set(Object.keys(TOOL_BY_NAME));
 const MAX_TOOL_ROUNDS = 8;
 
 async function runTool(name, input) {
@@ -1645,6 +1646,8 @@ async function localTest(rawUrl, model) {
   } catch (e) { throw localError(e, baseUrl); }
 }
 
+const LOCAL_TOOLS_NOTE = '\n\nUso das ferramentas: quando precisares de uma ferramenta, chama-a pelo mecanismo de ferramentas (tool calls) que recebes com o pedido; nunca escrevas a chamada como texto ou JSON na resposta. Usa só os nomes de ferramentas fornecidos. Depois de receberes o resultado, responde ao utilizador em texto normal.';
+
 function localAdapter(baseUrl, model, messages, system, signal) {
   const tools = localllm.toOpenAITools(ASSISTANT_TOOLS);
   const msgs = localllm.toOpenAIMessages(messages, system);
@@ -1693,7 +1696,7 @@ function localAdapter(baseUrl, model, messages, system, signal) {
         while ((i = buf.indexOf('\n')) >= 0) { line(buf.slice(0, i)); buf = buf.slice(i + 1); }
       }
       line(buf);
-      const calls = useTools ? localllm.finishCalls(st) : [];
+      const calls = localllm.endRound(st, useTools ? TOOL_NAMES : null, onText);
       if (calls.length) msgs.push(localllm.assistantToolMessage(st.text, calls));
       return {
         calls,
@@ -1715,7 +1718,7 @@ async function localChat(messages, res) {
   try {
     baseUrl = localllm.normalizeBaseUrl(k.key);
     if (!k.secret) throw new Error('Falta escolher o modelo local (Definições, Ligações, Assistente).');
-    const system = ASSISTANT_SYSTEM + '\n\nResumo atual do utilizador (gerado pela app agora):\n\n' + await financialSummary();
+    const system = ASSISTANT_SYSTEM + LOCAL_TOOLS_NOTE + '\n\nResumo atual do utilizador (gerado pela app agora):\n\n' + await financialSummary();
     await agentLoop(localAdapter(baseUrl, k.secret, messages, system, ctrl.signal), out);
   } catch (e) {
     const err = localError(e, baseUrl);
