@@ -225,6 +225,7 @@ body.privacy .m { filter: blur(.42em); user-select: none; }
 .card h2.rt-t { margin: 0; font-size: 15px; font-weight: 800; letter-spacing: -.01em; }
 .rt-head .tsub { display: block; margin-top: 3px; }
 .rt-head .seg button { padding: 4px 10px; font-size: 12px; min-height: 30px; }
+.rt-ctl { display: flex; gap: 8px; flex-wrap: wrap; }
 .rt-main { display: flex; flex-direction: column; gap: 6px; }
 .rt-main .l { font-size: 12px; color: var(--muted); font-weight: 600; }
 .rt-main b { font-size: 40px; font-weight: 800; letter-spacing: -.035em; line-height: 1; font-variant-numeric: tabular-nums; }
@@ -247,7 +248,7 @@ body.privacy .m { filter: blur(.42em); user-select: none; }
 @media (max-width: 720px) {
   .rt { grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 18px; } .rt-main b { font-size: 34px; } .rt-main p { max-width: none; }
   .rt-row { grid-template-columns: minmax(0, 1fr); gap: 4px; } .rt-row .v { text-align: left; }
-  .rt-head .seg { width: 100%; } .rt-head .seg button { flex: 1; min-height: 44px; }
+  .rt-ctl, .rt-head .seg { width: 100%; } .rt-head .seg button { flex: 1; min-height: 44px; }
 }
 .lg-table { padding: 8px 20px; display: flex; flex-direction: column; }
 .lg-row { display: flex; align-items: center; width: 100%; padding: 11px 0; border: 0; border-bottom: 1px solid rgba(255,255,255,.06); border-radius: 0; background: transparent !important; color: var(--ink); font-size: 13px; text-align: left; justify-content: flex-start; font-variant-numeric: tabular-nums; }
@@ -1938,9 +1939,11 @@ function renderBroker() {
 
 // ---------- Investimentos: rentabilidade real (TIR) e o mesmo dinheiro num índice ----------
 // Só a Trading 212 tem o histórico de depósitos; a IBKR fica de fora e o cartão diz isso.
-let rtBench = 'world', rtData = {}, rtLoading = null;
-try { rtBench = localStorage.getItem('rtBench') || 'world'; } catch {}
+// Dois pontos de vista: a conta toda (depósitos, com o dinheiro parado) ou só o investido (compras e vendas).
+let rtBench = 'world', rtMode = 'account', rtData = {}, rtLoading = null;
+try { rtBench = localStorage.getItem('rtBench') || 'world'; rtMode = localStorage.getItem('rtMode') || 'account'; } catch {}
 function setRtBench(id) { rtBench = id; try { localStorage.setItem('rtBench', id); } catch {} renderReturns(); }
+function setRtMode(m) { rtMode = m; try { localStorage.setItem('rtMode', m); } catch {} renderReturns(); }
 async function loadReturns(bench) {
   if (rtLoading) return;
   rtLoading = bench; renderReturns();
@@ -1957,8 +1960,9 @@ function renderReturns() {
   if (!r && rtLoading !== rtBench) loadReturns(rtBench);
   const onlyT212 = list.some((b) => b.id === 'ibkr') ? 'Só Trading 212 · ' : 'Trading 212 · ';
   const opts = r?.benchmark?.options || [{ id: 'world', name: 'Mundo (VWCE)' }, { id: 'sp500', name: 'S&P 500 (SXR8)' }];
+  const seg = (label, items, cur, fn) => `<div class="seg" role="group" aria-label="${label}">${items.map((o) => `<button type="button" class="${o.id === cur ? 'on' : ''}" aria-pressed="${o.id === cur}" onclick="${fn}('${o.id}')">${esc(o.name)}</button>`).join('')}</div>`;
   const head = (sub) => `<div class="rt-head"><div><h2 class="rt-t">Rentabilidade real</h2><span class="tsub">${onlyT212}${sub}</span></div>
-    <div class="seg" role="group" aria-label="Comparar com">${opts.map((o) => `<button type="button" class="${o.id === rtBench ? 'on' : ''}" aria-pressed="${o.id === rtBench}" onclick="setRtBench('${o.id}')">${esc(o.name)}</button>`).join('')}</div></div>`;
+    <div class="rt-ctl">${seg('O que contar', [{ id: 'account', name: 'Conta toda' }, { id: 'invested', name: 'Só o investido' }], rtMode, 'setRtMode')}${seg('Comparar com', opts, rtBench, 'setRtBench')}</div></div>`;
   const shell = (sub, body) => { el.innerHTML = `<section class="card rt" aria-label="Rentabilidade real">${head(sub)}${body}</section>`; };
   if (!r) return shell('depósitos e levantamentos', '<div class="empty">A calcular a partir dos teus depósitos (a primeira leitura do histórico pode demorar um minuto)…</div>');
   if (r.error) return shell('depósitos e levantamentos', `<div class="empty">Não foi possível calcular: ${esc(r.error)} <button type="button" onclick="rtData={};renderReturns()">Tentar outra vez</button></div>`);
@@ -1966,36 +1970,64 @@ function renderReturns() {
   if (!r.configured) { el.innerHTML = ''; return; }
   if (r.empty) return shell('depósitos e levantamentos', '<div class="empty">Ainda não há depósitos no histórico da conta.</div>');
 
+  // Os dois pontos de vista no mesmo molde: base (o que entrou), o teu resultado e o do índice
+  const inv = r.invested, b0 = r.benchmark;
+  const priceNote = `${b0.priceDate ? ` (cotações até ${ddmm(b0.priceDate)})` : ''}${b0.startsLate ? '; os movimentos anteriores ao ETF usam a primeira cotação' : ''}`;
+  let v;
+  if (rtMode === 'invested') {
+    if (inv === undefined) return shell('compras e vendas', '<div class="empty">Esta versão do servidor ainda não calcula só o investido. Reinicia a Moneta.</div>');
+    if (inv?.missing?.length) return shell('compras e vendas', `<div class="empty">A chave da Trading 212 não tem a permissão de leitura do <b>histórico de ordens</b>, que traz as compras e vendas. <a href="#" onclick="openSettings('ligacoes');return false">Rever ligação</a></div>`);
+    if (!inv) return shell('compras e vendas', '<div class="empty">Ainda não há compras no histórico da conta.</div>');
+    const extra = inv.sold || inv.dividends;
+    v = {
+      sub: `desde ${monthYear(inv.since)} · ${inv.count} ${inv.count === 1 ? 'ordem' : 'ordens'}`, since: inv.since, base: inv.bought,
+      mine: { name: 'As tuas escolhas', value: inv.bought + inv.gain, gain: inv.gain, irr: inv.irr },
+      idx: inv.benchmark?.value != null ? { name: `As mesmas compras no ${esc(b0.name)}`, value: inv.bought + inv.benchmark.gain, gain: inv.benchmark.gain, irr: inv.benchmark.irr } : { error: inv.benchmark?.error },
+      label: 'do investido',
+      text: `Compraste ${eur0(inv.bought)} em ações e ETFs${inv.sold ? `, vendeste ${eur0(inv.sold)}` : ''}${inv.dividends ? `, recebeste ${eur0(inv.dividends)} em dividendos` : ''} e o que tens hoje vale ${eur0(inv.positionsValue)}. O dinheiro parado fica de fora.`,
+      note: `Só conta o dinheiro que esteve investido${extra ? '; os valores incluem o que já vendeste e os dividendos' : ''}. No índice, cada compra é feita e cada venda é desfeita ao fecho desse dia${priceNote}. Antes de impostos.`,
+    };
+  } else {
+    v = {
+      sub: `desde ${monthYear(r.since)} · ${r.count} ${r.count === 1 ? 'movimento' : 'movimentos'}`, since: r.since, base: r.netIn,
+      mine: { name: 'A tua conta', value: r.value, gain: r.gain, irr: r.irr },
+      idx: b0.value != null ? { name: `Os mesmos depósitos no ${esc(b0.name)}`, value: b0.value, gain: b0.gain, irr: b0.irr } : { error: b0.error },
+      label: '',
+      text: `Puseste ${eur0(r.netIn)}${r.withdrawn ? ` (${eur0(r.deposited)} depositados, ${eur0(r.withdrawn)} levantados)` : ''} e hoje vale ${eur0(r.value)}. A taxa conta quanto tempo cada depósito esteve investido.`,
+      note: `Conta com o dinheiro parado e os juros. No índice, cada depósito compra ao fecho desse dia${priceNote}. Antes de impostos.`,
+    };
+  }
+
   // Menos de um ano: mostrar o resultado do período, não uma taxa anualizada que exagera
-  const short = r.days < 365;
-  const rate = (irr) => irr == null ? null : (short ? Math.pow(1 + irr, r.days / 365) - 1 : irr) * 100;
-  const mine = rate(r.irr), b = r.benchmark, theirs = b.value != null ? rate(b.irr) : null;
-  const per = short ? 'no período' : 'por ano';
-  const max = Math.max(r.value, b.value || 0, r.netIn) || 1;
-  // Barra: o que puseste (sólido neutro) + ganho (verde) ou a parte perdida (contorno vermelho)
+  const days = Math.round((Date.now() - Date.parse(v.since + 'T00:00:00Z')) / 864e5);
+  const short = days < 365;
+  const rate = (irr) => irr == null ? null : (short ? Math.pow(1 + irr, days / 365) - 1 : irr) * 100;
+  const mine = rate(v.mine.irr), theirs = v.idx.value != null ? rate(v.idx.irr) : null;
+  const max = Math.max(v.mine.value, v.idx.value || 0, v.base) || 1;
+  // Barra: o que entrou (sólido neutro) + ganho (verde) ou a parte perdida (contorno vermelho)
   const bar = (value, dashed) => {
-    const base = Math.min(value, r.netIn), diff = value - r.netIn;
+    const base = Math.min(value, v.base), diff = value - v.base;
     return `<div class="rt-bar" aria-hidden="true"><span class="in" style="flex:0 0 ${base / max * 100}%"></span>${diff > 0
       ? `<span class="${dashed ? 'dash' : 'up'}" style="flex:0 0 ${diff / max * 100}%"></span>`
       : diff < 0 ? `<span class="down" style="flex:0 0 ${-diff / max * 100}%"></span>` : ''}</div>`;
   };
-  const gainTxt = (g, p) => `<span class="${sign(g)}">${g >= 0 ? '+' : '−'}${eur0(Math.abs(g))}${p != null ? ' · ' + pct1(p) : ''}</span>`;
-  const delta = b.value != null ? r.value - b.value : null;
-  shell(`desde ${monthYear(r.since)} · ${r.count} ${r.count === 1 ? 'movimento' : 'movimentos'}`, `
+  const gainTxt = (g, p) => `<span class="${sign(g)}">${g >= 0 ? '+' : '−'}${eur0(Math.abs(g))}${p != null ? ' · ' + pct1(p) : ''}</span>${short ? '' : '/ano'}`;
+  const delta = v.idx.value != null ? v.mine.value - v.idx.value : null;
+  shell(v.sub, `
     <div class="rt-main">
-      <span class="l">${short ? 'Rentabilidade no período' : 'Rentabilidade anual (TIR)'}</span>
+      <span class="l">${short ? 'Rentabilidade no período' : 'Rentabilidade anual'} ${v.label || '(TIR)'}</span>
       <b class="${sign(mine)}">${pct1(mine)}</b>
-      <p>Puseste ${eur0(r.netIn)}${r.withdrawn ? ` (${eur0(r.deposited)} depositados, ${eur0(r.withdrawn)} levantados)` : ''} e hoje vale ${eur0(r.value)}. A taxa conta quanto tempo cada depósito esteve investido.</p>
+      <p>${v.text}</p>
     </div>
     <div class="rt-rows">
-      <div class="rt-row"><span class="n">A tua conta</span><span class="v"><b>${eur0(r.value)}</b> ${gainTxt(r.gain, mine)}${short ? '' : '/ano'}</span>${bar(r.value, false)}</div>
-      ${b.value != null
-        ? `<div class="rt-row"><span class="n">Os mesmos depósitos no ${esc(b.name)}</span><span class="v"><b>${eur0(b.value)}</b> ${gainTxt(b.gain, theirs)}${short ? '' : '/ano'}</span>${bar(b.value, true)}</div>`
-        : `<div class="rt-row"><span class="n">${esc(b.name)}</span><span class="v">${esc(b.error || 'Sem cotações.')}</span></div>`}
+      <div class="rt-row"><span class="n">${v.mine.name}</span><span class="v"><b>${eur0(v.mine.value)}</b> ${gainTxt(v.mine.gain, mine)}</span>${bar(v.mine.value, false)}</div>
+      ${v.idx.value != null
+        ? `<div class="rt-row"><span class="n">${v.idx.name}</span><span class="v"><b>${eur0(v.idx.value)}</b> ${gainTxt(v.idx.gain, theirs)}</span>${bar(v.idx.value, true)}</div>`
+        : `<div class="rt-row"><span class="n">${esc(b0.name)}</span><span class="v">${esc(v.idx.error || 'Não foi possível ler as cotações do índice.')}</span></div>`}
     </div>
     <div class="rt-verdict">
-      ${delta != null ? `<span>${Math.abs(delta) < 1 ? 'Ficaste <b>igual</b> ao índice.' : `Ficaste <b class="${sign(delta)}">${eur0(Math.abs(delta))} ${delta > 0 ? 'acima' : 'abaixo'}</b> do ${esc(b.name)}.`}</span>` : '<span></span>'}
-      <span class="tsub">Conta com o dinheiro parado e os juros. No índice, cada depósito compra ao fecho desse dia${b.priceDate ? ` (cotações até ${ddmm(b.priceDate)})` : ''}${b.startsLate ? '; os depósitos anteriores ao ETF usam a primeira cotação' : ''}. Antes de impostos.</span>
+      ${delta != null ? `<span>${Math.abs(delta) < 1 ? 'Ficaste <b>igual</b> ao índice.' : `Ficaste <b class="${sign(delta)}">${eur0(Math.abs(delta))} ${delta > 0 ? 'acima' : 'abaixo'}</b> do ${esc(b0.name)}.`}</span>` : '<span></span>'}
+      <span class="tsub">${v.note}</span>
     </div>`);
 }
 
