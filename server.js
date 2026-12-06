@@ -1,5 +1,5 @@
 // Moneta: servidor local (Node 18+)
-// Corre só em 127.0.0.1: os teus dados e a tua chave da Trading 212 nunca saem do teu PC,
+// Corre só em 127.0.0.1 (salvo MONETA_HOST): os teus dados e a tua chave da Trading 212 nunca saem do teu PC,
 // exceto para os pedidos de leitura à própria Trading 212.
 const http = require('http');
 const fs = require('fs');
@@ -9,7 +9,13 @@ const calc = require('./lib/calc');
 const localllm = require('./lib/localllm');
 const secrets = require('./lib/secrets');
 
+process.umask(0o077);
+
 const PORT = Number(process.env.PORT) || 3210;
+const HOST = process.env.MONETA_HOST || '127.0.0.1';
+let localPreset = null;
+try { localPreset = localllm.presetFromEnv(process.env); } catch (e) { console.warn('[modelo local] MONETA_LOCAL_URL ignorado:', e.message); }
+const localUrl = (raw) => localllm.normalizeBaseUrl(raw, localPreset?.origin);
 // Os dados ficam na pasta de dados da app do sistema, fora da pasta do código
 // (que pode estar no OneDrive ou num repositório git). MONETA_DATA escolhe outra pasta.
 function defaultDataDir() {
@@ -25,6 +31,7 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 const BASE_CCY = 'EUR';
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
+if (fs.existsSync(DATA_FILE)) try { fs.chmodSync(DATA_FILE, 0o600); } catch (e) { console.warn('[dados] não foi possível restringir as permissões:', e.message); }
 
 // Migração: versões antigas guardavam em ./data. Copia uma vez; a pasta antiga não é apagada.
 const LEGACY_DIR = path.join(__dirname, 'data');
@@ -342,6 +349,10 @@ function save() {
 }
 loadSecrets();
 migrateSecrets();
+if (localPreset) {
+  const k = localllm.seedPreset(data, localPreset, aiProvider());
+  if (k) { storeSecret(k); save(); }
+}
 
 // ---------- Câmbios (BCE via frankfurter.app, sem chave) ----------
 let fx = { rates: { EUR: 1 }, at: 0, ok: false };
@@ -1582,14 +1593,16 @@ async function geminiChat(messages, res) {
 // Os pedidos só vão para o endereço configurado (neste PC ou na rede de casa)
 const LOCAL_LIST_TIMEOUT_MS = 5000;
 const LOCAL_TEST_TIMEOUT_MS = 60000;
-const LOCAL_FIRST_RESPONSE_MS = 120000; // o primeiro pedido pode carregar o modelo para a memória
+const LOCAL_FIRST_RESPONSE_MS = 290000; // o primeiro pedido pode carregar o modelo para a memória
 const LOCAL_TIMEOUT_MS = 600000;
 
 function localError(e, baseUrl) {
   if (e.name === 'TimeoutError') return new Error('O modelo local demorou demasiado a responder. Pode estar a carregar: tenta outra vez daqui a pouco.');
   if (e.name === 'AbortError') return e;
   if (/fetch failed|ECONNREFUSED|ENOTFOUND|EHOSTUNREACH/i.test(e.message + (e.cause?.code || ''))) {
-    return new Error(`Não encontrei nenhum servidor em ${baseUrl}. Confirma que o Ollama ou o LM Studio está aberto.`);
+    return new Error(baseUrl === localPreset?.baseUrl
+      ? `O servidor do modelo local (${baseUrl}) ainda não responde. Se a Moneta acabou de arrancar, espera um minuto e tenta outra vez.`
+      : `Não encontrei nenhum servidor em ${baseUrl}. Confirma que o Ollama ou o LM Studio está aberto.`);
   }
   return e;
 }
@@ -1597,12 +1610,14 @@ const localMsg = async (r) => {
   const t = await r.text().catch(() => '');
   try { const j = JSON.parse(t); return String(j.error?.message || j.error || j.message || t); } catch { return t; }
 };
-const localHttpError = (status, msg, model) => new Error(status === 404 && model
-  ? `O servidor local não tem o modelo "${model}". Escolhe outro na lista.`
+const localHttpError = (status, msg, model, baseUrl) => new Error(status === 404 && model
+  ? (baseUrl === localPreset?.baseUrl && model === localPreset.model
+    ? `O modelo "${model}" ainda não está pronto. No primeiro arranque é descarregado (vários GB) e pode demorar: tenta outra vez daqui a uns minutos. O resto da Moneta já funciona.`
+    : `O servidor local não tem o modelo "${model}". Escolhe outro na lista.`)
   : `Erro do modelo local (${status}): ${String(msg).slice(0, 200)}`);
 
 async function localModels(rawUrl) {
-  const baseUrl = localllm.normalizeBaseUrl(rawUrl);
+  const baseUrl = localUrl(rawUrl);
   let r;
   try { r = await fetch(`${baseUrl}/models`, { signal: AbortSignal.timeout(LOCAL_LIST_TIMEOUT_MS), redirect: 'error' }); }
   catch (e) {
@@ -1616,7 +1631,7 @@ async function localModels(rawUrl) {
 }
 
 async function localTest(rawUrl, model) {
-  const baseUrl = localllm.normalizeBaseUrl(rawUrl);
+  const baseUrl = localUrl(rawUrl);
   model = String(model || '').trim();
   if (!model) throw new Error('Escolhe um modelo primeiro.');
   const tool = { name: 'get_time', description: 'Devolve a hora atual.', schema: { type: 'object', properties: {} } };
@@ -1634,10 +1649,10 @@ async function localTest(rawUrl, model) {
     let r = await post(true);
     if (!r.ok) {
       const msg = await localMsg(r);
-      if (!(r.status === 400 && /tool|function/i.test(msg))) throw localHttpError(r.status, msg, model);
+      if (!(r.status === 400 && /tool|function/i.test(msg))) throw localHttpError(r.status, msg, model, baseUrl);
       tools = false;
       r = await post(false);
-      if (!r.ok) throw localHttpError(r.status, await localMsg(r), model);
+      if (!r.ok) throw localHttpError(r.status, await localMsg(r), model, baseUrl);
     }
     const j = await r.json();
     const m = j.choices?.[0]?.message || {};
@@ -1673,11 +1688,11 @@ function localAdapter(baseUrl, model, messages, system, signal) {
       if (!r.ok) {
         const msg = await localMsg(r);
         // Modelo sem suporte para ferramentas: responde só com o resumo
-        if (!(useTools && r.status === 400 && /tool|function/i.test(msg))) throw localHttpError(r.status, msg, model);
+        if (!(useTools && r.status === 400 && /tool|function/i.test(msg))) throw localHttpError(r.status, msg, model, baseUrl);
         useTools = false;
         out({ t: 'note', m: 'Este modelo local não sabe usar as ferramentas da app: a resposta usa só o resumo do património.' });
         r = await request(false);
-        if (!r.ok) throw localHttpError(r.status, await localMsg(r), model);
+        if (!r.ok) throw localHttpError(r.status, await localMsg(r), model, baseUrl);
       }
       const st = localllm.createStreamState();
       const dec = new TextDecoder();
@@ -1708,6 +1723,17 @@ function localAdapter(baseUrl, model, messages, system, signal) {
   };
 }
 
+let presetLoad = null;
+function waitForPreset(signal) {
+  presetLoad ||= localllm.loadModel(localPreset).finally(() => { presetLoad = null; });
+  const stop = AbortSignal.any([signal, AbortSignal.timeout(LOCAL_TIMEOUT_MS)]);
+  return new Promise((resolve, reject) => {
+    if (stop.aborted) return reject(stop.reason);
+    stop.addEventListener('abort', () => reject(stop.reason), { once: true });
+    presetLoad.then(resolve);
+  });
+}
+
 async function localChat(messages, res) {
   const k = activeKey('local');
   res.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -1716,9 +1742,10 @@ async function localChat(messages, res) {
   res.on('close', () => { if (!res.writableEnded) ctrl.abort(); });
   let baseUrl = k.key;
   try {
-    baseUrl = localllm.normalizeBaseUrl(k.key);
+    baseUrl = localUrl(k.key);
     if (!k.secret) throw new Error('Falta escolher o modelo local (Definições, Ligações, Assistente).');
     const system = ASSISTANT_SYSTEM + LOCAL_TOOLS_NOTE + '\n\nResumo atual do utilizador (gerado pela app agora):\n\n' + await financialSummary();
+    if (baseUrl === localPreset?.baseUrl && k.secret === localPreset.model) await waitForPreset(ctrl.signal);
     await agentLoop(localAdapter(baseUrl, k.secret, messages, system, ctrl.signal), out);
   } catch (e) {
     const err = localError(e, baseUrl);
@@ -1768,7 +1795,7 @@ const server = http.createServer(async (req, res) => {
   const host = (req.headers.host || '').split(':')[0];
   if (!['localhost', '127.0.0.1'].includes(host)) return send(res, 403, { error: 'host não permitido' });
   const origin = req.headers.origin;
-  if (origin && !/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)) return send(res, 403, { error: 'origem não permitida' });
+  if (origin && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return send(res, 403, { error: 'origem não permitida' });
 
   const url = new URL(req.url, 'http://localhost');
   const p = url.pathname;
@@ -1941,7 +1968,7 @@ const server = http.createServer(async (req, res) => {
       const secret = String(b.secret || '').trim();
       if (!key) return send(res, 400, { error: b.platform === 'local' ? 'o endereço do servidor é obrigatório' : 'a chave é obrigatória' });
       if (b.platform === 'local') {
-        try { key = localllm.normalizeBaseUrl(key); } catch (e) { return send(res, 400, { error: e.message }); }
+        try { key = localUrl(key); } catch (e) { return send(res, 400, { error: e.message }); }
         if (!secret) return send(res, 400, { error: 'escolhe um modelo' });
       }
       const now = new Date().toISOString();
@@ -1973,7 +2000,7 @@ const server = http.createServer(async (req, res) => {
       if (b.env) k.env = b.env === 'demo' ? 'demo' : 'live';
       if (typeof b.key === 'string' && b.key.trim()) {
         if (k.platform !== 'local') k.key = b.key.trim();
-        else try { k.key = localllm.normalizeBaseUrl(b.key); } catch (e) { return send(res, 400, { error: e.message }); }
+        else try { k.key = localUrl(b.key); } catch (e) { return send(res, 400, { error: e.message }); }
       }
       if (typeof b.secret === 'string' && b.secret.trim()) k.secret = b.secret.trim();
       if (b.clearSecret) k.secret = '';
@@ -2109,6 +2136,13 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, '127.0.0.1', () => {
+server.listen(PORT, HOST, () => {
   console.log(`\n  Moneta a correr em  http://localhost:${PORT}\n`);
 });
+
+for (const signal of ['SIGTERM', 'SIGINT']) {
+  process.once(signal, () => {
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 3000).unref();
+  });
+}

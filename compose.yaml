@@ -1,0 +1,59 @@
+name: moneta
+
+services:
+  moneta:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MONETA_PORT:-3210}:${MONETA_PORT:-3210}"
+    environment:
+      PORT: ${MONETA_PORT:-3210}
+      TZ: ${TZ:-Europe/Lisbon}
+      MONETA_LOCAL_URL: ${MONETA_LOCAL_URL:-http://ollama:11434/v1}
+      MONETA_LOCAL_MODEL: ${MONETA_MODEL:-qwen2.5:7b}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - data:/data
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  ollama:
+    image: ollama/ollama:0.40.21
+    restart: unless-stopped
+    environment:
+      OLLAMA_CONTEXT_LENGTH: ${OLLAMA_CONTEXT_LENGTH:-8192}
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-30m}
+      OLLAMA_LOAD_TIMEOUT: ${OLLAMA_LOAD_TIMEOUT:-15m}
+    volumes:
+      - models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      start_period: 30s
+      retries: 10
+
+  model:
+    image: ollama/ollama:0.40.21
+    restart: on-failure:5
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      MODEL: ${MONETA_MODEL:-qwen2.5:7b}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        ollama show "$$MODEL" >/dev/null 2>&1 || ollama pull "$$MODEL" || exit 1
+        echo "Loading $$MODEL into memory"
+        if ollama run "$$MODEL" "" >/dev/null 2>&1; then
+          echo "$$MODEL is ready"
+        else
+          echo "Could not preload $$MODEL. Moneta loads it with the first question. Details: docker compose logs ollama"
+        fi
+
+volumes:
+  data:
+  models:

@@ -3215,7 +3215,7 @@ function renderChat() {
   }
   box.innerHTML = chat.map((m, i) => `<div class="msg ${m.role}${m.error ? ' err' : ''}">
       ${m.role === 'assistant' ? '<span class="ai-orb sm"></span>' : ''}
-      <div class="bubble m">${m.role === 'user' ? `<p>${esc(m.content)}</p>` : (m.content ? md(m.content) : `<span class="typing"><i></i><i></i><i></i></span>${chatSlow ? '<span class="ai-slow">O modelo local está a arrancar. A primeira resposta pode demorar até um minuto.</span>' : ''}`)}
+      <div class="bubble m">${m.role === 'user' ? `<p>${esc(m.content)}</p>` : (m.content ? md(m.content) : `<span class="typing"><i></i><i></i><i></i></span>${chatSlow ? '<span class="ai-slow">O modelo local está a arrancar. A primeira resposta pode demorar alguns minutos.</span>' : ''}`)}
       ${m.note ? `<div class="msg-note">${esc(m.note)}</div>` : ''}</div></div>`).join('');
   box.scrollTop = box.scrollHeight;
 }
