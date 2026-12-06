@@ -4,22 +4,29 @@ All notable changes to Moneta. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-06
+
+**If you already use Interactive Brokers:** add the Trades and Cash Transactions sections to your Flex report, so that taxes and dividends are complete. The [README](https://github.com/TiagoMoreira003/moneta#interactive-brokers-report) has the full setup.
+
 ### Features
 
-- **docker:** `docker compose up` starts Moneta with a local assistant (Ollama and Qwen 2.5 7B) already connected, with no key or setup. An optional `compose.gpu.yaml` uses an NVIDIA GPU. In the container, API keys are stored in plain text in the data volume.
-- **taxes:** the tax estimate includes Interactive Brokers sales, dividends and interest, and works with IBKR alone. The Flex report needs the Trades and Cash Transactions sections; the page says when something is missing or a year is only partly covered.
-- **investments:** the dividend calendar includes Interactive Brokers, together or per broker.
-- **data:** daily copies of the data file (the last 7), without API keys.
+- **taxes:** the tax estimate includes Interactive Brokers sales, dividends and interest, and works with IBKR alone. The page says when something is missing or a year is only partly covered. Gains in foreign currency are approximate: they use the exchange rate of the sale day. ([#16])
+- **investments:** the dividend calendar includes Interactive Brokers, together or per broker. ([#16])
+- **data:** daily copies of the data file (the last 7), without API keys. ([#16])
+- **assistant:** local models through Ollama, LM Studio or another OpenAI-compatible server on your computer or home network. ([#11])
+- **security:** API keys are kept in the system vault (Windows DPAPI, macOS Keychain, or libsecret on Linux) and existing keys move there on the first start. Without a vault they stay in the data file, with a warning. ([#11])
+- **docker:** `docker compose up` starts Moneta with a local assistant (Ollama and Qwen 2.5 7B) already connected, with no key or setup. An optional `compose.gpu.yaml` uses an NVIDIA GPU. In the container, API keys are stored in plain text in the data volume. ([#15])
+- **website:** [landing page](https://tiagomoreira003.github.io/moneta/) on GitHub Pages. ([#13], [#14])
 
 ### Bug Fixes
 
-- **data:** a damaged `patrimonio.json` no longer opens as an empty app that then overwrites your data. Moneta keeps the damaged file, restores the latest copy and shows a notice.
-- **security:** on Windows, a key vault file that cannot be read is never overwritten, so a brief file lock cannot erase saved API keys.
-- **launcher:** `iniciar.bat` keeps its window open when the server stops with an error, so the message can be read.
+- **data:** a damaged `patrimonio.json` no longer opens as an empty app that then overwrites your data. Moneta keeps the damaged file, restores the latest copy and shows a notice. ([#16])
+- **security:** on Windows, a key vault file that cannot be read is never overwritten, so a brief file lock cannot erase saved API keys. ([#16])
+- **launcher:** `iniciar.bat` keeps its window open when the server stops with an error, so the message can be read. ([#16])
 
 ### Documentation
 
-- **readme:** Interactive Brokers status and report setup, and the full list of services the app contacts.
+- **readme:** Interactive Brokers status and report setup, and the full list of services the app contacts. ([#16])
 
 ## [0.2.0] - 2026-12-01
 
@@ -49,6 +56,8 @@ All notable changes to Moneta. The format follows [Keep a Changelog](https://kee
 
 First release: net worth, Trading 212 investments, tax estimate, PPR, goals, assistant and resources, in a local app.
 
+[Unreleased]: https://github.com/TiagoMoreira003/moneta/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/TiagoMoreira003/moneta/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/TiagoMoreira003/moneta/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/TiagoMoreira003/moneta/releases/tag/v0.1.0
 [#1]: https://github.com/TiagoMoreira003/moneta/pull/1
@@ -57,3 +66,8 @@ First release: net worth, Trading 212 investments, tax estimate, PPR, goals, ass
 [#4]: https://github.com/TiagoMoreira003/moneta/pull/4
 [#5]: https://github.com/TiagoMoreira003/moneta/pull/5
 [#6]: https://github.com/TiagoMoreira003/moneta/pull/6
+[#11]: https://github.com/TiagoMoreira003/moneta/pull/11
+[#13]: https://github.com/TiagoMoreira003/moneta/pull/13
+[#14]: https://github.com/TiagoMoreira003/moneta/pull/14
+[#15]: https://github.com/TiagoMoreira003/moneta/pull/15
+[#16]: https://github.com/TiagoMoreira003/moneta/pull/16
