@@ -575,6 +575,8 @@ button.primary:disabled { opacity: .45; cursor: not-allowed; filter: grayscale(.
 .conn-opt.on .conn-radio { border: 5px solid var(--accent); }
 .conn-steps { margin: 0; padding: 14px 14px 14px 34px; border-radius: 14px; background: #18201c; color: var(--ink-2); font-size: 13px; line-height: 1.5; }
 .conn-steps li + li { margin-top: 6px; }
+.conn-steps ul { margin: 4px 0 0; padding-left: 16px; color: var(--ink); }
+.conn-steps ul li + li { margin-top: 2px; }
 .conn-link { display: inline-block; margin: 10px 0 4px; color: var(--accent); font-size: 13px; font-weight: 700; }
 dialog form#fConn { padding: 0; }
 .conn-field { display: flex; gap: 6px; align-items: center; }
@@ -639,6 +641,7 @@ textarea { resize: vertical; }
 .tax-sum { margin-top: 4px; color: var(--ink-2); font-size: 14px; }
 .tax-sells { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; font-size: 13px; font-variant-numeric: tabular-nums; }
 .tax-sells > div { display: grid; grid-template-columns: 56px 1fr auto; gap: 8px; align-items: baseline; }
+.tax-box .tax-sells + .tsub { margin-top: 14px; }
 .tax-foot { margin-top: 14px; }
 .tax-notes { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; }
 .tax-notes .banner { margin: 0; }
@@ -1670,7 +1673,14 @@ async function dismissRecovery(btn) {
 }
 
 // ---------- IBKR: o que o relatório Flex traz e o que falta ----------
-const IB_SECTION = { trades: 'Transações (Trades)', cash: 'Transações em dinheiro (Cash Transactions)' };
+// Nomes das secções, iguais em toda a app, com o nome em inglês que aparece na IBKR
+const IB_SECTION = { positions: 'Posições abertas (Open Positions)', cashReport: 'Relatório de caixa (Cash Report)', trades: 'Transações (Trades)', cash: 'Transações em dinheiro (Cash Transactions)' };
+// Erro de uma corretora: diz sempre qual é, sem repetir o nome se a mensagem já o traz
+function brokerErr(name, text) {
+  const t = String(text).trim(), msg = esc(/[.!?…]$/.test(t) ? t : t + '.');
+  const named = name === 'IBKR' ? /IBKR|Interactive Brokers/i : /Trading 212/i;
+  return named.test(t) ? msg : `<b>Não foi possível ler a ${name}.</b> ${msg}`;
+}
 const fmtDay = (iso) => `${Number(iso.slice(8, 10))} ${MESES[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
 // Secção ausente, ou extrato por ler sem histórico guardado: não há valor nenhum, o que é diferente de zero
 const ibkrLacks = (ib, section) => Boolean(ib && (ib.missing?.includes(section) || (ib.error && !ib.from)));
@@ -1680,7 +1690,7 @@ function ibkrNotes(ib, effect, retry, year = null) {
   if (!ib) return '';
   const miss = Object.keys(effect).filter((s) => ib.missing?.includes(s)), many = miss.length > 1;
   const again = `<button type="button" onclick="${retry}">Ler outra vez</button>`;
-  return (ib.error ? `<div class="banner err" role="status"><div class="grow"><b>Não foi possível ler a IBKR.</b> ${esc(ib.error)} ${ib.from ? `Os valores usam o histórico guardado${ib.to ? ` até ${fmtDay(ib.to)}` : ''}.` : 'Os valores da IBKR não entram na conta.'}</div>${again}</div>` : '')
+  return (ib.error ? `<div class="banner err" role="status"><div class="grow">${brokerErr('IBKR', ib.error)} ${ib.from ? `Os valores usam o histórico guardado${ib.to ? ` até ${fmtDay(ib.to)}` : ''}.` : 'Os valores da IBKR não entram na conta.'}</div><div class="banner-acts">${again}<button type="button" onclick="openSettings('ligacoes')">Ligações</button></div></div>` : '')
     + (miss.length ? `<div class="banner warn"><div class="grow"><b>${many ? 'Faltam secções' : 'Falta uma secção'} no relatório da IBKR: ${miss.map((s) => IB_SECTION[s]).join(' e ')}.</b> Por isso, ${miss.map((s) => effect[s]).join(', ')} da IBKR não entram na conta. No Client Portal, edita o mesmo relatório Flex, junta ${many ? 'as secções' : 'a secção'} e guarda. O ID do relatório não muda. Depois carrega em Ler outra vez.${year ? ' Até lá, podes escrever os valores à mão em baixo.' : ''}</div><div class="banner-acts">${ib.error ? '' : again}<button type="button" onclick="openSettings('ligacoes')">Ligações</button></div></div>` : '')
     + (!ib.partial || !ib.from ? '' : `<div class="gap-note">${!year ? `IBKR: dados desde ${fmtDay(ib.from)}. O que aconteceu antes não entra na conta.`
       : ibkrNoYear(ib, year) ? `IBKR: sem dados de ${year}, porque o histórico só começa a ${fmtDay(ib.from)}. Escreve à mão em baixo o que tiveste nesse ano.`
@@ -1696,7 +1706,7 @@ function render() {
   if (!brokerList().length)
     b.push(`<div class="banner"><div class="grow"><b>Liga a Trading 212 ou a Interactive Brokers</b> para veres os teus investimentos aqui, atualizados automaticamente.</div><button class="primary" onclick="openSettings('ligacoes')">Ligar</button></div>`);
   if (sum.broker && sum.broker.error && !sum.broker.stale)
-    b.push(`<div class="banner err"><div class="grow">${esc(sum.broker.error)}</div><button onclick="openSettings('ligacoes')">Rever chave</button></div>`);
+    b.push(`<div class="banner err"><div class="grow">${brokerErr('Trading 212', sum.broker.error)}</div><button onclick="openSettings('ligacoes')">Rever chave</button></div>`);
   document.getElementById('banners').innerHTML = b.join('');
   if (currentView === 'objetivos') renderGoals();
 
@@ -1813,7 +1823,7 @@ function renderNextDiv() {
   const list = brokerList();
   if (list.length && !dvData && !dvLoading) loadDividends();
   const d = dvData, ib = d?.ibkr;
-  const gap = !ib ? '' : ibkrLacks(ib, 'cash') ? `IBKR: ${ib.missing?.includes('cash') ? 'falta a secção Transações em dinheiro no relatório' : 'não foi possível ler o extrato'}.`
+  const gap = !ib ? '' : ibkrLacks(ib, 'cash') ? `IBKR: ${ib.missing?.includes('cash') ? `falta no relatório a secção ${IB_SECTION.cash}` : 'não foi possível ler o extrato'}.`
     : ib.partial && ib.from ? `IBKR: recebidos só desde ${fmtDay(ib.from)}.` : '';
   const gapHtml = gap ? `<div class="gap-note" style="padding-top:10px">${gap}</div>` : '';
   if (d?.configured && !d.error && (d.received12 || d.expected12 || d.upcoming?.length)) {
@@ -2037,7 +2047,7 @@ function renderBroker() {
   const v = invView(list), c = 'EUR';
   // A Trading 212 já tem o seu aviso no topo da app; aqui só os das outras corretoras sem dados
   const failed = list.filter((b) => !b.ok && b.d?.error && b.id !== 't212');
-  const banners = failed.map((b) => `<div class="banner err"><div class="grow">Não foi possível ler a ${b.name}: ${esc(b.d.error)}</div><button type="button" onclick="openSettings('ligacoes')">Rever ligação</button></div>`).join('');
+  const banners = failed.map((b) => `<div class="banner err"><div class="grow">${brokerErr(b.name, b.d.error)}</div><button type="button" onclick="openSettings('ligacoes')">Rever ligação</button></div>`).join('');
   if (!v.shown.length) {
     meta.textContent = list.length > 1 ? `${list.length} corretoras` : list[0].full; totals.innerHTML = '';
     el.innerHTML = brokerTabs(list) + (banners || `<div class="card"><div class="empty">A ler ${invSel === 'ibkr' ? 'o extrato da IBKR (demora uns segundos)' : 'a conta'}…</div></div>`);
@@ -2172,7 +2182,7 @@ function renderDividends() {
   const noPerm = inView('t212') && d.missing?.includes('history:dividends');
   const banner = (noPerm ? `<div class="banner warn"><div class="grow">A chave da Trading 212 não tem a permissão de leitura de <b>dividendos</b>, por isso só aparecem os meses habituais, sem valores recebidos.</div><button type="button" onclick="openSettings('ligacoes')">Rever ligação</button></div>` : '')
     + (inView('ibkr') ? ibkrNotes(d.ibkr, { cash: 'os dividendos recebidos' }, 'loadDividends(true)') : '')
-    + d.errs.map((e) => `<div class="banner err" role="status"><div class="grow"><b>Não foi possível ler ${e.b ? `a ${e.b.name}` : 'uma das corretoras'}.</b> ${esc(e.text)} Podem faltar dividendos dela no calendário.</div><button type="button" onclick="loadDividends(true)">Ler outra vez</button></div>`).join('');
+    + d.errs.map((e) => `<div class="banner err" role="status"><div class="grow">${e.b ? brokerErr(e.b.name, e.text) : `<b>Não foi possível ler uma das corretoras.</b> ${esc(e.text)}`} Podem faltar dividendos dela no calendário.</div><button type="button" onclick="loadDividends(true)">Ler outra vez</button></div>`).join('');
   const lackNames = d.lacking.map((b) => b.name).join(' e ');
   const months = dvView === 'past' ? d.past : d.next;
   const total = (m) => dvView === 'past' ? m.net : (m.received || 0) + (m.expected || 0);
@@ -2837,7 +2847,7 @@ const BROKER_INFO = {
     steps: ['Na app da Trading 212, abre Definições → API (Beta)', 'Gera uma chave só com permissões de leitura', 'Copia a chave e o segredo e cola-os abaixo'],
     fields: [{ name: 'key', label: 'Chave API' }, { name: 'secret', label: 'Segredo API' }], env: true },
   ibkr: { tile: 'IBKR', sub: 'Ações, ETFs, obrigações', link: 'https://www.interactivebrokers.com/docs/web-api/flex-web-service/introduction', linkText: 'Como criar o token Flex na IBKR',
-    steps: ['No Client Portal, abre Desempenho e relatórios → Flex Queries', 'Cria um relatório de atividade com estas secções: Posições abertas, Relatório de caixa, Transações (execuções) e Transações em dinheiro (detalhe)', 'Escolhe o formato XML e o período Últimos 365 dias, sem dividir por dia', 'Ativa o Flex Web Service e copia o token e o ID do relatório'],
+    steps: ['No Client Portal, abre Desempenho e relatórios → Flex Queries', { text: 'Cria um relatório de atividade com estas secções:', list: [IB_SECTION.positions, IB_SECTION.cashReport, `${IB_SECTION.trades}, opção Execuções`, `${IB_SECTION.cash}, opção Detalhe`] }, 'Escolhe o formato XML e o período Últimos 365 dias, sem dividir por dia', 'Ativa o Flex Web Service e copia o token e o ID do relatório'],
     fields: [{ name: 'key', label: 'Token Flex' }, { name: 'secret', label: 'ID do relatório', plain: true }] },
 };
 let connW = null;      // { step, platform, label, testId, result, error, busy }
@@ -2900,7 +2910,7 @@ function connWizardHtml() {
       <button type="button" class="primary" id="connNext" ${w.platform ? '' : 'disabled'}>Continuar</button></div>`;
   if (w.step === 2) return `
     <div class="conn-head">${brokerTile(w.platform, 28)}<b>${esc(brokerName(w.platform))}</b><span class="tsub">2 de 3</span></div>${connProgress(2)}
-    <ol class="conn-steps">${info.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
+    <ol class="conn-steps">${info.steps.map((s) => `<li>${s.list ? `${esc(s.text)}<ul>${s.list.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : esc(s)}</li>`).join('')}</ol>
     <a class="conn-link" href="${info.link}" target="_blank" rel="noopener noreferrer">${info.linkText} ↗</a>
     <form id="fConn" autocomplete="off">
       ${info.fields.map((f) => `<label>${f.label}${f.optional ? ' <span class="tsub">(opcional)</span>' : ''}</label>
