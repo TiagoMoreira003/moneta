@@ -7,6 +7,19 @@ All notable changes to Moneta. The format follows [Keep a Changelog](https://kee
 ### Features
 
 - **docker:** `docker compose up` starts Moneta with a local assistant (Ollama and Qwen 2.5 7B) already connected, with no key or setup. An optional `compose.gpu.yaml` uses an NVIDIA GPU. In the container, API keys are stored in plain text in the data volume.
+- **taxes:** the tax estimate includes Interactive Brokers sales, dividends and interest, and works with IBKR alone. The Flex report needs the Trades and Cash Transactions sections; the page says when something is missing or a year is only partly covered.
+- **investments:** the dividend calendar includes Interactive Brokers, together or per broker.
+- **data:** daily copies of the data file (the last 7), without API keys.
+
+### Bug Fixes
+
+- **data:** a damaged `patrimonio.json` no longer opens as an empty app that then overwrites your data. Moneta keeps the damaged file, restores the latest copy and shows a notice.
+- **security:** on Windows, a key vault file that cannot be read is never overwritten, so a brief file lock cannot erase saved API keys.
+- **launcher:** `iniciar.bat` keeps its window open when the server stops with an error, so the message can be read.
+
+### Documentation
+
+- **readme:** Interactive Brokers status and report setup, and the full list of services the app contacts.
 
 ## [0.2.0] - 2026-12-01
 
