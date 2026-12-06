@@ -4,11 +4,13 @@ All notable changes to Moneta. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-06
+
 ### Bug Fixes
 
-- **connections:** broker errors always say which broker failed, and the IBKR error in taxes and dividends links to the connection settings, where an expired token can be replaced.
-- **connections:** the Flex report sections have the same names in the setup steps and in the warnings, with the English name used by IBKR.
-- **taxes:** spacing between the list of sales and the note about manual values.
+- **connections:** broker errors always say which broker failed, and the IBKR error in taxes and dividends links to the connection settings, where an expired token can be replaced. ([#18])
+- **connections:** the Flex report sections have the same names in the setup steps and in the warnings, with the English name used by IBKR. ([#18])
+- **taxes:** spacing between the list of sales and the note about manual values. ([#18])
 
 ## [0.3.0] - 2026-12-06
 
@@ -62,7 +64,8 @@ All notable changes to Moneta. The format follows [Keep a Changelog](https://kee
 
 First release: net worth, Trading 212 investments, tax estimate, PPR, goals, assistant and resources, in a local app.
 
-[Unreleased]: https://github.com/TiagoMoreira003/moneta/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/TiagoMoreira003/moneta/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/TiagoMoreira003/moneta/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/TiagoMoreira003/moneta/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/TiagoMoreira003/moneta/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/TiagoMoreira003/moneta/releases/tag/v0.1.0
@@ -77,3 +80,4 @@ First release: net worth, Trading 212 investments, tax estimate, PPR, goals, ass
 [#14]: https://github.com/TiagoMoreira003/moneta/pull/14
 [#15]: https://github.com/TiagoMoreira003/moneta/pull/15
 [#16]: https://github.com/TiagoMoreira003/moneta/pull/16
+[#18]: https://github.com/TiagoMoreira003/moneta/pull/18
