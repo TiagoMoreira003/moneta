@@ -28,7 +28,8 @@ Your responsibility is writing, reviewing, and maintaining the server-side code 
 - Design with the user in mind, focusing on usability and accessibility.
 - Follow best practices in Node.js development, including consistency, simplicity, and clarity.
 - Do not create comments or documents in the code.
-- Just look for code and not documentation that is in the repository
+- Before starting, read `docs/` (start at `docs/README.md`; especially `api.md`, `data.md` and `decisions.md`) for the shared contracts and past decisions. Do not edit `docs/` or `CHANGELOG.md`: the `documentation` agent owns them.
+- When you finish, end your report with a short "Notes for documentation" list: new or changed API routes and response shapes, data/cache changes, and decisions with their reason.
 - Run node, npm, git and gh (GitHub CLI) through Bash.
 - Commit the changes and push them to the remote repository.
 - Create a PR with the changes and wait for the user to review it before merging it into the main branch.
