@@ -68,10 +68,36 @@
   </figure>
 </div>
 
+<section class="links wrap reveal" aria-labelledby="h-links">
+  <h2 id="h-links" class="links-h">Liga-se às tuas corretoras</h2>
+  <!-- One li per broker. Real logo later: <img src="assets/logos/<slug>.svg" alt="Nome" height="28"> in place of the .wm span. -->
+  <div class="marquee" data-marquee>
+    <div class="mq-track">
+      <ul class="marks">
+      <li data-logo="trading212"><span class="wm wm-t212" role="img" aria-label="Trading 212">Trading 212</span></li>
+      <li data-logo="ibkr"><span class="wm wm-ibkr" role="img" aria-label="Interactive Brokers">Interactive Brokers</span></li>
+      <li data-logo="binance" class="soon"><span class="wm wm-bin" role="img" aria-label="Binance, em breve">BINANCE</span><span class="soon-tag" aria-hidden="true">Em breve</span></li>
+      <li data-logo="coinbase" class="soon"><span class="wm wm-coin" role="img" aria-label="Coinbase, em breve">coinbase</span><span class="soon-tag" aria-hidden="true">Em breve</span></li>
+      <li data-logo="kraken" class="soon"><span class="wm wm-krak" role="img" aria-label="Kraken, em breve">kraken</span><span class="soon-tag" aria-hidden="true">Em breve</span></li>
+      <li data-logo="bitpanda" class="soon"><span class="wm wm-bitp" role="img" aria-label="Bitpanda, em breve">bitpanda</span><span class="soon-tag" aria-hidden="true">Em breve</span></li>
+      </ul>
+      <ul class="marks mq-copy" aria-hidden="true">
+      <li data-logo="trading212"><span class="wm wm-t212">Trading 212</span></li>
+      <li data-logo="ibkr"><span class="wm wm-ibkr">Interactive Brokers</span></li>
+      <li data-logo="binance" class="soon"><span class="wm wm-bin">BINANCE</span><span class="soon-tag" aria-hidden="true">Em breve</span></li>
+      <li data-logo="coinbase" class="soon"><span class="wm wm-coin">coinbase</span><span class="soon-tag" aria-hidden="true">Em breve</span></li>
+      <li data-logo="kraken" class="soon"><span class="wm wm-krak">kraken</span><span class="soon-tag" aria-hidden="true">Em breve</span></li>
+      <li data-logo="bitpanda" class="soon"><span class="wm wm-bitp">bitpanda</span><span class="soon-tag" aria-hidden="true">Em breve</span></li>
+      </ul>
+    </div>
+  </div>
+  <button class="mq-toggle" type="button" aria-pressed="false">Pausar</button>
+</section>
+
 <section id="privacidade" class="privacy wrap reveal" aria-labelledby="h-priv">
   <div class="priv-intro">
     <p class="eyebrow">Privacidade</p>
-    <h2 id="h-priv">Os teus números ficam onde estão: contigo.</h2>
+    <h2 id="h-priv">Os teus números ficam onde estão, <span class="acc">contigo</span>.</h2>
     <p class="sub">Sem login do banco. Sem servidores de ninguém.</p>
     <div class="motif" aria-labelledby="motif-t">
       <p id="motif-t" class="label">Onde está a tua informação</p>
@@ -141,12 +167,53 @@
       <div><dt>Dedução do PPR</dt><dd>Quanto ainda podes pôr este ano para a dedução máxima</dd></div>
     </dl>
   </div>
+</section>
 
-  <div class="ask reveal">
-    <p class="eyebrow">Assistente</p>
-    <h3>Pergunta sobre o teu dinheiro, em português.</h3>
-    <p class="bubble">Quanto falta pôr no PPR este ano?</p>
-    <p class="sub">Faz as contas por ti. Local, ou com a tua chave.</p>
+<section id="modelos" class="models wrap reveal" aria-labelledby="h-models">
+  <div class="models-text">
+    <h2 id="h-models"><span class="acc">Escolhe</span> o cérebro do teu assistente.</h2>
+    <p class="sub">Com o Ollama ou o LM Studio, a conversa não sai do teu computador. Preferes a Anthropic ou o Gemini? Cola a tua chave. Nesse caso, as perguntas vão para eles.</p>
+    <div class="cmd">
+      <code id="cmd-model">ollama pull qwen2.5:7b</code>
+      <button class="cmd-copy" type="button" data-copy="cmd-model" aria-label="Copiar o comando ollama pull qwen2.5:7b">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="6" y="6" width="9" height="9" rx="2"/><path d="M12 6V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h1"/></svg>
+        <span class="cmd-label">Copiar</span>
+      </button>
+      <span class="sr-only" role="status"></span>
+    </div>
+    <p class="note">Nota: pede 6&nbsp;GB de VRAM ou mais. Só com CPU também dá, mas é lento.</p>
+    <div class="ctas">
+      <a class="btn-cta" href="#instalar">Usar modelo local</a>
+      <a class="btn-ghost" href="https://github.com/TiagoMoreira003/moneta#connections">Usar a minha chave</a>
+    </div>
+  </div>
+
+  <div class="models-visual">
+    <div class="stage">
+      <div class="chat" role="img" aria-label="Exemplo de conversa com o assistente. Pergunta: e se puser 200 € por mês durante 10 anos, a 5%? Resposta: ficas com cerca de 31 000 €. Desses, 24 000 € são teus e o resto é rendimento.">
+        <div class="chat-top">
+          <span class="chat-av">A</span>
+          <span class="chat-name"><b>Assistente</b><small>Modelo local · qwen2.5:7b</small></span>
+          <span class="chat-new">Nova conversa</span>
+        </div>
+        <p class="chat-me">E se puser 200&nbsp;€ por mês durante 10&nbsp;anos, a&nbsp;5%?</p>
+        <div class="chat-reply">
+          <span class="chat-av">A</span>
+          <p>Ficas com cerca de <b>31&nbsp;000&nbsp;€</b>. Desses, 24&nbsp;000&nbsp;€ são teus e o resto é rendimento.</p>
+        </div>
+        <div class="chat-input">
+          <span>Pergunta sobre o teu dinheiro…</span>
+          <span class="chat-send"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </div>
+      </div>
+    </div>
+    <div class="brains" aria-hidden="true">
+      <span><img src="assets/logos/ollama.svg" alt="" width="28" height="28"></span>
+      <span class="dark"><img src="assets/logos/lmstudio.svg" alt="" width="26" height="26"></span>
+      <span><img src="assets/logos/anthropic.svg" alt="" width="26" height="26"></span>
+      <span class="dark"><img src="assets/logos/googlegemini.svg" alt="" width="28" height="28"></span>
+    </div>
+    <p class="brains-names">Ollama, LM Studio, Anthropic e Gemini</p>
   </div>
 </section>
 
@@ -191,19 +258,6 @@
       <p class="note">Até lá, pede ajuda a quem tenha Docker.</p>
     </article>
   </div>
-
-  <div class="local">
-    <div>
-      <h3>Assistente local</h3>
-      <p class="sub">As perguntas não saem de casa.</p>
-      <a class="link" href="https://github.com/TiagoMoreira003/moneta#local-assistant">Ler o guia do assistente</a>
-    </div>
-    <dl>
-      <div><dt>Programa</dt><dd>Ollama ou LM Studio.</dd></div>
-      <div><dt>Modelo</dt><dd>Qwen 2.5 7B, com ferramentas.</dd></div>
-      <div><dt>Máquina</dt><dd>6 GB de VRAM ou mais. Só CPU? Lento, mas vai.</dd></div>
-    </dl>
-  </div>
 </section>
 
 <section id="perguntas" class="faq wrap reveal" aria-labelledby="h-faq">
@@ -228,6 +282,16 @@
 </section>
 
 </main>
+
+<div class="juno" aria-hidden="true">
+  <img class="coin c1" src="assets/juno/coin.webp" width="320" height="320" alt="" loading="lazy" decoding="async">
+  <img class="coin c2" src="assets/juno/coin.webp" width="320" height="320" alt="" loading="lazy" decoding="async">
+  <img class="coin c3" src="assets/juno/coin.webp" width="320" height="320" alt="" loading="lazy" decoding="async">
+  <img class="coin c4" src="assets/juno/coin.webp" width="320" height="320" alt="" loading="lazy" decoding="async">
+  <img class="coin c5" src="assets/juno/coin.webp" width="320" height="320" alt="" loading="lazy" decoding="async">
+  <img class="bust left" srcset="assets/juno/juno-480.webp 480w, assets/juno/juno-912.webp 912w" sizes="(min-width:1694px) 640px, calc(31.43vw + 107px)" src="assets/juno/juno-480.webp" width="912" height="1152" alt="" loading="lazy" decoding="async">
+  <img class="bust right" srcset="assets/juno/juno-480.webp 480w, assets/juno/juno-912.webp 912w" sizes="(min-width:1694px) 640px, calc(31.43vw + 107px)" src="assets/juno/juno-480.webp" width="912" height="1152" alt="" loading="lazy" decoding="async">
+</div>
 
 <footer class="foot">
   <div class="wrap foot-in">

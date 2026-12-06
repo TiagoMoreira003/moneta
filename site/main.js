@@ -27,6 +27,14 @@
   const cols = document.querySelector(".cols");
   if (cols) onceVisible(cols, () => cols.classList.add("in"), 0.4);
 
+  // 5. Juno strip: load the coins first, then let them fall once (timing in CSS)
+  const juno = document.querySelector(".juno");
+  if (juno) onceVisible(juno, () => {
+    const fall = () => juno.classList.add("in");
+    const coins = [...juno.querySelectorAll(".coin")].filter((c) => c.offsetParent);
+    Promise.all(coins.map((c) => { c.loading = "eager"; return c.decode(); })).then(fall, fall);
+  }, 0.4);
+
   // 2. Docker terminal types once
   const term = document.getElementById("term");
   if (term && !reduced) {
@@ -87,4 +95,45 @@
     window.addEventListener("resize", update);
     update();
   }
+})();
+
+// Brokers marquee pause/play (WCAG 2.2.2). CSS also pauses on hover and focus.
+(() => {
+  const sec = document.querySelector(".links");
+  const btn = sec && sec.querySelector(".mq-toggle");
+  if (!btn) return;
+  btn.addEventListener("click", () => {
+    const paused = sec.classList.toggle("paused");
+    btn.setAttribute("aria-pressed", String(paused));
+    btn.textContent = paused ? "Retomar" : "Pausar";
+  });
+})();
+
+// Copy a command. The label shows the result and role="status" announces it.
+(() => {
+  document.querySelectorAll("[data-copy]").forEach((btn) => {
+    const code = document.getElementById(btn.dataset.copy);
+    const label = btn.querySelector(".cmd-label");
+    const status = btn.parentElement.querySelector('[role="status"]');
+    let timer = 0;
+    btn.addEventListener("click", async () => {
+      clearTimeout(timer);
+      let ok = true;
+      try {
+        await navigator.clipboard.writeText(code.textContent.trim());
+      } catch {
+        // No clipboard access: select the command so Ctrl+C works.
+        ok = false;
+        window.getSelection().selectAllChildren(code);
+      }
+      btn.classList.toggle("done", ok);
+      label.textContent = ok ? "Copiado" : "Ctrl+C";
+      status.textContent = ok ? "Comando copiado." : "Não deu para copiar. O comando está selecionado, copia com Ctrl+C.";
+      timer = setTimeout(() => {
+        btn.classList.remove("done");
+        label.textContent = "Copiar";
+        status.textContent = "";
+      }, 2500);
+    });
+  });
 })();
