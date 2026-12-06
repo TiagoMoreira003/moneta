@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moneta · O teu património inteiro, no teu computador</title>
+<meta name="description" content="Trading 212, IBKR, PPR e o IRS que vais pagar. Num ficheiro teu, não na nuvem de alguém. Código aberto e gratuito.">
+<meta name="theme-color" content="#080a09">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Moneta · O teu património inteiro, no teu computador">
+<meta property="og:description" content="Trading 212, IBKR, PPR e o IRS que vais pagar. Num ficheiro teu, não na nuvem de alguém.">
+<meta property="og:image" content="https://tiagomoreira003.github.io/moneta/assets/overview.png">
+<meta property="og:image:width" content="1440">
+<meta property="og:image:height" content="1075">
+<meta property="og:url" content="https://tiagomoreira003.github.io/moneta/">
+<meta property="og:locale" content="pt_PT">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="styles.css">
+<script>if("IntersectionObserver"in window)document.documentElement.classList.add("js")</script>
+<script src="main.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#conteudo">Saltar para o conteúdo</a>
+
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="logo" href="./" aria-label="Moneta, início">
+      <img src="assets/cunho.svg" width="28" height="28" alt="">
+      <span>moneta</span>
+    </a>
+    <nav aria-label="Secções">
+      <ul>
+        <li class="hide-sm"><a href="#privacidade">Privacidade</a></li>
+        <li class="hide-sm"><a href="#funcionalidades">Funcionalidades</a></li>
+        <li><a href="#instalar">Instalar</a></li>
+        <li class="hide-sm"><a href="#perguntas">Perguntas</a></li>
+      </ul>
+    </nav>
+    <a class="btn-ghost sm" href="https://github.com/TiagoMoreira003/moneta">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.71 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg>
+      GitHub
+    </a>
+  </div>
+</header>
+
+<main id="conteudo">
+
+<section class="hero wrap" aria-labelledby="h-hero">
+  <p class="eyebrow">Código aberto · Gratuito<span class="hide-sm"> · Corre no teu computador</span></p>
+  <h1 id="h-hero">O teu património inteiro. No teu computador.</h1>
+  <p class="lead">Trading 212, IBKR, PPR e o IRS que vais pagar. Num ficheiro teu, não na nuvem de alguém.</p>
+  <div class="ctas">
+    <a class="btn-cta" href="#instalar">Escolher como instalar</a>
+    <a class="btn-ghost" href="https://github.com/TiagoMoreira003/moneta">Ver o código no GitHub</a>
+  </div>
+  <p class="hint">Um comando: <code>docker compose up</code></p>
+</section>
+
+<div class="shot-hero wrap reveal">
+  <figure class="browser">
+    <div class="browser-bar" aria-hidden="true"><i></i><i></i><i></i><span>localhost:3210</span></div>
+    <img src="assets/overview.png" width="1440" height="1075" fetchpriority="high"
+      alt="Visão geral da Moneta: património líquido de 24 700 €, distribuição por tipo de ativo, evolução, Trading 212 e próximos dividendos.">
+  </figure>
+</div>
+
+<section class="links wrap reveal" aria-labelledby="h-links">
+  <h2 id="h-links" class="links-h">Liga-se às tuas corretoras</h2>
+  <!-- One li per broker. Real logo later: <img src="assets/logos/<slug>.svg" alt="Nome" height="28"> in place of the .wm span. -->
+  <div class="marquee" data-marquee>
+    <div class="mq-track">
+      <ul class="marks">
+      <li data-logo="trading212"><span class="wm wm-t212" role="img" aria-label="Trading 212">Trading 212</span></li>
+      <li data-logo="ibkr"><span class="wm wm-ibkr" role="img" aria-label="Interactive Brokers">Interactive Brokers</span></li>
+      <li data-logo="binance" class="soon"><span class="wm wm-bin" role="img" aria-label="Binance, em breve">BINANCE</span><span class="soon-tag" aria-hidden="true">Em breve</span></li>
+      <li data-logo="coinbase" class="soon"><span class="wm wm-coin" role="img" aria-label="Coinbase, em breve">coinbase</span><span class="soon-tag" aria-hidden="true">Em breve</span></li>
+      <li data-logo="kraken" class="soon"><span class="wm wm-krak" role="img" aria-label="Kraken, em breve">kraken</span><span class="soon-tag" aria-hidden="true">Em breve</span></li>
+      <li data-logo="bitpanda" class="soon"><span class="wm wm-bitp" role="img" aria-label="Bitpanda, em breve">bitpanda</span><span class="soon-tag" aria-hidden="true">Em breve</span></li>
+      </ul>
+      <ul class="marks mq-copy" aria-hidden="true">
+      <li data-logo="trading212"><span class="wm wm-t212">Trading 212</span></li>
+      <li data-logo="ibkr"><span class="wm wm-ibkr">Interactive Brokers</span></li>
+      <li data-logo="binance" class="soon"><span class="wm wm-bin">BINANCE</span><span class="soon-tag" aria-hidden="true">Em breve</span></li>
+      <li data-logo="coinbase" class="soon"><span class="wm wm-coin">coinbase</span><span class="soon-tag" aria-hidden="true">Em breve</span></li>
+      <li data-logo="kraken" class="soon"><span class="wm wm-krak">kraken</span><span class="soon-tag" aria-hidden="true">Em breve</span></li>
+      <li data-logo="bitpanda" class="soon"><span class="wm wm-bitp">bitpanda</span><span class="soon-tag" aria-hidden="true">Em breve</span></li>
+      </ul>
+    </div>
+  </div>
+  <button class="mq-toggle" type="button" aria-pressed="false">Pausar</button>
+</section>
+
+<section id="privacidade" class="privacy wrap reveal" aria-labelledby="h-priv">
+  <div class="priv-intro">
+    <p class="eyebrow">Privacidade</p>
+    <h2 id="h-priv">Os teus números ficam onde estão, <span class="acc">contigo</span>.</h2>
+    <p class="sub">Sem login do banco. Sem servidores de ninguém.</p>
+    <div class="motif" aria-labelledby="motif-t">
+      <p id="motif-t" class="label">Onde está a tua informação</p>
+      <div class="cols" role="img" aria-label="Quase tudo fica no teu computador; corretoras, câmbios e assistente recebem só pedidos pequenos.">
+        <div class="col main"><span>No teu computador</span><b style="--h:100%"></b></div>
+        <div class="col"><span>Corretoras</span><b class="d blue" style="--h:16%"></b></div>
+        <div class="col"><span>Câmbios</span><b class="d amber" style="--h:11%"></b></div>
+        <div class="col"><span>Assistente</span><b class="d violet" style="--h:6%"></b></div>
+      </div>
+      <p class="caption">Só saem pedidos de leitura e câmbios.</p>
+    </div>
+  </div>
+  <dl class="facts">
+    <div><dt>Onde vivem os dados</dt><dd><strong>Num ficheiro no teu computador</strong>O servidor escuta só em 127.0.0.1. Tudo fica em patrimonio.json, na tua pasta de dados.</dd></div>
+    <div><dt>Chaves só de leitura</dt><dd><strong>Nunca a tua password da corretora</strong>Trading 212 com uma chave API sem permissões de negociação. Interactive Brokers com um relatório Flex. Ninguém compra nem vende por ti.</dd></div>
+    <div><dt>Cofre do sistema</dt><dd><strong>Chaves guardadas pelo sistema operativo</strong>DPAPI no Windows, Keychain no macOS, Secret Service no Linux. Não ficam em texto simples.</dd></div>
+    <div><dt>Assistente local</dt><dd><strong>Um modelo que corre na tua máquina</strong>Com Ollama ou LM Studio, as perguntas não saem do computador. Se preferires, usa a tua chave da Anthropic ou da Google Gemini.</dd></div>
+  </dl>
+</section>
+
+<section id="funcionalidades" class="features wrap reveal" aria-labelledby="h-feat">
+  <div class="feat-head">
+    <h2 id="h-feat">Tudo o que tens, e o que isso rende de verdade.</h2>
+    <p class="sub">As corretoras atualizam-se sozinhas. O resto, adicionas tu.</p>
+  </div>
+
+  <div class="carousel" role="region" aria-roledescription="carrossel" aria-label="Ecrãs da Moneta">
+    <div class="track" tabindex="0" aria-label="Ecrãs, desliza para o lado">
+      <figure class="slide" aria-roledescription="diapositivo" aria-label="1 de 3">
+        <img src="assets/investments.png" width="1440" height="998" loading="lazy" decoding="async"
+          alt="Ecrã Investimentos: 11 posições da Trading 212 com valor, lucro, peso e setor, e o resumo por setores.">
+        <figcaption><span class="eyebrow">Investimentos</span><strong>Trading 212 e IBKR na mesma lista.</strong>Peso, lucro, setor e a tua taxa anual real.</figcaption>
+      </figure>
+      <figure class="slide" aria-roledescription="diapositivo" aria-label="2 de 3">
+        <img src="assets/dividends.png" width="2496" height="1430" loading="lazy" decoding="async"
+          alt="Calendário de dividendos: recebido nos últimos 12 meses e estimativa para os próximos 12, mês a mês.">
+        <figcaption><span class="eyebrow">Dividendos</span><strong>O que recebeste, e o que deve chegar em 12 meses.</strong>Mês a mês, bruto e retido na fonte.</figcaption>
+      </figure>
+      <figure class="slide" aria-roledescription="diapositivo" aria-label="3 de 3">
+        <img src="assets/goals.png" width="1440" height="679" loading="lazy" decoding="async"
+          alt="Ecrã Objetivos: entrada para uma casa com a projeção ao ritmo atual, fundo de emergência e dedução do PPR.">
+        <figcaption><span class="eyebrow">Objetivos</span><strong>Quando lá chegas, ao teu ritmo.</strong>Data prevista e quanto falta por mês.</figcaption>
+      </figure>
+    </div>
+    <div class="car-ctrl">
+      <button class="round" type="button" data-dir="-1" aria-label="Ecrã anterior">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="dots" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
+      <p class="pos" aria-live="polite">1 de 3</p>
+      <button class="round" type="button" data-dir="1" aria-label="Ecrã seguinte">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="tax reveal">
+    <div>
+      <p class="eyebrow">Impostos e PPR</p>
+      <h3>Quanto pôr de parte para o IRS, antes da declaração.</h3>
+      <p class="sub">Feito com o teu histórico real. Sem surpresas em maio.</p>
+    </div>
+    <dl class="rows">
+      <div><dt>Mais-valias</dt><dd>Ganhos e perdas de cada venda, a 28%</dd></div>
+      <div><dt>Dividendos</dt><dd>Bruto, retido lá fora e crédito de imposto</dd></div>
+      <div><dt>Juros</dt><dd>Juros recebidos e o imposto devido</dd></div>
+      <div><dt>Dedução do PPR</dt><dd>Quanto ainda podes pôr este ano para a dedução máxima</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section id="modelos" class="models wrap reveal" aria-labelledby="h-models">
+  <div class="models-text">
+    <h2 id="h-models"><span class="acc">Escolhe</span> o cérebro do teu assistente.</h2>
+    <p class="sub">Com o Ollama ou o LM Studio, a conversa não sai do teu computador. Preferes a Anthropic ou o Gemini? Cola a tua chave. Nesse caso, as perguntas vão para eles.</p>
+    <div class="cmd">
+      <code id="cmd-model">ollama pull qwen2.5:7b</code>
+      <button class="cmd-copy" type="button" data-copy="cmd-model" aria-label="Copiar o comando ollama pull qwen2.5:7b">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="6" y="6" width="9" height="9" rx="2"/><path d="M12 6V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h1"/></svg>
+        <span class="cmd-label">Copiar</span>
+      </button>
+      <span class="sr-only" role="status"></span>
+    </div>
+    <p class="note">Nota: pede 6&nbsp;GB de VRAM ou mais. Só com CPU também dá, mas é lento.</p>
+    <div class="ctas">
+      <a class="btn-cta" href="#instalar">Usar modelo local</a>
+      <a class="btn-ghost" href="https://github.com/TiagoMoreira003/moneta#connections">Usar a minha chave</a>
+    </div>
+  </div>
+
+  <div class="models-visual">
+    <div class="stage">
+      <div class="chat" role="img" aria-label="Exemplo de conversa com o assistente. Pergunta: e se puser 200 € por mês durante 10 anos, a 5%? Resposta: ficas com cerca de 31 000 €. Desses, 24 000 € são teus e o resto é rendimento.">
+        <div class="chat-top">
+          <span class="chat-av">A</span>
+          <span class="chat-name"><b>Assistente</b><small>Modelo local · qwen2.5:7b</small></span>
+          <span class="chat-new">Nova conversa</span>
+        </div>
+        <p class="chat-me">E se puser 200&nbsp;€ por mês durante 10&nbsp;anos, a&nbsp;5%?</p>
+        <div class="chat-reply">
+          <span class="chat-av">A</span>
+          <p>Ficas com cerca de <b>31&nbsp;000&nbsp;€</b>. Desses, 24&nbsp;000&nbsp;€ são teus e o resto é rendimento.</p>
+        </div>
+        <div class="chat-input">
+          <span>Pergunta sobre o teu dinheiro…</span>
+          <span class="chat-send"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </div>
+      </div>
+    </div>
+    <div class="brains" aria-hidden="true">
+      <span><img src="assets/logos/ollama.svg" alt="" width="28" height="28"></span>
+      <span class="dark"><img src="assets/logos/lmstudio.svg" alt="" width="26" height="26"></span>
+      <span><img src="assets/logos/anthropic.svg" alt="" width="26" height="26"></span>
+      <span class="dark"><img src="assets/logos/googlegemini.svg" alt="" width="28" height="28"></span>
+    </div>
+    <p class="brains-names">Ollama, LM Studio, Anthropic e Gemini</p>
+  </div>
+</section>
+
+<section id="instalar" class="install wrap reveal" aria-labelledby="h-inst">
+  <div class="inst-head">
+    <div>
+      <p class="eyebrow">Instalar</p>
+      <h2 id="h-inst">Um comando e já está.</h2>
+    </div>
+    <p class="sub">Docker para quase toda a gente. Node.js para quem gosta de mexer.</p>
+  </div>
+
+  <div class="paths">
+    <article class="path rec" aria-labelledby="p-docker">
+      <div class="path-top"><span class="kicker accent">Recomendado</span><span class="tag ok">Funciona hoje</span></div>
+      <h3 id="p-docker">Com Docker</h3>
+      <p>Moneta, Ollama e Qwen 2.5 sobem juntos.</p>
+      <pre class="term big" id="term" aria-label="Terminal: docker compose up, depois abre localhost:3210"><code><span class="line"><span class="ps">$ </span><span class="typed" data-text="docker compose up">docker compose up</span><span class="caret" aria-hidden="true"></span></span><span class="out"><span class="line dim">✓ moneta   a arrancar</span><span class="line dim">✓ ollama   a arrancar</span><span class="line dim">✓ qwen2.5  modelo pronto</span><span class="line"><span class="dim">Abre </span><a href="http://localhost:3210">localhost:3210</a></span></span></code></pre>
+      <p class="note">Com GPU NVIDIA voa. Sem ela, anda mais devagar.</p>
+      <a class="btn-cta" href="https://github.com/TiagoMoreira003/moneta#docker">Ver o guia no GitHub</a>
+    </article>
+
+    <article class="path" aria-labelledby="p-node">
+      <div class="path-top"><span class="kicker">Para programadores</span><span class="tag ok">Funciona hoje</span></div>
+      <h3 id="p-node">Com Node.js</h3>
+      <p>Node.js 20+. O assistente local ligas tu.</p>
+      <pre class="term"><code><span class="ps">$ </span>git clone https://github.com/
+    TiagoMoreira003/moneta.git
+<span class="ps">$ </span>cd moneta &amp;&amp; npm install
+<span class="ps">$ </span>npm start
+<span class="dim">Abre </span><span class="acc">localhost:3210</span></code></pre>
+      <div class="btns">
+        <a class="btn-ghost" href="https://github.com/TiagoMoreira003/moneta#quick-start">Ver no GitHub</a>
+        <a class="btn-ghost" href="https://nodejs.org/">Instalar o Node.js</a>
+      </div>
+    </article>
+
+    <article class="path later" aria-labelledby="p-inst">
+      <div class="path-top"><span class="kicker">Para toda a gente</span><span class="tag">Mais tarde</span></div>
+      <h3 id="p-inst">Instalador</h3>
+      <p>Dois cliques, zero terminal. Ainda não existe.</p>
+      <p class="note">Até lá, pede ajuda a quem tenha Docker.</p>
+    </article>
+  </div>
+</section>
+
+<section id="perguntas" class="faq wrap reveal" aria-labelledby="h-faq">
+  <h2 id="h-faq">Antes de instalar.</h2>
+  <div class="qa">
+    <details><summary>Preciso de saber programar?</summary><p>Não. Com Docker é um comando. Node.js é para quem gosta.</p></details>
+    <details><summary>A Moneta vê a minha password da corretora?</summary><p>Não. Só chaves de leitura: ninguém compra nem vende por ti.</p></details>
+    <details><summary>Funciona sem internet?</summary><p>A app e os dados, sim. Sincronizar e preços, não. Letra e gráficos ainda vêm de um CDN.</p></details>
+    <details><summary>Quanto custa?</summary><p>Zero. Código aberto, <a href="https://github.com/TiagoMoreira003/moneta/blob/main/LICENSE">AGPL-3.0</a>.</p></details>
+    <details><summary>Posso entregar o IRS com estes valores?</summary><p>São estimativas para pores dinheiro de parte. Confirma sempre.</p></details>
+    <details><summary>E se tiver contas noutros bancos?</summary><p>Adicionas à mão. Sem ligação a bancos.</p></details>
+  </div>
+</section>
+
+<section class="close wrap reveal" aria-labelledby="h-close">
+  <img src="assets/cunho.svg" width="64" height="64" alt="" loading="lazy">
+  <h2 id="h-close">O teu dinheiro, num só sítio.</h2>
+  <div class="ctas">
+    <a class="btn-cta" href="#instalar">Escolher como instalar</a>
+    <a class="btn-ghost" href="https://github.com/TiagoMoreira003/moneta">Ver o código no GitHub</a>
+  </div>
+</section>
+
+</main>
+
+<div class="juno" aria-hidden="true">
+  <img class="coin c1" src="assets/juno/coin.webp" width="320" height="320" alt="" loading="lazy" decoding="async">
+  <img class="coin c2" src="assets/juno/coin.webp" width="320" height="320" alt="" loading="lazy" decoding="async">
+  <img class="coin c3" src="assets/juno/coin.webp" width="320" height="320" alt="" loading="lazy" decoding="async">
+  <img class="coin c4" src="assets/juno/coin.webp" width="320" height="320" alt="" loading="lazy" decoding="async">
+  <img class="coin c5" src="assets/juno/coin.webp" width="320" height="320" alt="" loading="lazy" decoding="async">
+  <img class="bust left" srcset="assets/juno/juno-480.webp 480w, assets/juno/juno-912.webp 912w" sizes="(min-width:1694px) 640px, calc(31.43vw + 107px)" src="assets/juno/juno-480.webp" width="912" height="1152" alt="" loading="lazy" decoding="async">
+  <img class="bust right" srcset="assets/juno/juno-480.webp 480w, assets/juno/juno-912.webp 912w" sizes="(min-width:1694px) 640px, calc(31.43vw + 107px)" src="assets/juno/juno-480.webp" width="912" height="1152" alt="" loading="lazy" decoding="async">
+</div>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div>
+      <p class="logo small"><img src="assets/cunho.svg" width="22" height="22" alt="" loading="lazy"><span>moneta</span></p>
+      <p class="disc">Os valores de impostos, retorno e dividendos são estimativas. Não são aconselhamento fiscal nem de investimento.</p>
+    </div>
+    <ul>
+      <li><a href="https://github.com/TiagoMoreira003/moneta">GitHub</a></li>
+      <li><a href="https://github.com/TiagoMoreira003/moneta/blob/main/LICENSE">Licença AGPL-3.0</a></li>
+      <li><a href="https://github.com/TiagoMoreira003/moneta/blob/main/CHANGELOG.md">Registo de alterações</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>
