@@ -35,6 +35,42 @@ const FAKE_IBKR = { broker: 'ibkr', currency: 'EUR', total: 1238, totalEUR: 1238
 const FAKE_IBKR_KEY = { id: 'fake-ibkr', platform: 'ibkr', label: 'IBKR (teste)', env: 'live', hint: '••••0000', hasSecret: true, active: true, createdAt: new Date().toISOString() };
 const ALL_ROWS = FAKE_POSITIONS.length + 1; // CCC junta-se numa linha; EEE é a linha a mais
 
+// ---------- Impostos, dividendos e recuperação: respostas fictícias, com a forma que o servidor devolve ----------
+const YEAR = new Date().getFullYear();
+const ymAt = (n) => { const d = new Date(); return localYmd(new Date(d.getFullYear(), d.getMonth() + n, 1)).slice(0, 7); };
+const IB_OK = { missing: [], from: `${YEAR - 1}-01-02`, to: localYmd(new Date()), partial: false, error: null };
+const add2 = (items) => Math.round(items.reduce((s, i) => s + (i.net || 0), 0) * 100) / 100;
+
+// T212: +200 e -50 em vendas, 40 de dividendos, 10 de juros. IBKR: -100 em vendas, 20 de dividendos, 5 de juros (1 retido)
+function fakeTax({ t212 = true, ibkr = IB_OK, missing = [] } = {}) {
+  const noIb = (s) => !ibkr || ibkr.missing.includes(s) || (ibkr.error && !ibkr.from);
+  const list = [
+    ...(t212 && !missing.includes('history:orders') ? [{ date: `${YEAR}-03-10`, ticker: 'AAA_US_EQ', short: 'AAA', broker: 't212', name: 'Alpha', qty: 1, pnl: 200 }, { date: `${YEAR}-02-10`, ticker: 'BBB_EQ', short: 'BBB', broker: 't212', name: 'Beta', qty: 1, pnl: -50 }] : []),
+    ...(noIb('trades') ? [] : [{ date: `${YEAR}-01-20`, ticker: 'ibkr:1002', short: 'EEE', broker: 'ibkr', name: 'Epsilon', qty: 2, pnl: -100 }]),
+  ];
+  const sum = (f) => list.filter(f).reduce((s, x) => s + x.pnl, 0), gains = sum((x) => x.pnl > 0), losses = sum((x) => x.pnl < 0), net = gains + losses;
+  const cash = !noIb('cash'), gross = (t212 ? 40 : 0) + (cash ? 20 : 0), withheld = gross * 0.15, received = (t212 ? 10 : 0) + (cash ? 5 : 0);
+  return { configured: true, year: YEAR, fetchedAt: Date.now(), t212, missing, errors: [], ibkr,
+    sales: { count: list.length, gains, losses, net, fees: 0, tax: Math.max(0, net * 0.28), list },
+    dividends: { count: (t212 ? 2 : 0) + (cash ? 1 : 0), gross, net: gross - withheld, withheld, credit: withheld, tax: gross * 0.13, ptGross: 0 },
+    interest: { received, withheld: cash ? 1 : 0, tax: received * 0.28 } };
+}
+// T212: 10,50 recebidos e 11 estimados. IBKR: 20,25 recebidos, 21 estimados e 1 pagamento por saber
+function fakeDividends({ t212 = true, ibkr = IB_OK, t212Error = null, dvErrors = [] } = {}) {
+  if (t212Error) t212 = false;
+  const cash = ibkr && !ibkr.missing.includes('cash') && !(ibkr.error && !ibkr.from);
+  const A = { ticker: 'AAA_US_EQ', short: 'AAA', name: 'Alpha Tech Inc.', broker: 't212' }, E = { ticker: 'ibkr:1002', short: 'EEE', name: 'Epsilon Energia', broker: 'ibkr' };
+  const got = [...(t212 ? [{ ...A, net: 10.5, gross: 12, withheld: 1.5 }] : []), ...(cash ? [{ ...E, net: 20.25, gross: 25, withheld: 4.75 }] : [])];
+  const est = [...(t212 ? [{ ...A, net: 11, estimated: true }] : []), ...(cash ? [{ ...E, net: 21, estimated: true }] : [])];
+  const unk = ibkr ? [{ ...E, net: null, gross: null, withheld: null, estimated: true }] : [];
+  const past = Array.from({ length: 12 }, (_, i) => { const ym = ymAt(i - 12), items = i === 8 ? got.map((x) => ({ ...x, date: `${ym}-15` })) : []; return { ym, net: add2(items), items }; });
+  const next = Array.from({ length: 12 }, (_, i) => { const items = i === 2 ? est : i === 5 ? unk : []; return { ym: ymAt(i), received: 0, expected: add2(items), items }; });
+  const all = next.flatMap((m) => m.items.map((x) => ({ ym: m.ym, ...x })));
+  return { configured: true, missing: [], errors: [...(t212Error ? [t212Error] : []), ...dvErrors], fetchedAt: Date.now(), ibkr, past, next, received12: add2(got), expected12: add2(all), unknownCount: unk.length, upcoming: all.slice(0, 3) };
+}
+const RECOVERY = { at: new Date().toISOString(), restoredFrom: `${YEAR}-01-05`, damagedFile: `patrimonio-danificado-${YEAR}-01-06T10-00-00.json`,
+  dataDir: 'C:\\Users\\pessoa-ficticia\\AppData\\Roaming\\UmaPastaComUmNomeMesmoMuitoCompridoParaTestarAQuebraDeLinha\\<b id="xss">Moneta</b>' };
+
 function dataFile() {
   const dir = process.env.MONETA_DATA ? path.resolve(process.env.MONETA_DATA)
     : process.platform === 'win32' ? path.join(process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'), 'Moneta')
@@ -50,7 +86,9 @@ function sanitizedDataDir() {
   data.keys = []; data.activeKeys = {};
   // Histórico fictício nos objetivos (só nesta cópia) para testar a linha do caminho real
   const ago = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
-  for (const g of data.goals || []) g.hist = [{ d: ago(20), v: 0 }, { d: ago(10), v: 50 }, { d: ago(3), v: 120 }];
+  // Sem objetivos (instalação nova, MONETA_DATA vazia): um fictício, para correrem sempre as mesmas verificações
+  if (!data.goals?.length) data.goals = [{ id: 'objetivo-ficticio', kind: 'casa', name: 'Casa (teste)', target: 20000, saved: null, monthly: 200, deadline: `${new Date().getFullYear() + 5}-06`, note: '', primary: true, alloc: {}, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }];
+  for (const g of data.goals) g.hist = [{ d: ago(20), v: 0 }, { d: ago(10), v: 50 }, { d: ago(3), v: 120 }];
   if (data.settings?.t212) data.settings.t212 = { env: 'live' };
   fs.writeFileSync(path.join(tmp, 'patrimonio.json'), JSON.stringify(data));
   return tmp;
@@ -74,6 +112,212 @@ async function startServer() {
   proc.kill();
   fs.rmSync(dir, { recursive: true, force: true });
   throw new Error('O servidor de teste não arrancou.\n' + log.slice(-800));
+}
+
+// Cenários de dados: cada um abre a página de novo com as corretoras e as respostas que se quer testar
+async function validarDados({ browser, srv, size, ok, screenshots }) {
+  const ctx = await browser.newContext({ viewport: { width: size.width, height: size.height }, isMobile: !!size.isMobile, hasTouch: !!size.isMobile, reducedMotion: 'reduce' });
+  const page = await ctx.newPage();
+  await page.addInitScript(() => { try { localStorage.clear(); } catch {} }); // cada cenário começa em "Todas"
+  const errors = [], taxCalls = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  let sc = {};
+  const pub = (j) => {
+    j.settings = { ...j.settings, t212: { ...(j.settings?.t212 || {}), configured: sc.t212, env: 'live' }, tax: sc.manual ? { [YEAR]: sc.manual } : {} };
+    j.keys = sc.ibkr ? [FAKE_IBKR_KEY] : [];
+    j.recovery = sc.recovery || null;
+    return j;
+  };
+  const getJson = async (p) => (await fetch(srv.url + p)).json();
+  await page.route('**/api/state', async (r) => r.fulfill({ json: pub(await getJson('/api/state')) }));
+  await page.route('**/api/recovery/dismiss', async (r) => {
+    if (r.request().method() !== 'POST') return r.fulfill({ status: 405, json: { error: 'método errado' } });
+    if (sc.dismissFails) { sc.dismissFails = false; return r.fulfill({ status: 500, json: { error: 'disco cheio' } }); }
+    sc.recovery = null; return r.fulfill({ json: pub(await getJson('/api/state')) });
+  });
+  const summary = async (r) => r.fulfill({ json: { ...(await getJson('/api/summary')), broker: !sc.t212 ? null : sc.t212Error ? { error: sc.t212Error } : FAKE_BROKER, ibkr: sc.ibkr ? FAKE_IBKR : null } });
+  await page.route('**/api/summary', summary);
+  await page.route('**/api/broker/refresh', summary);
+  await page.route('**/api/tax/estimate*', (r) => { taxCalls.push(r.request().url()); return r.fulfill({ json: fakeTax(sc) }); });
+  await page.route('**/api/dividends*', (r) => r.fulfill({ json: fakeDividends(sc) }));
+  const open = async (view, scenario) => {
+    sc = { t212: true, ibkr: IB_OK, ...scenario };
+    await page.goto('about:blank');
+    await page.goto(`${srv.url}/#${view}`, { waitUntil: 'networkidle' });
+  };
+  const text = async (sel) => (await page.locator(sel).innerText()).replace(/\s+/g, ' ');
+  const end = async (name) => {
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    ok(over <= 1, `${name} (${size.name}): sem scroll para o lado (${over}px a mais)`);
+    if (screenshots) await page.screenshot({ path: path.join(OUT, `${size.name}-${name.replace(/[^a-z0-9]+/gi, '-')}.png`), fullPage: true });
+  };
+  const at = (name) => `${name} (${size.name})`;
+
+  // Ficheiro de dados danificado: com cópia reposta e sem cópia
+  let w = at('recuperação');
+  await open('visao', { recovery: RECOVERY, dismissFails: true });
+  let t = await text('#recovery');
+  ok(new RegExp(`cópia de 5 jan ${YEAR}`).test(t) && /pode faltar/.test(t), `${w}: diz que cópia foi reposta e que pode faltar o mais recente`);
+  ok(t.includes(RECOVERY.damagedFile) && t.includes(RECOVERY.dataDir) && await page.locator('#xss').count() === 0, `${w}: mostra o ficheiro e a pasta, sem interpretar HTML`);
+  ok(await page.locator('#recovery').getAttribute('role') === 'alert', `${w}: o aviso é anunciado (role="alert")`);
+  for (const v of VIEWS) {
+    await page.evaluate((h) => { location.hash = h; }, v);
+    await page.waitForTimeout(60);
+    ok(await page.locator('#recovery .banner').isVisible(), `${w}: o aviso aparece em ${v}`);
+  }
+  await page.evaluate(() => { location.hash = 'visao'; });
+  await end('recuperacao-reposta');
+  const gotIt = page.getByRole('button', { name: 'Percebi' });
+  await gotIt.click();
+  await page.waitForTimeout(150);
+  ok(/disco cheio/.test(await text('#recovery')) && await gotIt.isEnabled(), `${w}: se fechar falhar, o aviso fica e diz porquê`);
+  await gotIt.focus(); await page.keyboard.press('Enter');
+  await page.waitForTimeout(200);
+  ok(await page.locator('#recovery .banner').count() === 0, `${w}: "Percebi" fecha o aviso (com o teclado)`);
+  ok(await page.evaluate(() => document.activeElement?.tagName) === 'H1', `${w}: depois de fechar, o foco vai para o título da página`);
+  await open('recursos', { recovery: { ...RECOVERY, restoredFrom: null } });
+  t = await text('#recovery');
+  ok(/não havia uma cópia/.test(t) && /começou vazia/.test(t) && /não o apagues/.test(t), `${w}: sem cópia, diz que começou vazia e para não apagar o ficheiro`);
+  await end('recuperacao-sem-copia');
+
+  // Impostos com as duas corretoras: 200 - 50 - 100 = 50 de saldo, 14 € de imposto
+  w = at('impostos, duas corretoras');
+  await open('impostos', { manual: { gains: 999 } });
+  const box = (n) => `#taxBody .tax-box:nth-child(${n})`;
+  t = await text(box(1));
+  ok(/saldo 50,00/.test(t) && /Vendas 14,00/.test(t), `${w}: as perdas da IBKR abatem aos ganhos da T212, e os campos à mão escondidos não contam`);
+  ok(/AAA T212/.test(t) && /EEE IBKR/.test(t), `${w}: cada venda diz a corretora`);
+  ok(await page.locator('#taxBody input[name="gains"]').count() === 0, `${w}: sem campos à mão quando está tudo lido`);
+  ok(/retiveram 1,00.*não desconta/.test(await text(box(3))), `${w}: diz o imposto retido nos juros e que não é descontado`);
+  ok(!/conta incompleta/.test(await text('#taxBody')), `${w}: com tudo lido não fala em conta incompleta`);
+  await end('impostos-duas');
+  const before = taxCalls.length;
+  await page.locator('#btnRefresh').dispatchEvent('click'); // escondido no telemóvel
+  await page.waitForTimeout(400);
+  ok(taxCalls.length > before, `${w}: o botão de atualizar volta a pedir os impostos`);
+
+  w = at('impostos, só IBKR');
+  await open('impostos', { t212: false });
+  t = await text('#taxBody');
+  ok(/menos-valias -100,00/.test(t) && /Bruto 20,00/.test(t) && /Recebidos 5,00/.test(t), `${w}: lê vendas, dividendos e juros`);
+  ok(!/EEE IBKR/.test(t) && !/Trading 212/.test(t), `${w}: com uma só corretora não repete o nome nem fala da Trading 212`);
+  ok(await page.locator('#banners .banner').count() === 0, `${w}: não pede para ligar a Trading 212`);
+  await end('impostos-so-ibkr');
+
+  w = at('impostos, secção em falta');
+  await open('impostos', { t212: false, ibkr: { ...IB_OK, missing: ['trades', 'cash'], from: null, to: null } });
+  t = await text('#taxBody');
+  ok(/Transações \(Trades\) e Transações em dinheiro \(Cash Transactions\)/.test(t) && /O ID do relatório não muda/.test(t), `${w}: diz que secções juntar, no mesmo relatório`);
+  ok(/Vendas por saber/.test(t) && /Dividendos por saber/.test(t) && /Juros por saber/.test(t) && /conta incompleta/.test(t), `${w}: os valores em falta dizem "por saber", nunca zero`);
+  await end('impostos-ibkr-sem-seccoes');
+  await page.locator('#taxBody').getByRole('button', { name: 'Ligações' }).click();
+  ok(await page.locator('#dlgSettings').evaluate((d) => d.open) && await page.locator('#setLigacoes').isVisible(), `${w}: o botão abre as Ligações`);
+
+  // T212 lida (saldo 150) + 50 à mão da IBKR = 200, 56 € de imposto; dividendos 40 + 10 à mão
+  w = at('impostos, automático mais à mão');
+  await open('impostos', { ibkr: { ...IB_OK, missing: ['trades', 'cash'], from: null, to: null }, manual: { gains: 50, dividendsGross: 10 } });
+  ok(/saldo 200,00/.test(await text(box(1))) && /Vendas 56,00/.test(await text(box(1))) && /Bruto 50,00/.test(await text(box(2))), `${w}: os valores à mão somam-se aos lidos`);
+  ok(/IBKR: escreve aqui só estes valores/.test(await text(box(1))), `${w}: diz de que corretora são os campos`);
+  await end('impostos-a-mao');
+
+  w = at('impostos, período parcial');
+  await open('impostos', { ibkr: { ...IB_OK, partial: true, from: `${YEAR}-02-07` } });
+  t = await text('#taxBody');
+  ok(new RegExp(`IBKR: dados desde 7 fev ${YEAR}\\. O que aconteceu antes só entra na conta se`).test(t) && /conta incompleta/.test(t), `${w}: diz desde quando há dados`);
+  for (const n of [1, 2, 3]) ok(new RegExp(`IBKR antes de 7 fev ${YEAR}: escreve aqui só`).test(await text(box(n))), `${w}: os campos da caixa ${n} são só para o que veio antes`);
+  ok(/câmbio do dia da venda/.test(await text('.tax-foot')), `${w}: a nota diz que os ganhos em moeda estrangeira são aproximados`);
+  await end('impostos-parcial');
+  // Saldo lido 50 + 30 à mão = 80, 22,40 € de imposto; nos outros, um 0 escrito também conta como resposta
+  await open('impostos', { ibkr: { ...IB_OK, partial: true, from: `${YEAR}-02-07` }, manual: { gains: 30, dividendsGross: 0, interestReceived: 0 } });
+  t = await text('#taxBody');
+  ok(/saldo 80,00/.test(t) && /Vendas 22,40/.test(t) && /Bruto 60,00/.test(t) && /Recebidos 15,00/.test(t), `${w}: os valores à mão somam-se aos lidos`);
+  ok(!/conta incompleta/.test(t) && /IBKR: dados desde/.test(t), `${w}: preenchidos os campos, deixa de estar incompleta mas o aviso fica`);
+  await open('impostos', { ibkr: { ...IB_OK, missing: [], partial: true, from: `${YEAR + 1}-01-10` } });
+  t = await text('#taxBody');
+  ok(t.includes(`IBKR: sem dados de ${YEAR}`) && !/dados desde/.test(t) && !/antes de 10 jan/.test(t) && /Faltam as vendas da IBKR\./.test(t), `${w}: se o histórico começa depois do ano, diz que não há dados desse ano`);
+  await end('impostos-ano-sem-dados');
+  await open('impostos', { ibkr: null });
+  ok(!/câmbio do dia da venda/.test(await text('.tax-foot')), `${w}: sem IBKR, a nota não fala de câmbio`);
+
+  w = at('impostos, IBKR com erro');
+  await open('impostos', { ibkr: { ...IB_OK, from: null, to: null, error: 'O token Flex expirou.' } });
+  ok(/Não foi possível ler a IBKR\. O token Flex expirou/.test(await text('#taxBody')) && await page.locator('#taxBody input[name="gains"]').count() === 1, `${w}: mostra o erro e os campos à mão`);
+  await end('impostos-erro');
+  sc.ibkr = IB_OK;
+  await page.locator('#taxBody').getByRole('button', { name: 'Ler outra vez' }).click();
+  await page.waitForTimeout(300);
+  ok(/refresh=1/.test(taxCalls.at(-1)) && /saldo 50,00/.test(await text(box(1))), `${w}: "Ler outra vez" volta a pedir e mostra os valores`);
+
+  // Dividendos por separador
+  w = at('dividendos, duas corretoras');
+  await open('investimentos', {});
+  t = await text('#dvBody');
+  ok(/Trading 212 e IBKR/.test(t) && /12 meses 30,75/.test(t) && /≈ 32,00/.test(t) && /mais 1 pagamento por saber/.test(t), `${w}: "Todas" soma as duas`);
+  await page.locator('.ib-tab[data-broker="ibkr"]').click();
+  t = await text('#dvBody');
+  ok(/IBKR ·/.test(t) && !/Trading 212/.test(t) && /12 meses 20,25/.test(t) && /≈ 21,00/.test(t) && /mais 1 pagamento por saber/.test(t) && !/Alpha/.test(t), `${w}: separador IBKR só com os totais e pagamentos da IBKR`);
+  const monthSum = await page.$$eval('#dvBody .dv-mh > span', (s) => s.map((x) => x.textContent.replace(/[^\d,]/g, '')).filter(Boolean).join());
+  ok(monthSum === '21,00', `${w}: o total do mês é só o da IBKR (${monthSum})`);
+  await end('dividendos-ibkr');
+  await page.locator('.ib-tab[data-broker="t212"]').click();
+  t = await text('#dvBody');
+  ok(/Trading 212 ·/.test(t) && !/IBKR/.test(t) && /12 meses 10,50/.test(t) && /≈ 11,00/.test(t) && !/por saber/.test(t) && !/Epsilon/.test(t), `${w}: separador Trading 212 só com os dela`);
+
+  w = at('dividendos, só IBKR');
+  await open('investimentos', { t212: false });
+  ok(/IBKR ·/.test(await text('#dvBody')) && /12 meses 20,25/.test(await text('#dvBody')), `${w}: o calendário aparece em Investimentos`);
+  await page.evaluate(() => { location.hash = 'visao'; });
+  ok(/20,25/.test(await text('#nextDiv')) && /Epsilon/.test(await text('#nextDiv')), `${w}: o cartão da Visão geral também`);
+
+  w = at('dividendos, só Trading 212');
+  await open('investimentos', { ibkr: null });
+  ok(/Trading 212 ·/.test(await text('#dvBody')) && /12 meses 10,50/.test(await text('#dvBody')), `${w}: o calendário aparece como antes`);
+
+  w = at('dividendos, secção em falta');
+  await open('investimentos', { t212: false, ibkr: { ...IB_OK, missing: ['cash'], from: null } });
+  t = await text('#dvBody');
+  ok(/Transações em dinheiro \(Cash Transactions\)/.test(t) && /12 meses por saber/.test(t) && !/12 meses 0,00/.test(t), `${w}: diz o que falta e não mostra zero`);
+  await end('dividendos-sem-seccao');
+  await page.evaluate(() => { location.hash = 'visao'; });
+  ok(/falta a secção Transações em dinheiro/.test(await text('#nextDiv')), `${w}: o cartão da Visão geral também avisa`);
+  await end('visao-sem-seccao');
+
+  w = at('dividendos, período parcial');
+  await open('investimentos', { ibkr: { ...IB_OK, partial: true, from: `${YEAR}-02-07` } });
+  ok(/IBKR: dados desde 7 fev/.test(await text('#dvBody')), `${w}: diz desde quando há dados da IBKR`);
+  await page.locator('.ib-tab[data-broker="t212"]').click();
+  ok(!/IBKR/.test(await text('#dvBody')), `${w}: no separador Trading 212 a nota da IBKR não aparece`);
+
+  w = at('dividendos, uma corretora falhou');
+  await open('investimentos', { t212Error: 'A chave foi recusada.' });
+  t = await text('#dvBody');
+  ok(/Não foi possível ler a Trading 212\. A chave foi recusada/.test(t) && /12 meses 20,25/.test(t) && /sem os da Trading 212/.test(t), `${w}: mostra a IBKR e diz que falta a Trading 212`);
+  await end('dividendos-t212-falhou');
+  await page.locator('.ib-tab[data-broker="t212"]').click();
+  ok(/por saber|falta o histórico da Trading 212/.test(await text('#dvBody')) && !/Ainda não recebeste/.test(await text('#dvBody')), `${w}: o separador da Trading 212 não parece "sem dividendos"`);
+  await page.locator('.ib-tab[data-broker="ibkr"]').click();
+  ok(!/Trading 212/.test(await text('#dvBody')), `${w}: no separador IBKR o erro da Trading 212 não aparece`);
+  await open('investimentos', { ibkr: { ...IB_OK, from: null, to: null, error: 'O token Flex expirou.' }, dvErrors: ['O token Flex expirou.'] });
+  ok((await text('#dvBody')).split('O token Flex expirou').length === 2, `${w}: o erro da IBKR aparece uma só vez`);
+
+  // Ligar a IBKR com um relatório incompleto: avisa, mas deixa guardar
+  w = at('ligar IBKR');
+  await page.route('**/api/connections/test', (r) => r.fulfill({ json: { ok: true, testId: 'x', result: { account: 'U0000000', positions: 2, value: 700, cash: 538, missing: ['cash'] } } }));
+  await page.locator('#btnSettings').click();
+  await page.locator('#setTabs button[data-t="ligacoes"]').click();
+  await page.getByRole('button', { name: '+ Nova ligação' }).click();
+  await page.locator('.conn-opt[data-p="ibkr"]').click();
+  await page.locator('#connNext').click();
+  t = await text('.conn-steps');
+  ok(['Posições abertas', 'Relatório de caixa', 'Transações (execuções)', 'Transações em dinheiro (detalhe)', 'XML', 'Últimos 365 dias', 'sem dividir por dia'].every((s) => t.includes(s)), `${w}: os passos dizem as quatro secções, o formato e o período`);
+  if (screenshots) await page.screenshot({ path: path.join(OUT, `${size.name}-ligar-ibkr.png`) });
+  await page.locator('#fConn [name="key"]').fill('ficticio'); await page.locator('#fConn [name="secret"]').fill('1');
+  await page.locator('#fConn button[type="submit"]').click();
+  await page.locator('#connSave').waitFor();
+  ok(/vão ficar incompletos/.test(await text('#setLigacoes')) && await page.locator('#connSave').isEnabled(), `${w}: avisa do que falta e deixa guardar`);
+  if (screenshots) await page.screenshot({ path: path.join(OUT, `${size.name}-ligar-ibkr-aviso.png`) });
+  ok(errors.length === 0, `${at('cenários de dados')}: sem erros de JavaScript${errors.length ? ': ' + [...new Set(errors)].slice(0, 3).join(' | ') : ''}`);
+  await ctx.close();
 }
 
 export async function validar({ screenshots = true } = {}) {
@@ -103,6 +347,8 @@ export async function validar({ screenshots = true } = {}) {
         j.ibkr = FAKE_IBKR;
         await route.fulfill({ response: r, json: j });
       });
+      await page.route('**/api/tax/estimate*', (route) => route.fulfill({ json: fakeTax() }));
+      await page.route('**/api/dividends*', (route) => route.fulfill({ json: fakeDividends() }));
       await page.goto(srv.url + '/#visao', { waitUntil: 'networkidle' });
       for (const v of VIEWS) {
         const where = `${v} (${size.name})`;
@@ -227,6 +473,7 @@ export async function validar({ screenshots = true } = {}) {
       await page.keyboard.press('Escape');
       ok(errors.length === 0, `${size.name}: sem erros de JavaScript${errors.length ? ': ' + [...new Set(errors)].slice(0, 3).join(' | ') : ''}`);
       await ctx.close();
+      await validarDados({ browser, srv, size, ok, screenshots });
     }
   } finally {
     await browser.close();

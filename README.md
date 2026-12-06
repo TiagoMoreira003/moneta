@@ -22,7 +22,7 @@
 
 ## Why
 
-Most net-worth apps want your bank login and keep your data on their servers. Moneta is the opposite: a small Node server that runs on `localhost`, stores everything in one JSON file on your machine, and talks only to the services you connect, with **read-only** keys.
+Most net-worth apps want your bank login and keep your data on their servers. Moneta is the opposite: a small Node server that runs on `localhost`, stores your data in plain files on your machine, and reads your brokers with **read-only** keys. [Privacy](#privacy) lists every service it contacts.
 
 It was built for an investor in Portugal (the interface is in European Portuguese, taxes follow Portuguese rules), but the core works for anyone.
 
@@ -32,9 +32,9 @@ It was built for an investor in Portugal (the interface is in European Portugues
 |---|---|
 | **Visão geral** | Net worth, distribution by category, evolution over time, interest and upcoming dividends. |
 | **Investimentos** | A ledger of every position across Trading 212 and IBKR: weight, value, open profit, sector and type breakdown. |
-| **Real return** | Your annual return (IRR) for the whole account or only the invested money, next to the same money put into an index (VWCE or S&P 500) on the same days. |
-| **Dividends** | A calendar of what you received in the last 12 months and an estimate for the next 12, month by month, with gross and withheld amounts. |
-| **Impostos** | An estimate of the capital gains and dividend tax to set aside, from your real Trading 212 history. |
+| **Real return** | Your annual return (IRR) for the whole account or only the invested money, next to the same money put into an index (VWCE or S&P 500) on the same days. Trading 212 only. |
+| **Dividends** | A calendar of what you received in the last 12 months and an estimate for the next 12, month by month, with gross and withheld amounts. Trading 212 and IBKR. |
+| **Impostos** | An estimate of the tax to set aside for sales, dividends and interest, from your real Trading 212 and IBKR history. |
 | **Objetivos** | Savings goals with a projection: when you'll get there at your pace, and how much per month you'd need. |
 | **Assistente** | Ask questions about your money, using Claude or Google Gemini with your own key. |
 | **Recursos** | Short articles in plain language, such as how tax-loss harvesting works. |
@@ -171,18 +171,35 @@ Open **Definições → Ligações** and follow the three steps: choose, paste t
 | Service | What you need | Status |
 |---|---|---|
 | **Trading 212** | An API key with read-only permissions (Account data, Portfolio, Metadata, History). No trading permissions. | Positions, cash, history |
-| **Interactive Brokers** | A Flex Web Service token and query ID. [How to create it](https://www.interactivebrokers.com/docs/web-api/flex-web-service/introduction) | Connection test (positions coming soon) |
+| **Interactive Brokers** | A Flex Web Service token and query ID. [How to create it](https://www.interactivebrokers.com/docs/web-api/flex-web-service/introduction) | Positions, cash, sales, dividends, interest (daily statement) |
 | **Anthropic (Claude)** | An API key from console.anthropic.com | Assistant |
 | **Google Gemini** | A free API key from aistudio.google.com. On the free tier Google may use the data to improve its products. | Assistant |
 
 Everything else (savings, PPR, emergency fund, debts) you add by hand.
 
+### Interactive Brokers report
+
+In the Client Portal, create an **Activity Flex Query** with:
+
+- **Sections:** Open Positions, Cash Report, Trades (executions) and Cash Transactions (detail). Select all the fields in each one.
+- **Format:** XML. **Period:** Last 365 Calendar Days. **Breakout by day:** No.
+
+Then enable the Flex Web Service and copy the token and the query ID. Without Trades and Cash Transactions, positions still work, but the tax estimate and the dividends are incomplete, and Moneta tells you so. If you already had a report connected, add the two sections to it.
+
+IBKR sends one statement per day, with at most 365 days of history. Moneta keeps what it has already read, so the history grows over time. The tax page warns you when a year is only partly covered.
+
 ## Privacy
 
 - The server listens only on `127.0.0.1` and rejects requests from other hosts. With Docker, the port is published only on `127.0.0.1`.
-- Your data is one file: `patrimonio.json` in the data folder. Back it up like any important file.
-- API keys go to the system vault (Windows DPAPI, macOS Keychain, or libsecret on Linux). **Without a vault, which is always the case in Docker, they are stored in plain text in that file.** Definições → Ligações shows which one is in use. Keep the folder private and don't sync it to a shared cloud drive.
-- Network requests leave your machine only to: the brokers you connect, the assistant provider you choose (only when you ask a question, with a summary of your finances), exchange rates, and Google Fonts / jsDelivr for the font and charts.
+- Your data is in `patrimonio.json`, in the data folder, next to the history and caches read from your brokers.
+- Moneta keeps daily copies of that file in `backups/` (the last 7, without API keys). If the file is damaged, Moneta sets it aside, restores the latest copy and tells you. The copies are on the same disk, so keep your own backup of the folder somewhere else too.
+- API keys go to the system vault (Windows DPAPI, macOS Keychain, or libsecret on Linux). **Without a vault, which is always the case in Docker, they are stored in plain text in `patrimonio.json`.** Definições → Ligações shows which one is in use. Keep the folder private and don't sync it to a shared cloud drive.
+- Network requests leave your machine only to:
+  - the brokers you connect;
+  - the assistant provider you choose. Each question goes with a summary of your finances;
+  - frankfurter.app, for exchange rates;
+  - Yahoo Finance, for the index prices in the return comparison. It receives only the symbol of the index ETF;
+  - Google Fonts and cdnjs (Cloudflare), for the font and the chart library.
 
 ## Project structure
 
@@ -222,8 +239,8 @@ e abre **http://localhost:3210** (no Windows basta abrir o `iniciar.bat`).
 
 **Com Docker:** `docker compose up -d` arranca a Moneta e um assistente local, sem chaves nem configuração. Da primeira vez descarrega cerca de 8 GB. Atenção: `docker compose down -v` apaga os teus dados. Detalhes em [Docker](#docker).
 
-**Ligações:** em Definições → Ligações, cria uma chave da Trading 212 só de leitura, cola, testa e guarda. Para o assistente podes usar uma chave da Anthropic ou uma chave gratuita do Google Gemini.
+**Ligações:** em Definições → Ligações, cria uma chave da Trading 212 só de leitura, cola, testa e guarda. A Interactive Brokers liga-se com um relatório Flex: vê [que secções incluir](#interactive-brokers-report). Para o assistente podes usar uma chave da Anthropic ou uma chave gratuita do Google Gemini.
 
-**Os teus dados** ficam em `%APPDATA%\Moneta` (Windows). As chaves ficam no cofre do sistema; sem cofre, como no Docker, ficam em texto simples no ficheiro de dados. Não sincronizes essa pasta com a nuvem.
+**Os teus dados** ficam em `%APPDATA%\Moneta` (Windows). As chaves ficam no cofre do sistema; sem cofre, como no Docker, ficam em texto simples no ficheiro de dados. Não sincronizes essa pasta com a nuvem. A Moneta guarda cópias diárias em `backups` (as últimas 7, sem chaves) e recupera a mais recente se o ficheiro se danificar.
 
 Os valores de impostos são estimativas informativas, não aconselhamento fiscal.

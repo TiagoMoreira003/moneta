@@ -100,19 +100,19 @@
     <p class="sub">Sem login do banco. Sem servidores de ninguém.</p>
     <div class="motif" aria-labelledby="motif-t">
       <p id="motif-t" class="label">Onde está a tua informação</p>
-      <div class="cols" role="img" aria-label="Quase tudo fica no teu computador; corretoras, câmbios e assistente recebem só pedidos pequenos.">
+      <div class="cols" role="img" aria-label="Os dados ficam guardados no teu computador. Saem pedidos de leitura às corretoras, de câmbios e de cotações. Um assistente na nuvem recebe um resumo das tuas finanças com cada pergunta.">
         <div class="col main"><span>No teu computador</span><b style="--h:100%"></b></div>
         <div class="col"><span>Corretoras</span><b class="d blue" style="--h:16%"></b></div>
         <div class="col"><span>Câmbios</span><b class="d amber" style="--h:11%"></b></div>
         <div class="col"><span>Assistente</span><b class="d violet" style="--h:6%"></b></div>
       </div>
-      <p class="caption">Só saem pedidos de leitura e câmbios.</p>
+      <p class="caption">Saem pedidos às corretoras, de câmbios e de cotações. Se usares um assistente na nuvem, cada pergunta leva um resumo das tuas finanças.</p>
     </div>
   </div>
   <dl class="facts">
     <div><dt>Onde vivem os dados</dt><dd><strong>Num ficheiro no teu computador</strong>O servidor escuta só em 127.0.0.1. Tudo fica em patrimonio.json, na tua pasta de dados.</dd></div>
     <div><dt>Chaves só de leitura</dt><dd><strong>Nunca a tua password da corretora</strong>Trading 212 com uma chave API sem permissões de negociação. Interactive Brokers com um relatório Flex. Ninguém compra nem vende por ti.</dd></div>
-    <div><dt>Cofre do sistema</dt><dd><strong>Chaves guardadas pelo sistema operativo</strong>DPAPI no Windows, Keychain no macOS, Secret Service no Linux. Não ficam em texto simples.</dd></div>
+    <div><dt>Cofre do sistema</dt><dd><strong>Chaves guardadas pelo sistema operativo</strong>DPAPI no Windows, Keychain no macOS, Secret Service no Linux. Em Docker, ou sem cofre, ficam em texto simples na pasta de dados.</dd></div>
     <div><dt>Assistente local</dt><dd><strong>Um modelo que corre na tua máquina</strong>Com Ollama ou LM Studio, as perguntas não saem do computador. Se preferires, usa a tua chave da Anthropic ou da Google Gemini.</dd></div>
   </dl>
 </section>
