@@ -281,12 +281,12 @@ h2 .acc{color:var(--accent)}
   .wm{font-size:18px}.wm-ibkr{font-size:15px}
 }
 
-/* Brokers marquee: the only looping element (owner request). Pauses on hover/focus and by button. */
+/* Brokers marquee: the only looping element (owner request). Pauses on hover and on focus (keyboard or tap). */
 .marquee{width:100%;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
 .mq-track{display:flex;width:max-content;animation:mq 48s linear infinite}
 .mq-track .marks{flex-wrap:nowrap;padding-right:56px}
 @keyframes mq{to{transform:translateX(-50%)}}
-.marquee:hover .mq-track,.marquee:focus-within .mq-track,.links.paused .mq-track{animation-play-state:paused}
+.marquee:hover .mq-track,.marquee:focus .mq-track{animation-play-state:paused}
 .soon{gap:8px}
 .soon .wm{color:#8c9993}
 .soon-tag{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:3px 8px;white-space:nowrap}
@@ -294,8 +294,6 @@ h2 .acc{color:var(--accent)}
 .wm-coin{font-weight:700;letter-spacing:-.03em;font-size:23px}
 .wm-krak{font-weight:600;letter-spacing:.02em;font-size:23px}
 .wm-bitp{font-weight:800;letter-spacing:-.02em;font-size:22px}
-.mq-toggle{min-height:44px;padding:0 16px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid var(--hair);color:var(--ink-2);font:600 14px var(--font)}
-.mq-toggle:hover{color:var(--ink);background:rgba(255,255,255,.08)}
 @media (max-width:640px){
   .links .marks{display:flex;width:auto;gap:8px 40px}
 }
@@ -303,7 +301,7 @@ h2 .acc{color:var(--accent)}
   .marquee{-webkit-mask-image:none;mask-image:none}
   .mq-track{animation:none;width:100%}
   .links .mq-track .marks{flex-wrap:wrap;justify-content:center;padding-right:0;gap:4px 32px}
-  .links .mq-copy,.links .mq-toggle{display:none}
+  .links .mq-copy{display:none}
 }
 /* Narrow phones */
 @media (max-width:360px){

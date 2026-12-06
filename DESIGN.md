@@ -29,4 +29,4 @@ Dial: ENERGY 2 / RHYTHM 2 / MOTION 2
 
 - R-05 (grelha bento): mantida por decisão de design (14/11/2026). Cada cartão responde a uma pergunta concreta; não acrescentar cartões só para preencher a grelha.
 - R-11 (navegação em pílula): forma pedida na referência; o resto dos elementos tem raios variados.
-- Movimento em loop (só no site): a faixa "Liga-se às tuas corretoras" desliza em contínuo, a pedido do dono do projeto (06/12/2026). Para com o rato, com o foco e no botão "Pausar", e fica fixa com `prefers-reduced-motion`. Continua a ser o único loop; a app não tem nenhum.
+- Movimento em loop (só no site): a faixa "Liga-se às tuas corretoras" desliza em contínuo, a pedido do dono do projeto (06/12/2026). Para com o rato ou com o foco (teclado ou toque), sem botão visível, e fica fixa com `prefers-reduced-motion`. Continua a ser o único loop; a app não tem nenhum.

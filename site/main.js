@@ -97,18 +97,6 @@
   }
 })();
 
-// Brokers marquee pause/play (WCAG 2.2.2). CSS also pauses on hover and focus.
-(() => {
-  const sec = document.querySelector(".links");
-  const btn = sec && sec.querySelector(".mq-toggle");
-  if (!btn) return;
-  btn.addEventListener("click", () => {
-    const paused = sec.classList.toggle("paused");
-    btn.setAttribute("aria-pressed", String(paused));
-    btn.textContent = paused ? "Retomar" : "Pausar";
-  });
-})();
-
 // Copy a command. The label shows the result and role="status" announces it.
 (() => {
   document.querySelectorAll("[data-copy]").forEach((btn) => {

@@ -71,7 +71,7 @@
 <section class="links wrap reveal" aria-labelledby="h-links">
   <h2 id="h-links" class="links-h">Liga-se às tuas corretoras</h2>
   <!-- One li per broker. Real logo later: <img src="assets/logos/<slug>.svg" alt="Nome" height="28"> in place of the .wm span. -->
-  <div class="marquee" data-marquee>
+  <div class="marquee" data-marquee tabindex="0" role="group" aria-labelledby="h-links">
     <div class="mq-track">
       <ul class="marks">
       <li data-logo="trading212"><span class="wm wm-t212" role="img" aria-label="Trading 212">Trading 212</span></li>
@@ -91,7 +91,6 @@
       </ul>
     </div>
   </div>
-  <button class="mq-toggle" type="button" aria-pressed="false">Pausar</button>
 </section>
 
 <section id="privacidade" class="privacy wrap reveal" aria-labelledby="h-priv">
