@@ -218,6 +218,8 @@ async function validarDados({ browser, srv, size, ok, screenshots }) {
   await open('impostos', { ibkr: { ...IB_OK, missing: ['trades', 'cash'], from: null, to: null }, manual: { gains: 50, dividendsGross: 10 } });
   ok(/saldo 200,00/.test(await text(box(1))) && /Vendas 56,00/.test(await text(box(1))) && /Bruto 50,00/.test(await text(box(2))), `${w}: os valores à mão somam-se aos lidos`);
   ok(/IBKR: escreve aqui só estes valores/.test(await text(box(1))), `${w}: diz de que corretora são os campos`);
+  const hintGap = await page.evaluate(() => { const l = document.querySelector('.tax-sells'); return l.nextElementSibling.getBoundingClientRect().top - l.getBoundingClientRect().bottom; });
+  ok(hintGap >= 12, `${w}: a nota dos campos não fica colada à última venda (${hintGap}px)`);
   await end('impostos-a-mao');
 
   w = at('impostos, período parcial');
@@ -242,6 +244,9 @@ async function validarDados({ browser, srv, size, ok, screenshots }) {
   w = at('impostos, IBKR com erro');
   await open('impostos', { ibkr: { ...IB_OK, from: null, to: null, error: 'O token Flex expirou.' } });
   ok(/Não foi possível ler a IBKR\. O token Flex expirou/.test(await text('#taxBody')) && await page.locator('#taxBody input[name="gains"]').count() === 1, `${w}: mostra o erro e os campos à mão`);
+  await page.locator('#taxBody').getByRole('button', { name: 'Ligações' }).click();
+  ok(await page.locator('#setLigacoes').isVisible(), `${w}: o aviso de erro também leva às Ligações`);
+  await page.keyboard.press('Escape');
   await end('impostos-erro');
   sc.ibkr = IB_OK;
   await page.locator('#taxBody').getByRole('button', { name: 'Ler outra vez' }).click();
@@ -279,7 +284,7 @@ async function validarDados({ browser, srv, size, ok, screenshots }) {
   ok(/Transações em dinheiro \(Cash Transactions\)/.test(t) && /12 meses por saber/.test(t) && !/12 meses 0,00/.test(t), `${w}: diz o que falta e não mostra zero`);
   await end('dividendos-sem-seccao');
   await page.evaluate(() => { location.hash = 'visao'; });
-  ok(/falta a secção Transações em dinheiro/.test(await text('#nextDiv')), `${w}: o cartão da Visão geral também avisa`);
+  ok(/falta no relatório a secção Transações em dinheiro [(]Cash Transactions[)]/.test(await text('#nextDiv')), `${w}: o cartão da Visão geral também avisa`);
   await end('visao-sem-seccao');
 
   w = at('dividendos, período parcial');
@@ -292,6 +297,12 @@ async function validarDados({ browser, srv, size, ok, screenshots }) {
   await open('investimentos', { t212Error: 'A chave foi recusada.' });
   t = await text('#dvBody');
   ok(/Não foi possível ler a Trading 212\. A chave foi recusada/.test(t) && /12 meses 20,25/.test(t) && /sem os da Trading 212/.test(t), `${w}: mostra a IBKR e diz que falta a Trading 212`);
+  for (const v of VIEWS.filter((x) => x !== 'recursos')) {
+    await page.evaluate((h) => { location.hash = h; }, v);
+    await page.waitForTimeout(60);
+    ok(/Não foi possível ler a Trading 212. A chave foi recusada/.test(await text('#banners')), `${w}: o aviso do topo diz a corretora em ${v}`);
+  }
+  await page.evaluate(() => { location.hash = 'investimentos'; });
   await end('dividendos-t212-falhou');
   await page.locator('.ib-tab[data-broker="t212"]').click();
   ok(/por saber|falta o histórico da Trading 212/.test(await text('#dvBody')) && !/Ainda não recebeste/.test(await text('#dvBody')), `${w}: o separador da Trading 212 não parece "sem dividendos"`);
@@ -299,6 +310,9 @@ async function validarDados({ browser, srv, size, ok, screenshots }) {
   ok(!/Trading 212/.test(await text('#dvBody')), `${w}: no separador IBKR o erro da Trading 212 não aparece`);
   await open('investimentos', { ibkr: { ...IB_OK, from: null, to: null, error: 'O token Flex expirou.' }, dvErrors: ['O token Flex expirou.'] });
   ok((await text('#dvBody')).split('O token Flex expirou').length === 2, `${w}: o erro da IBKR aparece uma só vez`);
+  ok(await page.locator('#dvBody .banner.err').getByRole('button', { name: 'Ligações' }).count() === 1, `${w}: o erro da IBKR no calendário também leva às Ligações`);
+  await open('investimentos', { t212Error: 'Trading 212 equity/portfolio: HTTP 401' });
+  ok((await text('#banners')).split('Trading 212').length === 2, `${w}: não repete o nome se a mensagem já o traz`);
 
   // Ligar a IBKR com um relatório incompleto: avisa, mas deixa guardar
   w = at('ligar IBKR');
@@ -309,7 +323,7 @@ async function validarDados({ browser, srv, size, ok, screenshots }) {
   await page.locator('.conn-opt[data-p="ibkr"]').click();
   await page.locator('#connNext').click();
   t = await text('.conn-steps');
-  ok(['Posições abertas', 'Relatório de caixa', 'Transações (execuções)', 'Transações em dinheiro (detalhe)', 'XML', 'Últimos 365 dias', 'sem dividir por dia'].every((s) => t.includes(s)), `${w}: os passos dizem as quatro secções, o formato e o período`);
+  ok(['Posições abertas (Open Positions)', 'Relatório de caixa (Cash Report)', 'Transações (Trades), opção Execuções', 'Transações em dinheiro (Cash Transactions), opção Detalhe', 'XML', 'Últimos 365 dias', 'sem dividir por dia'].every((s) => t.includes(s)), `${w}: os passos dizem as quatro secções, o formato e o período`);
   if (screenshots) await page.screenshot({ path: path.join(OUT, `${size.name}-ligar-ibkr.png`) });
   await page.locator('#fConn [name="key"]').fill('ficticio'); await page.locator('#fConn [name="secret"]').fill('1');
   await page.locator('#fConn button[type="submit"]').click();

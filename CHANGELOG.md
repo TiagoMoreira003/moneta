@@ -4,6 +4,12 @@ All notable changes to Moneta. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+### Bug Fixes
+
+- **connections:** broker errors always say which broker failed, and the IBKR error in taxes and dividends links to the connection settings, where an expired token can be replaced.
+- **connections:** the Flex report sections have the same names in the setup steps and in the warnings, with the English name used by IBKR.
+- **taxes:** spacing between the list of sales and the note about manual values.
+
 ## [0.3.0] - 2026-12-06
 
 **If you already use Interactive Brokers:** add the Trades and Cash Transactions sections to your Flex report, so that taxes and dividends are complete. The [README](https://github.com/TiagoMoreira003/moneta#interactive-brokers-report) has the full setup.
