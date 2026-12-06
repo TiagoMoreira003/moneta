@@ -281,6 +281,16 @@ body.privacy .m { filter: blur(.42em); user-select: none; }
 .dv .banner { margin: 0; }
 .banner.warn { background: rgba(245,184,75,.1); color: var(--ink-2); box-shadow: inset 0 0 0 1px rgba(245,184,75,.28); }
 .banner.warn b { color: #f5b84b; }
+.banner .grow { line-height: 1.5; overflow-wrap: anywhere; }
+.banner-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+/* Aviso de recuperação dos dados: fora das páginas, para aparecer em todas */
+#recovery { padding-top: 0; padding-bottom: 0; }
+#recovery .banner { margin: 20px 0 0; }
+#recovery code { font-size: 12px; color: var(--ink); overflow-wrap: anywhere; }
+/* Dados em falta: âmbar, para nunca se confundirem com um zero */
+.gap-note { font-size: 12px; line-height: 1.5; color: #f5b84b; }
+.unk-v { color: var(--ink-2); font-weight: 700; }
+@media (max-width: 720px) { .banner .grow { flex-basis: 100%; } .banner button { min-height: 44px; } }
 @media (max-width: 720px) {
   .dv { padding: 18px; gap: 18px; }
   .dv-sum { gap: 20px; } .dv-sum b { font-size: 24px; }
@@ -630,6 +640,9 @@ textarea { resize: vertical; }
 .tax-sells { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; font-size: 13px; font-variant-numeric: tabular-nums; }
 .tax-sells > div { display: grid; grid-template-columns: 56px 1fr auto; gap: 8px; align-items: baseline; }
 .tax-foot { margin-top: 14px; }
+.tax-notes { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; }
+.tax-notes .banner { margin: 0; }
+.tax-box .gap-note { margin-top: 4px; }
 .tax-box-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .tax-box h3 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -.02em; }
 .tax-amt { font-size: 22px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
@@ -1227,7 +1240,7 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
     </nav>
     <div class="tools">
       <button class="round" id="btnPrivacy" title="Esconder valores" aria-pressed="false"></button>
-      <button class="round" id="btnRefresh" title="Atualizar Trading 212" aria-label="Atualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button>
+      <button class="round" id="btnRefresh" title="Atualizar as corretoras" aria-label="Atualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button>
       <button class="cta-pill" id="btnAdd" title="Adicionar ativo ou passivo"><span class="lbl">Adicionar</span></button>
       <button class="round" id="btnSettings" title="Definições" aria-label="Definições"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
@@ -1236,8 +1249,9 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 <nav class="bbar" aria-label="Páginas"><a href="#visao" data-v="visao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13h6V4H4zM14 20h6v-9h-6zM14 4v4h6V4zM4 20h6v-3H4z"/></svg>Visão</a><a href="#investimentos" data-v="investimentos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>Investir</a><a href="#impostos" data-v="impostos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10v18l-2.5-1.6L12 21l-2.5-1.6L7 21z"/><path d="M10 8h4M10 12h4"/></svg>Impostos</a><a href="#poupanca" data-v="poupanca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 9c0-1-1-2-2-2h-1.5C14.5 5.3 12.9 4 11 4 8 4 5 6.2 5 10c0 2 .8 3.4 2 4.5V18h3v-2h3v2h3v-3c1.3-.7 2.2-1.8 2.6-3H20V9z"/></svg>Poupança</a><a href="#objetivos" data-v="objetivos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6" fill="currentColor"/></svg>Metas</a><a href="#assistente" data-v="assistente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>Assistente</a><a href="#recursos" data-v="recursos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 19a2 2 0 0 1 2-2h12"/></svg>Recursos</a></nav>
 
 
+<div class="wrap" id="recovery" role="alert"></div>
 <main class="wrap" id="viewDash">
-  <div id="banners"><div class="banner" role="status">A carregar os teus dados da Trading 212 e deste computador…</div></div>
+  <div id="banners"><div class="banner" role="status">A carregar os teus dados das corretoras e deste computador…</div></div>
 
   <div class="view" id="v-visao">
 
@@ -1388,7 +1402,7 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
   <div class="res-grid" id="resGrid"></div>
 </main>
 
-<footer class="foot wrap">Os dados ficam só neste computador, na pasta de dados da app (<code>%APPDATA%\Moneta</code> no Windows), fora da pasta do código. Os valores de impostos e projeções são estimativas, não aconselhamento fiscal nem de investimento. <span id="footSync"></span></footer>
+<footer class="foot wrap">Os dados ficam guardados neste computador (<code>%APPDATA%\Moneta</code> no Windows); se usares um assistente na nuvem, cada pergunta envia-lhe um resumo. Os valores de impostos e projeções são estimativas, não aconselhamento fiscal nem de investimento. <span id="footSync"></span></footer>
 
 <!-- Histórico de um objetivo -->
 <dialog id="dlgGoalHist" style="width:min(560px, calc(100vw - 24px))">
@@ -1612,19 +1626,75 @@ async function api(path, opts = {}) {
 }
 
 async function loadAll(refresh = false) {
-  [state, sum] = await Promise.all([
-    api('/api/state'),
-    refresh ? api('/api/broker/refresh', { method: 'POST' }) : api('/api/summary'),
-  ]);
-  if (refresh) { rtData = {}; dvData = null; } // o valor da conta mudou: rentabilidade e dividendos voltam a ser calculados
+  try {
+    [state, sum] = await Promise.all([
+      api('/api/state'),
+      refresh ? api('/api/broker/refresh', { method: 'POST' }) : api('/api/summary'),
+    ]);
+  } finally { if (refresh) resetHistory(); }
   render();
 }
+// As contas ou as ligações mudaram: rentabilidade, dividendos e impostos voltam a ser pedidos.
+// histGen deita fora as respostas que ainda vinham a caminho com os dados antigos.
+let histGen = 0;
+function resetHistory() {
+  histGen++; rtData = {}; dvData = null;
+  for (const y of Object.keys(taxEst)) delete taxEst[y];
+}
+
+// ---------- Aviso: o ficheiro de dados estava danificado ----------
+let recoveryKey = '';
+function renderRecovery() {
+  const el = document.getElementById('recovery'), r = state.recovery, key = r ? JSON.stringify(r) : '';
+  if (key === recoveryKey) return; // sem mudanças: não volta a ser lido em voz alta a cada atualização
+  recoveryKey = key;
+  if (!r) { el.innerHTML = ''; return; }
+  const where = `<code>${esc(r.damagedFile)}</code>, na pasta <code>${esc(r.dataDir)}</code>.`;
+  el.innerHTML = `<div class="banner warn"><div class="grow">${r.restoredFrom
+    ? `<b>O ficheiro de dados estava danificado.</b> A Moneta repôs a cópia de ${esc(fmtDay(r.restoredFrom))}. O que mudaste depois dessa cópia pode faltar, por isso confirma os teus valores. O ficheiro danificado ficou guardado: ${where}`
+    : `<b>O ficheiro de dados estava danificado e não havia uma cópia para repor.</b> A Moneta começou vazia. O ficheiro danificado ficou guardado, não o apagues: ${where}`}
+    <div class="neg" id="recoveryErr"></div></div><button type="button" onclick="dismissRecovery(this)">Percebi</button></div>`;
+}
+async function dismissRecovery(btn) {
+  btn.disabled = true;
+  try {
+    state = await api('/api/recovery/dismiss', { method: 'POST' });
+    renderRecovery();
+    // O botão desapareceu: o foco segue para o título da página
+    const h = document.querySelector(`#v-${currentView} h1`);
+    if (h) { h.tabIndex = -1; h.style.outline = 'none'; h.focus({ preventScroll: true }); }
+  } catch (e) {
+    btn.disabled = false;
+    document.getElementById('recoveryErr').textContent = `Não foi possível fechar o aviso: ${e.message}`;
+  }
+}
+
+// ---------- IBKR: o que o relatório Flex traz e o que falta ----------
+const IB_SECTION = { trades: 'Transações (Trades)', cash: 'Transações em dinheiro (Cash Transactions)' };
+const fmtDay = (iso) => `${Number(iso.slice(8, 10))} ${MESES[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
+// Secção ausente, ou extrato por ler sem histórico guardado: não há valor nenhum, o que é diferente de zero
+const ibkrLacks = (ib, section) => Boolean(ib && (ib.missing?.includes(section) || (ib.error && !ib.from)));
+// Avisos partilhados por Impostos e pelo calendário. effect: o que cada secção em falta deixa de fora.
+// year: só em Impostos, onde há campos para escrever à mão
+function ibkrNotes(ib, effect, retry, year = null) {
+  if (!ib) return '';
+  const miss = Object.keys(effect).filter((s) => ib.missing?.includes(s)), many = miss.length > 1;
+  const again = `<button type="button" onclick="${retry}">Ler outra vez</button>`;
+  return (ib.error ? `<div class="banner err" role="status"><div class="grow"><b>Não foi possível ler a IBKR.</b> ${esc(ib.error)} ${ib.from ? `Os valores usam o histórico guardado${ib.to ? ` até ${fmtDay(ib.to)}` : ''}.` : 'Os valores da IBKR não entram na conta.'}</div>${again}</div>` : '')
+    + (miss.length ? `<div class="banner warn"><div class="grow"><b>${many ? 'Faltam secções' : 'Falta uma secção'} no relatório da IBKR: ${miss.map((s) => IB_SECTION[s]).join(' e ')}.</b> Por isso, ${miss.map((s) => effect[s]).join(', ')} da IBKR não entram na conta. No Client Portal, edita o mesmo relatório Flex, junta ${many ? 'as secções' : 'a secção'} e guarda. O ID do relatório não muda. Depois carrega em Ler outra vez.${year ? ' Até lá, podes escrever os valores à mão em baixo.' : ''}</div><div class="banner-acts">${ib.error ? '' : again}<button type="button" onclick="openSettings('ligacoes')">Ligações</button></div></div>` : '')
+    + (!ib.partial || !ib.from ? '' : `<div class="gap-note">${!year ? `IBKR: dados desde ${fmtDay(ib.from)}. O que aconteceu antes não entra na conta.`
+      : ibkrNoYear(ib, year) ? `IBKR: sem dados de ${year}, porque o histórico só começa a ${fmtDay(ib.from)}. Escreve à mão em baixo o que tiveste nesse ano.`
+      : `IBKR: dados desde ${fmtDay(ib.from)}. O que aconteceu antes só entra na conta se o escreveres à mão em baixo.`}</div>`);
+}
+// O histórico da IBKR só começa depois de o ano acabar
+const ibkrNoYear = (ib, year) => Boolean(ib?.partial && ib.from > `${year}-12-31`);
 
 function render() {
+  renderRecovery();
   // Banners
   const b = [];
-  if (!state.settings.t212.configured)
-    b.push(`<div class="banner"><div class="grow"><b>Liga a tua conta Trading 212</b> para veres os teus investimentos aqui, atualizados automaticamente.</div><button class="primary" onclick="openSettings('ligacoes')">Ligar</button></div>`);
+  if (!brokerList().length)
+    b.push(`<div class="banner"><div class="grow"><b>Liga a Trading 212 ou a Interactive Brokers</b> para veres os teus investimentos aqui, atualizados automaticamente.</div><button class="primary" onclick="openSettings('ligacoes')">Ligar</button></div>`);
   if (sum.broker && sum.broker.error && !sum.broker.stale)
     b.push(`<div class="banner err"><div class="grow">${esc(sum.broker.error)}</div><button onclick="openSettings('ligacoes')">Rever chave</button></div>`);
   document.getElementById('banners').innerHTML = b.join('');
@@ -1740,26 +1810,35 @@ const MONTH_NAMES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
 // Com o calendário calculado no servidor, o cartão diz quanto e quando; sem ele, só os meses habituais
 function renderNextDiv() {
   const el = document.getElementById('nextDiv');
-  if (state?.settings.t212.configured && !dvData && !dvLoading) loadDividends();
-  const d = dvData;
+  const list = brokerList();
+  if (list.length && !dvData && !dvLoading) loadDividends();
+  const d = dvData, ib = d?.ibkr;
+  const gap = !ib ? '' : ibkrLacks(ib, 'cash') ? `IBKR: ${ib.missing?.includes('cash') ? 'falta a secção Transações em dinheiro no relatório' : 'não foi possível ler o extrato'}.`
+    : ib.partial && ib.from ? `IBKR: recebidos só desde ${fmtDay(ib.from)}.` : '';
+  const gapHtml = gap ? `<div class="gap-note" style="padding-top:10px">${gap}</div>` : '';
   if (d?.configured && !d.error && (d.received12 || d.expected12 || d.upcoming?.length)) {
+    const v = dvFor(d, list, 'all');
     const ym = (s) => MONTH_NAMES[Number(s.slice(5, 7)) - 1].slice(0, 3);
     const thisYm = new Date().toISOString().slice(0, 7);
     el.innerHTML = `<div class="dvs-tot">
-        <div><span>Recebido, 12 meses</span><b>${eur(d.received12)}</b></div>
-        <div><span>Estimado, próximos 12</span><b>≈ ${eur(d.expected12)}</b></div></div>
+        <div><span>Recebido, 12 meses</span><b>${dvReceived(v)}</b></div>
+        <div><span>Estimado, próximos 12</span><b>${dvExpected(v)}</b></div></div>
       ${(d.upcoming || []).map((u) => `<div class="drow">
         ${logoTile(u)}
         <div class="grow"><div class="tl">${esc(u.name || u.short)}</div></div>
         <span class="pill ${u.ym === thisYm ? '' : 'blue'}">${u.ym === thisYm ? 'este mês' : ym(u.ym)}</span>
         <span class="dvs-amt">${u.net == null ? '<span class="muted">por saber</span>' : '≈ ' + eur(u.net)}</span>
-      </div>`).join('')}
+      </div>`).join('')}${gapHtml}
       <a class="dvs-link" href="#investimentos" onclick="dvJump = true">Ver calendário</a>`;
     return;
   }
-  const br = sum.broker;
-  const payers = br && br.positions ? br.positions.filter((p) => p.dividend?.status === 'paga') : [];
-  if (!payers.length) { el.innerHTML = '<div class="empty" style="padding:12px">Nenhuma posição paga dividendos.</div>'; return; }
+  // A mesma ação nas duas corretoras conta uma vez
+  const positions = [...new Map(list.filter((b) => b.ok).flatMap((b) => b.d.positions.map((p) => [p.isin || `${b.id}:${p.ticker}`, p]))).values()];
+  const payers = positions.filter((p) => p.dividend?.status === 'paga');
+  if (!payers.length) {
+    el.innerHTML = `<div class="empty" style="padding:12px">${!list.length ? 'Liga uma corretora para veres os dividendos.' : !d ? 'A ler os dividendos…' : d.error ? `Não foi possível ler os dividendos: ${esc(d.error)}` : 'Nenhuma posição paga dividendos.'}</div>${gapHtml}`;
+    return;
+  }
   const now = new Date().getMonth();
   const rows = payers.map((p) => {
     const ms = (p.dividend.months || '').toLowerCase().match(/[a-zç]{3}/g)?.map((m) => MONTHS[m]).filter((m) => m != null) || [];
@@ -1770,7 +1849,7 @@ function renderNextDiv() {
       ${logoTile(p)}
       <div class="grow"><div class="tl">${esc(p.name)}</div><div class="ts">${esc(cap(p.dividend.freq || 'paga'))}${p.dividend.note ? ' · ' + esc(p.dividend.note) : ''}</div></div>
       ${next ? `<span class="pill ${next.d <= 1 ? '' : 'blue'}">${next.d === 0 ? 'este mês' : MONTH_NAMES[next.m].slice(0, 3)}</span>` : ''}
-    </div>`).join('') + `<div class="div-sum"><div class="ks">Meses habituais de pagamento</div><div class="kl">${payers.length} de ${br.positions.length} posições pagam dividendos</div></div>`;
+    </div>`).join('') + gapHtml + `<div class="div-sum"><div class="ks">Meses habituais de pagamento</div><div class="kl">${payers.length} de ${positions.length} posições pagam dividendos</div></div>`;
 }
 
 // Período do gráfico de evolução (lembrado entre visitas)
@@ -2023,45 +2102,82 @@ function renderBroker() {
     </div>`;
 }
 
-// ---------- Investimentos: calendário de dividendos (Trading 212, valores líquidos) ----------
+// ---------- Investimentos: calendário de dividendos (das corretoras do separador, valores líquidos) ----------
 // Os meses passados vêm do histórico; os próximos são estimados no servidor (último valor por ação × ações de hoje).
 let dvData = null, dvLoading = false, dvView = 'next', dvSel = null, dvJump = false;
 try { dvView = localStorage.getItem('dvView') || 'next'; } catch {}
 function setDvView(v) { dvView = v; dvSel = null; try { localStorage.setItem('dvView', v); } catch {} renderDividends(); }
 function setDvSel(ym) { dvSel = dvSel === ym ? null : ym; renderDividends(); }
-async function loadDividends() {
+async function loadDividends(refresh = false) {
   if (dvLoading) return;
   dvLoading = true;
-  try { dvData = await api('/api/dividends'); }
-  catch (e) { dvData = { error: /404|Not Found/i.test(e.message) ? 'Esta versão do servidor ainda não tem o calendário. Reinicia a Moneta.' : e.message }; }
+  if (refresh) { resetHistory(); renderDividends(); }
+  const gen = histGen;
+  let d;
+  try { d = await api('/api/dividends' + (refresh ? '?refresh=1' : '')); }
+  catch (e) { d = { error: /404|Not Found/i.test(e.message) ? 'Esta versão do servidor ainda não tem o calendário. Reinicia a Moneta.' : e.message }; }
   dvLoading = false;
+  if (gen === histGen) dvData = d;
   renderDividends();
   if (sum) renderNextDiv();
+  if (refresh) { renderReturns(); renderTax(); }
 }
+// O calendário de uma corretora: filtra os pagamentos e volta a somar meses, totais e valores por saber
+function dvFor(d, list, sel) {
+  const shown = sel === 'all' ? list : list.filter((b) => b.id === sel);
+  // d.errors não diz de que corretora é cada erro: reconhece-se pelo estado das contas, e o que sobrar mostra-se em todos os separadores
+  const errs = (d.errors || []).map((text) => {
+    const hit = list.filter((b) => text === b.d?.error || (b.id === 'ibkr' ? text === d.ibkr?.error || /IBKR/.test(text) : text === 'Sem dados da conta.' || /Trading 212/.test(text)));
+    return { text, b: list.length === 1 ? list[0] : hit.length === 1 ? hit[0] : null };
+  });
+  const failed = (b) => !b.ok || errs.some((e) => e.b === b || !e.b);
+  const paid = (id) => (d.past || []).some((m) => m.items.some((i) => (i.broker || 't212') === id));
+  const lacks = (b) => b.id === 'ibkr' ? ibkrLacks(d.ibkr, 'cash') : d.missing?.includes('history:dividends') || (failed(b) && !paid('t212'));
+  // O erro do extrato da IBKR já tem o seu aviso (ibkrNotes)
+  const v = { ...d, shown, lacking: shown.filter(lacks), errs: errs.filter((e) => (!e.b || shown.includes(e.b)) && !(d.ibkr?.error && (e.b?.id === 'ibkr' || e.text === d.ibkr.error))) };
+  if (shown.length === list.length) return v;
+  const add = (items) => Math.round(items.reduce((s, i) => s + (i.net || 0), 0) * 100) / 100;
+  const mine = (m) => m.items.filter((i) => (i.broker || 't212') === sel);
+  v.past = (d.past || []).map((m) => { const items = mine(m); return { ...m, items, net: add(items) }; });
+  v.next = (d.next || []).map((m) => { const items = mine(m); return { ...m, items, received: add(items.filter((i) => !i.estimated)), expected: add(items.filter((i) => i.estimated)) }; });
+  const est = v.next.flatMap((m) => m.items.filter((i) => i.estimated));
+  v.received12 = add([...v.past.flatMap((m) => m.items), ...(v.next[0]?.items || []).filter((i) => !i.estimated)]);
+  v.expected12 = add(est);
+  v.unknownCount = est.filter((i) => i.net == null).length;
+  return v;
+}
+// Sem dados de nenhuma das corretoras à vista, o total é desconhecido, não é zero
+const dvReceived = (v) => !v.received12 && v.lacking.length ? '<span class="unk-v">por saber</span>' : eur(v.received12);
+const dvExpected = (v) => !v.expected12 && (v.unknownCount || v.lacking.length) ? '<span class="unk-v">por saber</span>' : '≈ ' + eur(v.expected12);
 function renderDividends() {
   const el = document.getElementById('dvBody');
   const list = state ? brokerList() : [];
-  if (!state?.settings.t212.configured || invSel === 'ibkr' || !list.length) { el.innerHTML = ''; return; }
+  if (!list.length) { el.innerHTML = ''; return; }
   if (!dvData && !dvLoading) loadDividends();
-  const d = dvData;
-  const onlyT212 = list.some((b) => b.id === 'ibkr') ? 'Só Trading 212' : 'Trading 212';
+  const sel = list.some((b) => b.id === invSel) ? invSel : 'all';
+  const d = dvData && !dvData.error && dvData.configured ? dvFor(dvData, list, sel) : dvData;
+  const who = (sel === 'all' ? list : list.filter((b) => b.id === sel)).map((b) => b.name).join(' e ');
+  const inView = (id) => list.some((b) => b.id === id) && (sel === 'all' || sel === id);
   const seg = `<div class="seg" role="group" aria-label="Período">${[['next', 'Próximos 12 meses'], ['past', 'Últimos 12 meses']].map(([id, n]) =>
     `<button type="button" class="${dvView === id ? 'on' : ''}" aria-pressed="${dvView === id}" onclick="setDvView('${id}')">${n}</button>`).join('')}</div>`;
   const shell = (body, withSeg = true) => {
     el.innerHTML = `<section class="card dv" id="dividendos" aria-label="Calendário de dividendos">
-      <div class="rt-head"><div><h2 class="rt-t">Calendário de dividendos</h2><span class="tsub">${onlyT212} · valores líquidos, depois da retenção na fonte</span></div>${withSeg ? seg : ''}</div>${body}</section>`;
+      <div class="rt-head"><div><h2 class="rt-t">Calendário de dividendos</h2><span class="tsub">${who} · valores líquidos, depois da retenção na fonte</span></div>${withSeg ? seg : ''}</div>${body}</section>`;
     if (dvJump) { dvJump = false; document.getElementById('dividendos').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
   };
-  if (!d) return shell('<div class="empty">A ler os dividendos da conta…</div>', false);
-  if (d.error) return shell(`<div class="empty">Não foi possível ler os dividendos: ${esc(d.error)} <button type="button" onclick="dvData=null;renderDividends()">Tentar outra vez</button></div>`, false);
+  if (!d) return shell('<div class="empty">A ler os dividendos…</div>', false);
+  if (d.error) return shell(`<div class="empty">Não foi possível ler os dividendos: ${esc(d.error)} <button type="button" onclick="loadDividends(true)">Tentar outra vez</button></div>`, false);
   if (!d.configured) { el.innerHTML = ''; return; }
 
-  const noPerm = d.missing?.includes('history:dividends');
-  const banner = noPerm ? `<div class="banner warn"><div class="grow">A chave da Trading 212 não tem a permissão de leitura de <b>dividendos</b>, por isso só aparecem os meses habituais, sem valores recebidos.</div><button type="button" onclick="openSettings('ligacoes')">Rever ligação</button></div>` : '';
+  const noPerm = inView('t212') && d.missing?.includes('history:dividends');
+  const banner = (noPerm ? `<div class="banner warn"><div class="grow">A chave da Trading 212 não tem a permissão de leitura de <b>dividendos</b>, por isso só aparecem os meses habituais, sem valores recebidos.</div><button type="button" onclick="openSettings('ligacoes')">Rever ligação</button></div>` : '')
+    + (inView('ibkr') ? ibkrNotes(d.ibkr, { cash: 'os dividendos recebidos' }, 'loadDividends(true)') : '')
+    + d.errs.map((e) => `<div class="banner err" role="status"><div class="grow"><b>Não foi possível ler ${e.b ? `a ${e.b.name}` : 'uma das corretoras'}.</b> ${esc(e.text)} Podem faltar dividendos dela no calendário.</div><button type="button" onclick="loadDividends(true)">Ler outra vez</button></div>`).join('');
+  const lackNames = d.lacking.map((b) => b.name).join(' e ');
   const months = dvView === 'past' ? d.past : d.next;
   const total = (m) => dvView === 'past' ? m.net : (m.received || 0) + (m.expected || 0);
   const any = (d.past || []).some((m) => m.items.length) || (d.next || []).some((m) => m.items.length);
-  if (!any) return shell(banner + '<div class="empty">Ainda não recebeste dividendos e nenhuma posição atual costuma pagar.</div>');
+  if (!any) return shell(banner + `<div class="empty">${lackNames ? `Sem dividendos para mostrar: falta o histórico da ${lackNames}.` : d.ibkr?.partial && inView('ibkr') ? 'Sem dividendos no período lido, e nenhuma posição atual costuma pagar.' : 'Ainda não recebeste dividendos e nenhuma posição atual costuma pagar.'}</div>`, false);
 
   const max = Math.max(...months.map(total), 0.01);
   const mName = (ym) => MONTH_NAMES[Number(ym.slice(5, 7)) - 1];
@@ -2082,15 +2198,15 @@ function renderDividends() {
     const est = dvView === 'next' && i.estimated;
     const sub = est ? (i.net == null ? 'costuma pagar neste mês · valor por saber' : 'estimado a partir do último pagamento')
       : `recebido a ${ddmm(i.date.slice(0, 10))}${i.gross ? ` · bruto ${fmtEur(i.gross)}, retido ${fmtEur(i.withheld || 0)}` : ''}`;
-    return `<div class="dv-row">${logoTile(i)}<span class="n">${esc(i.name || i.short)}</span><span class="s">${privacy && !est ? 'recebido' : esc(sub)}</span>
+    return `<div class="dv-row">${logoTile(i)}<span class="n">${esc(i.name || i.short)}</span><span class="s">${d.shown.length > 1 ? (i.broker === 'ibkr' ? 'IBKR · ' : 'T212 · ') : ''}${privacy && !est ? 'recebido' : esc(sub)}</span>
       <span class="a ${est ? 'est' : ''}">${i.net == null ? '<span class="muted">–</span>' : (est ? '≈ ' : '') + eur(i.net)}</span></div>`;
   };
   const listHtml = shown.length ? shown.map((m) => `<div class="dv-mh">${cap(mName(m.ym))} ${m.ym.slice(0, 4)}<span>${total(m) ? (dvView === 'next' && m.expected ? '≈ ' : '') + eur(total(m)) : ''}</span></div>${m.items.map(row).join('')}`).join('')
     : `<div class="empty">${dvSel ? `Sem dividendos em ${mName(dvSel)}.` : 'Sem dividendos neste período.'}</div>`;
 
   const sumHtml = `<div class="dv-sum">
-      <div><span class="l">Recebido nos últimos 12 meses</span><b>${eur(d.received12)}</b></div>
-      <div class="est"><span class="l">Estimado para os próximos 12</span><b>≈ ${eur(d.expected12)}</b>${d.unknownCount ? `<small>mais ${d.unknownCount} ${d.unknownCount === 1 ? 'pagamento' : 'pagamentos'} por saber</small>` : ''}</div></div>`;
+      <div><span class="l">Recebido nos últimos 12 meses</span><b>${dvReceived(d)}</b>${lackNames && d.received12 ? `<small>sem os da ${lackNames}</small>` : ''}</div>
+      <div class="est"><span class="l">Estimado para os próximos 12</span><b>${dvExpected(d)}</b>${d.unknownCount ? `<small>${d.expected12 ? 'mais ' : ''}${d.unknownCount} ${d.unknownCount === 1 ? 'pagamento' : 'pagamentos'} por saber</small>` : ''}</div></div>`;
   shell(`${banner}${sumHtml}
     <div class="dv-cols" role="group" aria-label="Dividendos por mês; escolhe um mês para filtrar a lista">${cols}</div>
     <div class="dv-list">${listHtml}</div>
@@ -2324,14 +2440,21 @@ const TAX = 0.28;
 let taxYear = new Date().getFullYear();
 function taxData() { return (state.settings.tax || {})[taxYear] || {}; }
 function num(v) { return v == null || v === '' || isNaN(v) ? 0 : Number(v); }
-// Estimativa vinda do histórico da Trading 212 (vendas, dividendos, juros), um pedido por ano
+// Estimativa vinda do histórico das corretoras (vendas, dividendos, juros), um pedido por ano
 const taxEst = {}; let taxLoading = null;
 async function loadTaxEstimate(year, refresh = false) {
   if (taxLoading) return;
-  taxLoading = year; renderTax();
-  try { taxEst[year] = await api(`/api/tax/estimate?year=${year}${refresh ? '&refresh=1' : ''}`); }
-  catch (e) { taxEst[year] = { error: e.message }; }
-  taxLoading = null; renderTax();
+  taxLoading = year;
+  if (refresh) resetHistory();
+  const gen = histGen;
+  renderTax();
+  let est;
+  try { est = await api(`/api/tax/estimate?year=${year}${refresh ? '&refresh=1' : ''}`); }
+  catch (e) { est = { error: e.message }; }
+  taxLoading = null;
+  if (gen === histGen) taxEst[year] = est;
+  renderTax();
+  if (refresh) { renderReturns(); renderDividends(); renderNextDiv(); }
 }
 const SCOPE_LABEL = { 'history:orders': 'histórico de ordens', 'history:dividends': 'dividendos', 'history:transactions': 'transações' };
 
@@ -2340,24 +2463,47 @@ function renderTax() {
   const t = taxData();
   const br = sum.broker && (!sum.broker.error || sum.broker.stale) ? sum.broker : null;
   const isCurrent = taxYear === new Date().getFullYear();
-  if (state.settings.t212.configured && !taxEst[taxYear] && taxLoading !== taxYear) { loadTaxEstimate(taxYear); }
-  const est = taxEst[taxYear], has = (scope) => est?.configured && !est.missing.includes(scope);
-  const hasSales = has('history:orders'), hasDiv = has('history:dividends'), hasInt = has('history:transactions');
+  const list = brokerList(), both = list.length > 1;
+  const cy = new Date().getFullYear(), years = [cy - 1, cy];
+  const yearSeg = `<div class="seg" role="group" aria-label="Ano">${years.map((y) => `<button type="button" class="${y === taxYear ? 'on' : ''}" aria-pressed="${y === taxYear}" onclick="taxYear=${y};renderTax()">${y}</button>`).join('')}</div>`;
+  const eyebrow = `<div class="eyebrow">IRS de ${taxYear} · entregue em ${taxYear + 1} · só a parte dos investimentos</div>`;
+  if (list.length && !taxEst[taxYear] && !taxLoading) loadTaxEstimate(taxYear);
+  const est = taxEst[taxYear];
+  // Enquanto o histórico não chega não há conta para mostrar: um zero aqui seria mentira
+  if (list.length && !est) {
+    el.innerHTML = `<div class="tax-head"><div>${eyebrow}</div>${yearSeg}</div><div class="empty" role="status">A ler o histórico ${both ? 'das corretoras' : `da ${list[0].name}`}…</div>`;
+    return;
+  }
+
+  // Cada parte soma o que foi lido sozinho. Os campos à mão só aparecem se faltar alguma corretora, e somam-se ao resto.
+  const auto = Boolean(est?.configured), ib = auto ? est.ibkr : null;
+  const part = (scope, section, names) => {
+    const noIb = ibkrLacks(ib, section) || ibkrNoYear(ib, taxYear);
+    const early = Boolean(!noIb && ib?.partial && ib.from); // lida só a partir de uma data: à mão, só o que veio antes
+    const who = !list.length ? [] : !auto ? list.map((b) => b.name)
+      : [est.t212 && est.missing.includes(scope) && 'Trading 212', noIb ? 'IBKR' : early && `IBKR antes de ${fmtDay(ib.from)}`].filter(Boolean);
+    const manual = !auto || who.length > 0;
+    return { manual, early, who: who.join(' e '), some: auto && (early || who.length < list.length), gap: who.length > 0 && !names.some((n) => t[n] != null && t[n] !== '') };
+  };
+  const pS = part('history:orders', 'trades', ['gains', 'losses']), pD = part('history:dividends', 'cash', ['dividendsGross', 'dividendsWithheld']), pI = part('history:transactions', 'cash', ['interestReceived']);
+  const hand = (p, name) => p.manual ? num(t[name]) : 0;
 
   // Vendas: saldo entre mais e menos-valias do ano; só paga se for positivo
-  const gains = hasSales ? est.sales.gains : num(t.gains), losses = (hasSales ? est.sales.losses : -Math.abs(num(t.losses))) || 0;
+  const gains = (auto ? est.sales.gains : 0) + hand(pS, 'gains'), losses = ((auto ? est.sales.losses : 0) - Math.abs(hand(pS, 'losses'))) || 0;
   const net = gains + losses, salesTax = net > 0 ? net * TAX : 0;
 
   // Dividendos: 28% do bruto, menos o imposto retido lá fora
-  const divGross = hasDiv ? est.dividends.gross : num(t.dividendsGross);
-  const divWithheld = hasDiv ? est.dividends.withheld : num(t.dividendsWithheld);
-  const divTax = hasDiv ? est.dividends.tax : Math.max(0, divGross * TAX - Math.min(divWithheld, divGross * 0.15));
+  const hGross = hand(pD, 'dividendsGross'), hWithheld = hand(pD, 'dividendsWithheld');
+  const divGross = (auto ? est.dividends.gross : 0) + hGross, divWithheld = (auto ? est.dividends.withheld : 0) + hWithheld;
+  const divTax = (auto ? est.dividends.tax : 0) + Math.max(0, hGross * TAX - Math.min(hWithheld, hGross * 0.15));
 
   // Juros: recebidos até hoje + o que ainda vais receber até 31/12 com o saldo parado atual
   const rate = t.interestRate ?? 2.5;
   const free = br ? br.freeEUR ?? br.free : 0;
   const daysLeft = isCurrent ? Math.max(0, Math.ceil((new Date(taxYear, 11, 31) - new Date()) / 864e5)) : 0;
-  const received = hasInt ? est.interest.received : num(t.interestReceived);
+  const received = (auto ? est.interest.received : 0) + hand(pI, 'interestReceived');
+  const intWithheld = auto ? num(est.interest.withheld) : 0;
+  const t212On = !list.length || list.some((b) => b.id === 't212'); // a projeção até 31/12 usa só o dinheiro livre da Trading 212
   const projected = free * (rate / 100) * daysLeft / 365;
   const interestTax = (received + projected) * TAX;
 
@@ -2369,42 +2515,53 @@ function renderTax() {
   const investTax = salesTax + divTax + interestTax, total = investTax - pprDed;
   const input = (name, label, val, ph = '0,00', step = '0.01') =>
     `<label class="fld"><span>${label}</span><input type="number" step="${step}" name="${name}" value="${val ?? ''}" placeholder="${ph}" data-tax></label>`;
-  const cy = new Date().getFullYear(), years = [cy - 1, cy];
   const fmtD = (d) => new Date(d).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short' });
-  const missing = est?.missing?.length ? est.missing : [];
+  const missing = est?.missing?.length ? est.missing : [], errors = est?.errors || [];
+  const gaps = pS.gap || pD.gap || pI.gap, incomplete = gaps || Boolean(ib?.error || errors.length);
+  const UNK = '<span class="unk-v">por saber</span>';
+  const gapLine = (p, what) => p.gap ? `<div class="gap-note">Faltam ${what} da ${p.who}.</div>` : '';
+  const handHint = (p) => p.some && p.who ? `<div class="tsub"><b style="color:var(--ink-2)">${p.who}</b>: escreve aqui só estes valores, o resto já foi lido. Se não houve nada, escreve 0.</div>` : '';
+  const notes = ibkrNotes(ib, { trades: 'as vendas', cash: 'os dividendos e os juros' }, 'loadTaxEstimate(taxYear,true)', taxYear);
 
   el.innerHTML = `
     <div class="tax-head">
       <div>
-        <div class="eyebrow">IRS de ${taxYear} · entregue em ${taxYear + 1} · só a parte dos investimentos</div>
-        <div class="tax-total ${total < 0 ? 'pos' : ''}">${eur(Math.abs(total))}</div>
-        <div class="tax-sum">${total < 0 ? 'a teu favor: o PPR abate mais do que os investimentos pedem' : total > 0 ? 'a pagar a mais por causa dos investimentos' : 'sem efeito no IRS'}${taxLoading === taxYear ? ' · <span class="muted">a ler o histórico…</span>' : ''}</div>
+        ${eyebrow}
+        <div class="tax-total ${total < 0 ? 'pos' : ''}">${!total && gaps ? UNK : eur(Math.abs(total))}</div>
+        <div class="tax-sum">${total < 0 ? 'a teu favor: o PPR abate mais do que os investimentos pedem' : total > 0 ? 'a pagar a mais por causa dos investimentos' : incomplete ? 'sem efeito no IRS que se veja nos dados lidos' : 'sem efeito no IRS'}${incomplete ? ' · <b class="gap-note" style="font-size:inherit">conta incompleta</b>' : ''}</div>
       </div>
-      <div class="seg">${years.map((y) => `<button type="button" class="${y === taxYear ? 'on' : ''}" onclick="taxYear=${y};renderTax()">${y}</button>`).join('')}</div>
+      ${yearSeg}
     </div>
-    ${missing.length ? `<div class="banner" style="margin-top:18px"><div class="grow"><b>Falta acesso ao ${missing.map((s) => SCOPE_LABEL[s] || s).join(', ')}.</b> Cria uma chave nova na Trading 212 (Definições → API) com as permissões de histórico, só de leitura, e troca-a em Ligações. Até lá, usa os campos à mão.</div><button class="primary" type="button" onclick="openSettings('ligacoes')">Ligações</button></div>` : ''}
+    ${notes ? `<div class="tax-notes">${notes}</div>` : ''}
+    ${errors.length ? `<div class="banner err" style="margin-top:18px"><div class="grow"><b>Parte do histórico não foi lida.</b> ${errors.map(esc).join(' ')}</div><button type="button" onclick="loadTaxEstimate(taxYear,true)">Ler outra vez</button></div>` : ''}
+    ${missing.length ? `<div class="banner warn" style="margin-top:18px"><div class="grow"><b>A chave da Trading 212 não dá acesso a: ${missing.map((s) => SCOPE_LABEL[s] || esc(s)).join(', ')}.</b> Cria uma chave nova na Trading 212 (Definições → API) com as permissões de histórico, só de leitura, e troca-a em Ligações. Até lá, usa os campos à mão.</div><button class="primary" type="button" onclick="openSettings('ligacoes')">Ligações</button></div>` : ''}
     ${est?.error ? `<div class="banner err" style="margin-top:18px"><div class="grow">Não foi possível ler o histórico: ${esc(est.error)}</div><button type="button" onclick="loadTaxEstimate(taxYear,true)">Tentar de novo</button></div>` : ''}
 
     <div class="tax-grid">
       <div class="tax-box">
-        <div class="tax-box-h"><h3>Vendas</h3><span class="tax-amt">${eur(salesTax)}</span></div>
-        <div class="tsub">Mais-valias <span class="${gains ? 'pos' : ''}">${eur(gains)}</span> · menos-valias <span class="${losses ? 'neg' : ''}">${eur(losses)}</span> · saldo <b class="${net ? sign(net) : ''}">${eur(net)}</b></div>
-        ${net < 0 ? `<div class="tsub">Saldo negativo: não pagas imposto sobre vendas. Só o podes abater nos 5 anos seguintes se optares pelo englobamento.</div>` : ''}
-        ${hasSales ? (est.sales.list.length ? `<div class="tax-sells">${est.sales.list.slice(0, 8).map((s) => `<div><span class="tsub">${fmtD(s.date)}</span><b>${esc(s.ticker.split('_')[0])}</b><span class="${sign(s.pnl)}">${s.pnl >= 0 ? '+' : ''}${eur(s.pnl)}</span></div>`).join('')}${est.sales.count > 8 ? `<div class="tsub">e mais ${est.sales.count - 8} vendas</div>` : ''}</div>` : `<div class="tsub">Sem vendas em ${taxYear}.</div>`)
-          : `<div class="fields">${input('gains', 'Mais-valias €', t.gains)}${input('losses', 'Menos-valias €', t.losses)}</div>`}
+        <div class="tax-box-h"><h3>Vendas</h3><span class="tax-amt">${pS.gap && !salesTax ? UNK : eur(salesTax)}</span></div>
+        ${pS.gap && !gains && !losses ? '' : `<div class="tsub">Mais-valias <span class="${gains ? 'pos' : ''}">${eur(gains)}</span> · menos-valias <span class="${losses ? 'neg' : ''}">${eur(losses)}</span> · saldo <b class="${net ? sign(net) : ''}">${eur(net)}</b></div>`}
+        ${gapLine(pS, 'as vendas')}
+        ${net < 0 && !pS.gap ? `<div class="tsub">Saldo negativo: não pagas imposto sobre vendas. Só o podes abater nos 5 anos seguintes se optares pelo englobamento.</div>` : ''}
+        ${auto ? (est.sales.list.length ? `<div class="tax-sells">${est.sales.list.slice(0, 8).map((s) => `<div><span class="tsub">${fmtD(s.date)}</span><b>${esc(s.short || s.ticker.split('_')[0])}${both ? ` <span class="tsub">${s.broker === 'ibkr' ? 'IBKR' : 'T212'}</span>` : ''}</b><span class="${sign(s.pnl)}">${s.pnl >= 0 ? '+' : ''}${eur(s.pnl)}</span></div>`).join('')}${est.sales.count > 8 ? `<div class="tsub">e mais ${est.sales.count - 8} vendas</div>` : ''}</div>` : pS.who && !pS.early ? '' : `<div class="tsub">${incomplete ? 'Sem vendas no período lido.' : `Sem vendas em ${taxYear}.`}</div>`) : ''}
+        ${pS.manual ? `${handHint(pS)}<div class="fields">${input('gains', 'Mais-valias €', t.gains)}${input('losses', 'Menos-valias €', t.losses)}</div>` : ''}
       </div>
 
       <div class="tax-box">
-        <div class="tax-box-h"><h3>Dividendos</h3><span class="tax-amt">${eur(divTax)}</span></div>
-        <div class="tsub">Bruto ${eur(divGross)} · retido lá fora ${eur(divWithheld)}${hasDiv ? ` · ${est.dividends.count} pagamentos` : ''}</div>
-        <div class="tsub">28% do bruto, menos o imposto retido lá fora (até 15%).${hasDiv && est.dividends.ptGross ? ` Os ${eur(est.dividends.ptGross)} de empresas portuguesas já foram tributados em Portugal.` : ''}</div>
-        ${hasDiv ? '' : `<div class="fields">${input('dividendsGross', 'Recebidos (bruto) €', t.dividendsGross)}${input('dividendsWithheld', 'Retido lá fora €', t.dividendsWithheld)}</div>`}
+        <div class="tax-box-h"><h3>Dividendos</h3><span class="tax-amt">${pD.gap && !divTax ? UNK : eur(divTax)}</span></div>
+        ${pD.gap && !divGross ? '' : `<div class="tsub">Bruto ${eur(divGross)} · retido lá fora ${eur(divWithheld)}${auto && est.dividends.count ? ` · ${est.dividends.count} ${est.dividends.count === 1 ? 'pagamento lido' : 'pagamentos lidos'}` : ''}</div>`}
+        ${gapLine(pD, 'os dividendos')}
+        <div class="tsub">28% do bruto, menos o imposto retido lá fora (até 15%).${auto && est.dividends.ptGross ? ` Os ${eur(est.dividends.ptGross)} de empresas portuguesas já foram tributados em Portugal.` : ''}</div>
+        ${pD.manual ? `${handHint(pD)}<div class="fields">${input('dividendsGross', 'Recebidos (bruto) €', t.dividendsGross)}${input('dividendsWithheld', 'Retido lá fora €', t.dividendsWithheld)}</div>` : ''}
       </div>
 
       <div class="tax-box">
-        <div class="tax-box-h"><h3>Juros</h3><span class="tax-amt">${eur(interestTax)}</span></div>
-        <div class="tsub">Recebidos ${eur(received)}${isCurrent && daysLeft ? ` · mais ~${eur(projected)} até 31/12 a ${String(rate).replace('.', ',')}%` : ''}</div>
-        <div class="fields">${input('interestRate', 'Taxa anual %', t.interestRate ?? 2.5, '2,5')}${hasInt ? '' : input('interestReceived', 'Já recebidos €', t.interestReceived)}</div>
+        <div class="tax-box-h"><h3>Juros</h3><span class="tax-amt">${pI.gap && !interestTax ? UNK : eur(interestTax)}</span></div>
+        <div class="tsub">Recebidos ${pI.gap && !received ? 'por saber' : eur(received)}${t212On && isCurrent && daysLeft ? ` · mais ~${eur(projected)} até 31/12 a ${String(rate).replace('.', ',')}%${both ? ', só com o dinheiro livre na Trading 212' : ''}` : ''}</div>
+        ${gapLine(pI, 'os juros')}
+        ${intWithheld > 0 ? `<div class="tsub">Já te retiveram ${eur(intWithheld)} sobre os juros. A estimativa não desconta esse valor.</div>` : ''}
+        ${pI.manual ? handHint(pI) : ''}
+        ${t212On || pI.manual ? `<div class="fields">${t212On ? input('interestRate', 'Taxa anual %', t.interestRate ?? 2.5, '2,5') : ''}${pI.manual ? input('interestReceived', 'Já recebidos €', t.interestReceived) : ''}</div>` : ''}
       </div>
 
       <div class="tax-box">
@@ -2413,7 +2570,7 @@ function renderTax() {
         <div class="tsub">Abate ao imposto do teu salário.</div>
       </div>
     </div>
-    <div class="hint tax-foot">Estimativa: taxa autónoma de 28% no anexo J, sem englobamento. Não inclui o salário nem outras deduções.${est?.fetchedAt ? ` Histórico lido às ${new Date(est.fetchedAt).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })}. <a href="#" onclick="loadTaxEstimate(taxYear,true);return false">Atualizar</a>` : ''}</div>`;
+    <div class="hint tax-foot">Estimativa: taxa autónoma de 28% no anexo J, sem englobamento. Não inclui o salário nem outras deduções.${both ? ' Junta as duas corretoras: as perdas numa abatem aos ganhos na outra.' : ''}${ib ? ' Na IBKR, os ganhos em moeda estrangeira são aproximados: usam o câmbio do dia da venda.' : ''}${est?.fetchedAt ? ` Histórico ${both ? 'das corretoras' : `da ${list[0]?.name}`} lido às ${new Date(est.fetchedAt).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })}. <a href="#" onclick="loadTaxEstimate(taxYear,true);return false">Atualizar</a>` : ''}</div>`;
 
   for (const inp of el.querySelectorAll('input[data-tax]')) inp.addEventListener('change', saveTax);
 }
@@ -2680,7 +2837,7 @@ const BROKER_INFO = {
     steps: ['Na app da Trading 212, abre Definições → API (Beta)', 'Gera uma chave só com permissões de leitura', 'Copia a chave e o segredo e cola-os abaixo'],
     fields: [{ name: 'key', label: 'Chave API' }, { name: 'secret', label: 'Segredo API' }], env: true },
   ibkr: { tile: 'IBKR', sub: 'Ações, ETFs, obrigações', link: 'https://www.interactivebrokers.com/docs/web-api/flex-web-service/introduction', linkText: 'Como criar o token Flex na IBKR',
-    steps: ['No Client Portal, abre Desempenho e relatórios → Flex Queries', 'Cria um relatório com Posições abertas e Relatório de caixa', 'Ativa o Flex Web Service e copia o token e o ID do relatório'],
+    steps: ['No Client Portal, abre Desempenho e relatórios → Flex Queries', 'Cria um relatório de atividade com estas secções: Posições abertas, Relatório de caixa, Transações (execuções) e Transações em dinheiro (detalhe)', 'Escolhe o formato XML e o período Últimos 365 dias, sem dividir por dia', 'Ativa o Flex Web Service e copia o token e o ID do relatório'],
     fields: [{ name: 'key', label: 'Token Flex' }, { name: 'secret', label: 'ID do relatório', plain: true }] },
 };
 let connW = null;      // { step, platform, label, testId, result, error, busy }
@@ -2761,6 +2918,7 @@ function connWizardHtml() {
     <div class="conn-ok"><span class="conn-check">✓</span><div><b>Ligação a funcionar</b><div class="tsub">${r.account ? `Encontrámos a conta ${esc(r.account)}` : 'A chave foi aceite pela corretora'}</div></div></div>
     <div class="conn-stats"><div><span class="tsub">Posições</span><b>${r.positions}</b></div><div><span class="tsub">Valor</span><b>${connEur(r.value)}</b></div><div><span class="tsub">Dinheiro</span><b>${connEur(r.cash)}</b></div></div>
     <div class="conn-perm"><div><span>Ler posições e saldo</span><b class="pos">Sim</b></div><div><span>Fazer ordens</span><b>Nunca</b></div></div>
+    ${r.missing?.length ? `<div class="conn-warn" role="status"><b>Impostos e dividendos vão ficar incompletos.</b> Falta no relatório: ${r.missing.map((s) => esc(IB_SECTION[s] || s)).join(' e ')}. Podes guardar já e juntar depois no Client Portal, no mesmo relatório. O ID não muda.</div>` : ''}
     ${w.error ? `<div class="conn-err" role="alert">${esc(w.error)}</div>` : ''}
     <div class="actions"><button type="button" onclick="connW.step=2;renderLigacoes()">Voltar</button><span class="sp"></span>
       <button type="button" class="primary" id="connSave" ${w.busy ? 'disabled' : ''}>${w.busy ? 'A guardar…' : 'Guardar ligação'}</button></div>`;

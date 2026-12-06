@@ -6,8 +6,13 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const calc = require('./lib/calc');
+const ibkrReport = require('./lib/ibkr');
 const localllm = require('./lib/localllm');
 const secrets = require('./lib/secrets');
+const store = require('./lib/store');
+const tax = require('./lib/tax');
+const { convert } = tax;
+const { xmlAttrs } = ibkrReport;
 
 process.umask(0o077);
 
@@ -48,13 +53,18 @@ const DEFAULT_DATA = {
   history: [],
 };
 
+// Nunca começa vazio por cima de dados que existem mas não se conseguem ler: avisa e sai
+const dataStore = store.open({ file: DATA_FILE });
 function load() {
-  try {
-    const d = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
-    return { ...DEFAULT_DATA, ...d, settings: { ...DEFAULT_DATA.settings, ...d.settings, t212: { ...DEFAULT_DATA.settings.t212, ...(d.settings || {}).t212 } } };
-  } catch {
-    return structuredClone(DEFAULT_DATA);
+  let d;
+  try { d = dataStore.load(); } catch (e) {
+    console.error(`\n  ${e.message}\n`);
+    process.exit(1);
   }
+  const base = structuredClone(DEFAULT_DATA);
+  if (!d) return base;
+  return { ...base, ...d, assets: d.assets ?? [], history: d.history ?? [],
+    settings: { ...base.settings, ...d.settings, t212: { ...base.settings.t212, ...(d.settings || {}).t212 } } };
 }
 let data = load();
 
@@ -192,13 +202,18 @@ const vault = secrets.open(DATA_DIR);
 console.log(`Chaves API guardadas em: ${vault.label}`);
 const inVault = (k) => k.stored && k.stored !== 'file';
 function loadSecrets() {
-  const ids = data.keys.filter(inVault).map((k) => k.id);
-  let found = new Map();
-  try { found = vault.loadAll(ids); } catch (e) { console.warn('[cofre] não foi possível ler as chaves:', e.message); }
+  // Uma chave sem valor, reposta de uma cópia, pode ter passado para o cofre depois dessa cópia
+  const ids = data.keys.filter((k) => inVault(k) || !k.key).map((k) => k.id);
+  let found = new Map(), failed = false;
+  try { found = vault.loadAll(ids); } catch (e) {
+    failed = true;
+    console.warn('[cofre] não foi possível ler as chaves. Continuam guardadas: fecha e volta a abrir a Moneta.', e.message);
+  }
+  for (const k of data.keys) if (!inVault(k) && !k.key && found.get(k.id)?.key) k.stored = vault.kind;
   for (const k of data.keys.filter(inVault)) {
     const v = found.get(k.id);
     if (v) { k.key = v.key; k.secret = v.secret; }
-    else { k.key = ''; k.secret = ''; console.warn(`[cofre] a chave "${k.label}" não está no cofre; volta a adicioná-la.`); }
+    else { k.key = ''; k.secret = ''; if (!failed) console.warn(`[cofre] a chave "${k.label}" não está no cofre; volta a adicioná-la.`); }
   }
 }
 // Guarda a chave e o segredo no cofre; se falhar, ficam no ficheiro e avisa
@@ -343,9 +358,7 @@ if ((data.resourcesSeed || 1) < 4) {
 const isHttpUrl = (u) => { try { return ['http:', 'https:'].includes(new URL(u).protocol); } catch { return false; } };
 
 function save() {
-  const tmp = DATA_FILE + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify({ ...data, keys: data.keys.map(secrets.persistKey) }, null, 2));
-  fs.renameSync(tmp, DATA_FILE);
+  dataStore.save({ ...data, keys: data.keys.map(secrets.persistKey) });
 }
 loadSecrets();
 migrateSecrets();
@@ -367,15 +380,6 @@ async function getRates() {
     console.warn('[câmbios] falhou:', e.message);
   }
   return fx.rates;
-}
-// Converte um valor de `from` para `to`. GBX (pence) é tratado como GBP/100.
-function convert(amount, from, to, rates) {
-  if (amount == null || isNaN(amount)) return null;
-  if (from === 'GBX') { amount = amount / 100; from = 'GBP'; }
-  if (from === to) return amount;
-  const rf = rates[from], rt = rates[to];
-  if (!rf || !rt) return null;
-  return (amount / rf) * rt;
 }
 
 // ---------- Trading 212 (só leitura) ----------
@@ -404,10 +408,6 @@ async function t212With({ key, secret, env }, endpoint) {
 // ---------- Ligações: testar uma corretora antes de guardar ----------
 // O teste corre no servidor com a chave colada; só uma ligação testada com sucesso pode ser guardada.
 const connTests = new Map(); // testId -> { cred, result, at }
-const XML_ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
-const xmlText = (s) => s.replace(/&(amp|lt|gt|quot|apos|#\d+|#x[\da-f]+);/gi, (m, e) => e[0] === '#'
-  ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : XML_ENT[e.toLowerCase()]);
-const xmlAttrs = (tag) => Object.fromEntries([...tag.matchAll(/(\w+)="([^"]*)"/g)].map((m) => [m[1], xmlText(m[2])]));
 
 async function testTrading212(cred) {
   const [cash, portfolio] = [await t212With(cred, '/equity/account/cash'), await t212With(cred, '/equity/portfolio')];
@@ -422,7 +422,8 @@ async function testIbkr(cred) {
   const stmt = (xml.match(/<FlexStatement\s[^>]*>/) || [])[0];
   const acc = stmt ? xmlAttrs(stmt).accountId : null;
   return { positions: pos.length, value: Math.round(value * 100) / 100, cash: cashTag ? Number(cashTag.endingCash) : null,
-    currency: null, account: acc ? acc.slice(0, 1) + '****' + acc.slice(-4) : null };
+    currency: null, account: acc ? acc.slice(0, 1) + '****' + acc.slice(-4) : null,
+    missing: ibkrReport.missingSections(xml) }; // 'trades' e 'cash': secções que faltam no relatório
 }
 
 // Flex Web Service: o token só corre relatórios já criados no Client Portal; não consegue fazer ordens.
@@ -625,9 +626,15 @@ async function getBroker(force = false) {
 // (a IBKR limita os pedidos e cada relatório demora uns segundos a ficar pronto).
 const IBKR_FILE = path.join(DATA_DIR, 'ibkr-cache.json');
 const IBKR_TTL = 6 * 3600_000;
-let ibkrCache = null; // { at, value }
+// Sobe quando se passa a guardar mais do relatório, para o voltar a ler (a versão 1 não tinha histórico)
+const IBKR_VERSION = 2;
+let ibkrCache = null; // { v, at, keyId, value }
 try { ibkrCache = JSON.parse(fs.readFileSync(IBKR_FILE, 'utf8')); } catch {}
-let ibkrLoading = null;
+let ibkrLoading = null; // { keyId, promise }
+// Operações, dividendos e juros acumulados por conta. Não é cache: um relatório só cobre 365 dias,
+// por isso este ficheiro fica mesmo quando a chave muda.
+const ibkrHist = ibkrReport.openHistory(path.join(DATA_DIR, 'ibkr-historico.json'));
+let ibkrHistErr = null; // { keyId, message }
 const ymdIso = (s) => /^\d{8}/.test(s || '') ? `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}` : (s || '').slice(0, 10) || null;
 
 function parseIbkr(xml, rates) {
@@ -691,35 +698,78 @@ function parseIbkr(xml, rates) {
 
 // Depois de uma falha, espera 15 min antes de pedir outra vez (a IBKR limita os pedidos por minuto)
 const IBKR_RETRY = 15 * 60_000;
+const IBKR_MIN_AGE = 10 * 60_000; // um extrato mais novo do que isto não se volta a pedir, nem com "atualizar"
 let ibkrErr = null; // { at, keyId, message }
-async function getIbkr(force = false) {
-  const k = activeKey('ibkr');
-  if (!k) return null;
-  const mine = () => (ibkrCache && ibkrCache.keyId === k.id ? ibkrCache.value : null);
-  const failed = () => (ibkrErr && ibkrErr.keyId === k.id ? ibkrErr : null);
-  // Extrato guardado marcado como antigo, ou só o erro quando ainda não há nenhum
-  const fallback = () => {
-    const c = mine(), e = failed();
-    return c ? { ...c, stale: true, ...(e ? { error: e.message } : {}) } : e ? { broker: 'ibkr', error: e.message } : null;
-  };
-  const cached = mine();
-  if (!force && cached && Date.now() - ibkrCache.at < IBKR_TTL) return cached;
-  if (!force && failed() && Date.now() - ibkrErr.at < IBKR_RETRY) return fallback();
-  // Um pedido de cada vez: o relatório demora e a página pede o resumo várias vezes
-  ibkrLoading ||= (async () => {
+const ibkrMine = (k) => (ibkrCache && ibkrCache.keyId === k.id ? ibkrCache.value : null);
+const ibkrFailed = (k) => (ibkrErr && ibkrErr.keyId === k.id ? ibkrErr : null);
+const ibkrFresh = (k, ms) => Boolean(ibkrMine(k)) && ibkrCache.v === IBKR_VERSION && Date.now() - ibkrCache.at < ms;
+const ibkrWaiting = (k) => Boolean(ibkrFailed(k)) && Date.now() - ibkrErr.at < IBKR_RETRY;
+// Extrato guardado marcado como antigo, ou só o erro quando ainda não há nenhum
+function ibkrFallback(k) {
+  const c = ibkrMine(k), e = ibkrFailed(k);
+  return c ? { ...c, stale: true, ...(e ? { error: e.message } : {}) } : e ? { broker: 'ibkr', error: e.message } : null;
+}
+// Um pedido de cada vez: o relatório demora e a página pede o resumo várias vezes
+function loadIbkr(k) {
+  if (ibkrLoading?.keyId === k.id) return ibkrLoading.promise;
+  const job = { keyId: k.id }, cred = { key: k.key, secret: k.secret };
+  ibkrLoading = job;
+  const current = () => ibkrLoading === job; // falso se a chave mudou a meio do pedido
+  job.promise = (async () => {
     try {
-      const value = parseIbkr(await ibkrFlex(k), await getRates());
-      ibkrCache = { at: Date.now(), keyId: k.id, value };
+      const xml = await ibkrFlex(cred);
+      const value = parseIbkr(xml, await getRates());
+      if (!current()) return value;
+      // Um problema no histórico não esconde as posições
+      try { ibkrHist.add(xml, k.id); ibkrHistErr = null; } catch (e) {
+        console.warn('[IBKR] histórico:', e.message);
+        ibkrHistErr = { keyId: k.id, message: `Não foi possível guardar o histórico da IBKR: ${e.message}` };
+      }
+      ibkrCache = { v: IBKR_VERSION, at: Date.now(), keyId: k.id, value };
       ibkrErr = null;
       try { fs.writeFileSync(IBKR_FILE, JSON.stringify(ibkrCache)); } catch {}
       return value;
     } catch (e) {
+      if (!current()) return { broker: 'ibkr', error: e.message };
       ibkrErr = { at: Date.now(), keyId: k.id, message: e.message };
-      return fallback();
-    } finally { ibkrLoading = null; }
+      return ibkrFallback(k);
+    } finally { if (current()) ibkrLoading = null; }
   })();
+  return job.promise;
+}
+async function getIbkr() {
+  const k = activeKey('ibkr');
+  if (!k) return null;
+  if (ibkrFresh(k, IBKR_TTL)) return ibkrMine(k);
+  if (ibkrWaiting(k)) return ibkrFallback(k);
   // Com um extrato antigo guardado, responde já com ele e atualiza em segundo plano
-  return cached && !force ? cached : ibkrLoading;
+  const cached = ibkrMine(k), loading = loadIbkr(k);
+  return cached || loading;
+}
+
+// Histórico da conta da chave ativa. `info` diz o que falta no relatório e o período coberto desde `since`.
+async function ibkrHistory(force = false) {
+  const k = activeKey('ibkr');
+  if (!k) return null;
+  const read = () => {
+    try { return { h: ibkrHist.get(), error: null }; } catch (e) { return { h: null, error: `Não foi possível ler o histórico da IBKR: ${e.message}` }; }
+  };
+  const known = () => Boolean(read().h?.keys[k.id]);
+  const maxAge = force ? IBKR_MIN_AGE : known() ? IBKR_TTL : IBKR_RETRY;
+  if (!ibkrFresh(k, maxAge) && !ibkrWaiting(k)) {
+    const loading = loadIbkr(k);
+    if (force || !known()) await loading;
+  }
+  const { h, error } = read();
+  const problem = ibkrFailed(k)?.message || (ibkrHistErr?.keyId === k.id ? ibkrHistErr.message : null) || error
+    || (h.keys[k.id] ? null : 'O histórico da IBKR ainda não foi lido. Tenta daqui a uns minutos.');
+  const rates = await getRates();
+  const { noRate, ...items } = ibkrReport.items(h, k.id, rates);
+  const rateError = noRate.size ? `Sem câmbio para converter ${[...noRate].join(', ')}: faltam movimentos da IBKR.` : null;
+  return {
+    at: ibkrMine(k) ? ibkrCache.at : null, items,
+    info: (since, sections) => ({ ...ibkrReport.coverage(h, k.id, since, sections), error: problem || rateError }),
+  };
 }
 
 // ---------- PPR / fundos: entregas + cotação ----------
@@ -805,6 +855,8 @@ const mapRound = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k,
 function publicState() {
   const t = activeKey('trading212');
   return {
+    // Aviso de que o ficheiro de dados estava danificado, até ser dispensado
+    recovery: data.recovery ? { ...data.recovery, dataDir: DATA_DIR } : null,
     assets: enriched(),
     resources: data.resources,
     goals: data.goals,
@@ -827,9 +879,13 @@ function publicState() {
     },
   };
 }
+// Um token novo pode ser de outra conta: o próximo relatório diz qual é. As linhas guardadas ficam.
+function forgetIbkrAccount(keyId) {
+  try { ibkrHist.forget(keyId); } catch (e) { console.warn('[IBKR] histórico:', e.message); }
+}
 function resetBroker() {
   accountInfo = null; brokerCache = null; instruments = null; hist = null;
-  ibkrCache = null; ibkrErr = null; try { fs.unlinkSync(IBKR_FILE); } catch {}
+  ibkrCache = null; ibkrErr = null; ibkrHistErr = null; ibkrLoading = null; try { fs.unlinkSync(IBKR_FILE); } catch {}
 }
 
 // ---------- Histórico da Trading 212: vendas, dividendos e juros (para estimar o IRS) ----------
@@ -868,7 +924,7 @@ async function t212AllPages(k, first) {
 
 // Só guardamos o que interessa ao IRS (vendas com resultado, dividendos e juros)
 // e à rentabilidade (depósitos, levantamentos e transferências)
-const INTEREST = new Set(['INTEREST_ON_FREE_CASH', 'LENDING_INTEREST']);
+const { INTEREST } = tax;
 const CASH_FLOW = new Set(['DEPOSIT', 'WITHDRAW', 'TRANSFER']);
 // Sobe quando o que se guarda do histórico muda, para o voltar a ler da Trading 212
 const HIST_VERSION = 3;
@@ -929,44 +985,46 @@ async function getHistory(force = false) {
   return histLoading;
 }
 
-// Um dividendo em euros: líquido recebido, bruto (do valor por ação) e o imposto retido na fonte.
-// Partilhado pelo IRS e pelo calendário para os números nunca divergirem.
-function dividendEUR(d, instr, rates) {
-  const netEUR = d.amountEUR ?? (d.amount == null ? 0 : convert(d.amount, d.ccy || BASE_CCY, BASE_CCY, rates) ?? d.amount);
-  const ccy = d.tickerCcy || instr[d.ticker]?.currencyCode;
-  const grossRaw = d.grossPerShare && d.qty && ccy ? convert(d.grossPerShare * d.qty, ccy, BASE_CCY, rates) : null;
-  const grossEUR = grossRaw != null && grossRaw >= netEUR ? grossRaw : netEUR;
-  const withheld = Math.max(0, grossEUR - netEUR);
-  const portuguese = (d.isin || '').startsWith('PT') || /_PT_/.test(d.ticker);
-  return { netEUR, grossEUR, withheld, portuguese };
-}
-
 const MONTHS_PT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
-// Calendário de dividendos da Trading 212: recebidos nos últimos 12 meses e esperados nos próximos 12
+// Calendário de dividendos das duas corretoras: recebidos nos últimos 12 meses e esperados nos próximos 12
 async function dividendsCalendar(force) {
-  const h = await getHistory(force);
-  if (!h) return { configured: false };
-  const broker = await getBroker();
-  if (!brokerOk(broker)) return { configured: true, error: broker?.error || 'Sem dados da conta.' };
-  const [instr, rates] = await Promise.all([getInstruments(), getRates()]);
-  const missing = h.missing.filter((m) => m === 'history:dividends');
+  const [h, ib] = await Promise.all([getHistory(force), ibkrHistory(force)]);
+  if (!h && !ib) return { configured: false };
+  const [broker, ibPos] = await Promise.all([h ? getBroker() : null, ib ? getIbkr() : null]);
+  const ibkr = ib ? ib.info(new Date(Date.now() - 365 * 86_400_000).toISOString().slice(0, 10), ['cash']) : null;
+  const errors = [];
+  if (h && !brokerOk(broker)) errors.push(broker?.error || 'Sem dados da conta.');
+  if (ib && !brokerOk(ibPos)) errors.push(ibPos?.error || ibkr.error || 'Sem dados da IBKR.');
+  // Uma corretora com problemas não esconde a outra
+  const ibPaid = ib ? ib.items.dividends.filter((d) => !d.correction) : [];
+  if (!brokerOk(broker) && !brokerOk(ibPos) && !ibPaid.length) return { configured: true, error: errors[0], ibkr };
+
+  const [instr, rates] = await Promise.all([h ? getInstruments() : {}, getRates()]);
+  const missing = h ? h.missing.filter((m) => m === 'history:dividends') : [];
   const today = new Date().toISOString().slice(0, 10);
   const cur = today.slice(0, 7);
-  const held = new Map(broker.positions.map((p) => [p.ticker, p]));
-  const label = (ticker, name) => {
-    const p = held.get(ticker), meta = instr[ticker] || {};
-    return { short: p?.short || meta.short || ticker.replace(/_.*$/, ''), name: p?.name || meta.name || name || ticker.replace(/_.*$/, '') };
+  const ibHeld = brokerOk(ibPos) ? ibPos.positions : [];
+  const positions = [...(brokerOk(broker) ? broker.positions : []), ...ibHeld];
+  const held = new Map(positions.map((p) => [p.ticker, p]));
+  const label = (x) => {
+    const p = held.get(x.ticker), meta = instr[x.ticker] || {};
+    return { short: p?.short || meta.short || x.rawShort || x.ticker.replace(/_.*$/, ''), name: p?.name || meta.name || x.rawName || x.ticker.replace(/_.*$/, '') };
   };
 
-  const paid = (missing.length ? [] : h.dividends).filter((d) => d.date).map((d) => {
-    const e = dividendEUR(d, instr, rates);
+  const paid = (!h || missing.length ? [] : h.dividends).filter((d) => d.date).map((d) => {
+    const e = tax.t212Dividend(d, instr, rates);
     return { date: d.date.slice(0, 10), ticker: d.ticker, rawName: d.name, net: e.netEUR, gross: e.grossEUR, withheld: e.withheld, qty: d.qty };
   });
-  const item = (x) => ({ ticker: x.ticker, ...label(x.ticker, x.rawName),
+  for (const d of ibPaid) {
+    // O relatório pode não trazer o conid nas duas secções: liga o pagamento à posição também pelo ISIN ou símbolo
+    const p = ibHeld.find((x) => ibkrReport.sameSecurity(d, { conid: /^ibkr:(\d+)$/.exec(x.ticker)?.[1], isin: x.isin, symbol: x.short }));
+    paid.push({ date: d.date, ticker: p?.ticker || d.ticker, rawShort: d.short, rawName: d.name, net: d.netEUR, gross: d.grossEUR, withheld: d.withheld, qty: d.qty });
+  }
+  const item = (x) => ({ broker: x.ticker.startsWith('ibkr:') ? 'ibkr' : 't212', ticker: x.ticker, ...label(x),
     net: x.net == null ? null : round(x.net), gross: x.gross == null ? null : round(x.gross), withheld: x.withheld == null ? null : round(x.withheld) });
 
-  const holdings = broker.positions.map((p) => ({ ticker: p.ticker, quantity: p.quantity,
+  const holdings = positions.map((p) => ({ ticker: p.ticker, quantity: p.quantity,
     months: String(p.dividend?.months || '').split('·').map((m) => MONTHS_PT.indexOf(m.trim().slice(0, 3))).filter((i) => i >= 0) }));
   const estimates = calc.estimateDividends(paid, holdings, today);
 
@@ -985,7 +1043,7 @@ async function dividendsCalendar(force) {
   const allEst = next.flatMap((m) => m.items.filter((x) => x.estimated).map((x) => ({ ym: m.ym, ...x })));
 
   return {
-    configured: true, missing, fetchedAt: h.at,
+    configured: true, missing, errors, ibkr, fetchedAt: h ? h.at : ib.at,
     received12: round(past.reduce((s, m) => s + m.net, 0) + next[0].received),
     expected12: sum(allEst),
     unknownCount: allEst.filter((x) => x.net == null).length,
@@ -996,40 +1054,15 @@ async function dividendsCalendar(force) {
 
 // Estimativa do IRS dos investimentos num ano (anexo J, taxa autónoma de 28%)
 async function taxEstimate(year, force) {
-  const h = await getHistory(force);
-  if (!h) return { configured: false };
-  const rates = await getRates();
-  const inYear = (d) => d && new Date(d).getFullYear() === year;
-  const toEUR = (v, c) => (v == null ? 0 : convert(v, c || BASE_CCY, BASE_CCY, rates) ?? v);
-
-  // Mais e menos-valias: o resultado de cada venda calculado pela Trading 212
-  const sells = h.orders.filter((o) => o.side === 'SELL' && inYear(o.date)).map((o) => ({ ...o, pnlEUR: toEUR(o.pnl, o.pnlCcy) }))
-    .sort((a, b) => new Date(b.date) - new Date(a.date));
-  const gains = sells.filter((s) => s.pnlEUR > 0).reduce((s, x) => s + x.pnlEUR, 0);
-  const losses = sells.filter((s) => s.pnlEUR < 0).reduce((s, x) => s + x.pnlEUR, 0);
-  const net = gains + losses;
-  const fees = sells.reduce((s, x) => s + toEUR(x.fees, x.pnlCcy), 0);
-
-  // Dividendos estrangeiros: 28% do bruto, menos o imposto retido lá fora (crédito até 15%, a taxa típica das convenções).
-  // Dividendos portugueses (EDP, NOS…): a retenção em Portugal é definitiva, não há mais imposto a pagar.
-  const instr = await getInstruments();
-  const divs = h.dividends.filter((d) => inYear(d.date)).map((d) => {
-    const { netEUR, grossEUR, withheld, portuguese } = dividendEUR(d, instr, rates);
-    const credit = portuguese ? withheld : Math.min(withheld, grossEUR * 0.15);
-    return { ...d, netEUR, grossEUR, withheld, credit, portuguese, tax: portuguese ? 0 : Math.max(0, grossEUR * 0.28 - credit) };
-  });
-  const sumBy = (arr, k) => arr.reduce((s, x) => s + (x[k] || 0), 0);
-
-  // Juros do dinheiro parado (a Trading 212 paga sem reter imposto em Portugal)
-  const interest = h.transactions.filter((t) => INTEREST.has(t.type) && inYear(t.date)).reduce((s, t) => s + toEUR(t.amount, t.ccy), 0);
-
+  const [h, ib] = await Promise.all([getHistory(force), ibkrHistory(force)]);
+  if (!h && !ib) return { configured: false };
+  const sources = [];
+  if (h) sources.push(tax.t212Items(h, await getInstruments(), await getRates()));
+  if (ib) sources.push(ib.items);
   return {
-    configured: true, year, fetchedAt: h.at, missing: h.missing, errors: h.errors,
-    sales: { count: sells.length, gains, losses, net, fees, tax: net > 0 ? net * 0.28 : 0,
-      list: sells.slice(0, 40).map((s) => ({ date: s.date, ticker: s.ticker, name: s.name, qty: s.qty, pnl: s.pnlEUR })) },
-    dividends: { count: divs.length, gross: sumBy(divs, 'grossEUR'), net: sumBy(divs, 'netEUR'), withheld: sumBy(divs, 'withheld'), credit: sumBy(divs, 'credit'), tax: sumBy(divs, 'tax'),
-      ptGross: sumBy(divs.filter((d) => d.portuguese), 'grossEUR') },
-    interest: { received: interest, tax: interest * 0.28 },
+    configured: true, year, t212: Boolean(h), ibkr: ib ? ib.info(`${year}-01-01`) : null,
+    fetchedAt: h ? h.at : ib.at, missing: h ? h.missing : [], errors: h ? h.errors : [],
+    ...tax.estimate(year, sources),
   };
 }
 
@@ -1198,6 +1231,14 @@ function pprContribs(year) {
   return enriched().filter((a) => a.type === 'ppr')
     .reduce((s, a) => s + (a.computed ? a.contribByYear[year] || 0 : year === currentYear() ? Number(a.contribYear) || 0 : 0), 0);
 }
+// O que cada corretora não conseguiu dar para o IRS, em palavras que o modelo entende
+function taxCoverage(e) {
+  const names = { trades: 'vendas', cash: 'dividendos e juros' };
+  return {
+    trading212: e.t212 ? { missingPermissions: e.missing, errors: e.errors } : { connected: false },
+    interactiveBrokers: e.ibkr ? { missing: e.ibkr.missing.map((m) => names[m]), from: e.ibkr.from, to: e.ibkr.to, partialYear: e.ibkr.partial, error: e.ibkr.error } : { connected: false },
+  };
+}
 async function brokerPositions() {
   const s = await summary();
   return [s.broker, s.ibkr].flatMap((b, i) => brokerOk(b) ? b.positions.map((p) => ({ p, b, broker: BROKER_NAMES[i] })) : []);
@@ -1262,7 +1303,7 @@ const ASSISTANT_TOOLS = [
   },
   {
     name: 'get_dividends',
-    description: 'Dividendos: estado de cada posição (paga, acumula, não paga), frequência e meses habituais, e os dividendos recebidos e retidos no ano (introduzidos à mão).',
+    description: 'Dividendos: estado de cada posição (paga, acumula, não paga), frequência e meses habituais, e os dividendos recebidos e retidos no ano: lidos das corretoras (Trading 212 e Interactive Brokers) e introduzidos à mão. Vê "coverage" para saber se falta algum período ou dado.',
     schema: { type: 'object', properties: { year: { type: 'integer' } } },
     async run({ year } = {}) {
       const y = yearArg(year);
@@ -1271,7 +1312,12 @@ const ASSISTANT_TOOLS = [
         return { broker, ticker: p.short, name: p.name, value: r2(p.value), status: d.status || 'desconhecido', freq: d.freq || null, months: d.months || null };
       });
       const t = (data.tax || {})[y] || {};
-      return { year: y, positions, received: { gross: t.dividendsGross ?? 0, withheldAbroad: t.dividendsWithheld ?? 0 } };
+      let brokers;
+      try {
+        const e = await taxEstimate(y, false);
+        brokers = e.configured ? { count: e.dividends.count, gross: r2(e.dividends.gross), net: r2(e.dividends.net), withheld: r2(e.dividends.withheld), coverage: taxCoverage(e) } : { configured: false };
+      } catch (err) { brokers = { error: err.message }; }
+      return { year: y, positions, received: { brokers, manual: { gross: t.dividendsGross ?? 0, withheldAbroad: t.dividendsWithheld ?? 0 } } };
     },
   },
   {
@@ -1290,25 +1336,26 @@ const ASSISTANT_TOOLS = [
   },
   {
     name: 'get_tax_year',
-    description: 'Impostos dos investimentos num ano: vendas (mais e menos-valias), dividendos e juros pela Trading 212, mais os valores introduzidos à mão na página Impostos e as entregas para PPR.',
+    description: 'Impostos dos investimentos num ano: vendas (mais e menos-valias), dividendos e juros somados da Trading 212 e da Interactive Brokers, mais os valores introduzidos à mão na página Impostos e as entregas para PPR. "coverage" diz o que cada corretora não deu: um dado em falta não é zero, e a IBKR pode cobrir só parte do ano (avisa o utilizador). O imposto retido nos juros não é descontado na estimativa.',
     schema: { type: 'object', properties: { year: { type: 'integer' } } },
     async run({ year } = {}) {
       const y = yearArg(year);
       const t = (data.tax || {})[y] || {};
-      const manual = { interestRate: t.interestRate ?? 2.5, interestReceived: t.interestReceived ?? 0, dividendsGross: t.dividendsGross ?? 0, dividendsWithheld: t.dividendsWithheld ?? 0 };
-      let broker;
+      const manual = { interestRate: t.interestRate ?? 2.5, interestReceived: t.interestReceived ?? 0, dividendsGross: t.dividendsGross ?? 0, dividendsWithheld: t.dividendsWithheld ?? 0,
+        gains: t.gains ?? 0, losses: t.losses ?? 0 };
+      let brokers;
       try {
         const e = await taxEstimate(y, false);
-        broker = !e.configured ? { configured: false } : {
-          missing: e.missing, errors: e.errors,
+        brokers = !e.configured ? { configured: false } : {
+          coverage: taxCoverage(e),
           sales: { count: e.sales.count, gains: r2(e.sales.gains), losses: r2(e.sales.losses), net: r2(e.sales.net), fees: r2(e.sales.fees), tax: r2(e.sales.tax),
             recent: e.sales.list.slice(0, 10).map((x) => ({ ...x, pnl: r2(x.pnl) })) },
           dividends: { count: e.dividends.count, gross: r2(e.dividends.gross), net: r2(e.dividends.net), withheld: r2(e.dividends.withheld),
             credit: r2(e.dividends.credit), tax: r2(e.dividends.tax), ptGross: r2(e.dividends.ptGross) },
-          interest: { received: r2(e.interest.received), tax: r2(e.interest.tax) },
+          interest: { received: r2(e.interest.received), tax: r2(e.interest.tax), withheld: r2(e.interest.withheld) },
         };
-      } catch (err) { broker = { error: err.message }; }
-      return { year: y, manual, trading212: broker, pprContributions: round(pprContribs(y)) };
+      } catch (err) { brokers = { error: err.message }; }
+      return { year: y, manual, brokers, pprContributions: round(pprContribs(y)) };
     },
   },
   {
@@ -1801,6 +1848,10 @@ const server = http.createServer(async (req, res) => {
   const p = url.pathname;
   try {
     if (p === '/api/state' && req.method === 'GET') return send(res, 200, publicState());
+    if (p === '/api/recovery/dismiss' && req.method === 'POST') {
+      if (data.recovery) { delete data.recovery; save(); }
+      return send(res, 200, publicState());
+    }
     if (p === '/api/summary' && req.method === 'GET') return send(res, 200, await summary());
     if (p === '/api/broker/refresh' && req.method === 'POST') { await getBroker(true); return send(res, 200, await summary()); }
 
@@ -1875,7 +1926,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { ok: true });
     }
 
-    // Estimativa do IRS dos investimentos a partir do histórico da Trading 212
+    // Estimativa do IRS dos investimentos a partir do histórico das corretoras
     if (p === '/api/tax/estimate' && req.method === 'GET') {
       const year = Number(url.searchParams.get('year')) || new Date().getFullYear();
       try { return send(res, 200, await taxEstimate(year, url.searchParams.get('refresh') === '1')); }
@@ -1995,7 +2046,7 @@ const server = http.createServer(async (req, res) => {
     if (kId && req.method === 'POST') {
       const k = data.keys.find((x) => x.id === kId[1]);
       if (!k) return send(res, 404, { error: 'não encontrada' });
-      const b = await readBody(req);
+      const b = await readBody(req), before = k.key + '\n' + k.secret;
       if (typeof b.label === 'string' && b.label.trim()) k.label = b.label.trim().slice(0, 60);
       if (b.env) k.env = b.env === 'demo' ? 'demo' : 'live';
       if (typeof b.key === 'string' && b.key.trim()) {
@@ -2005,6 +2056,7 @@ const server = http.createServer(async (req, res) => {
       if (typeof b.secret === 'string' && b.secret.trim()) k.secret = b.secret.trim();
       if (b.clearSecret) k.secret = '';
       if (k.key) storeSecret(k);
+      if (k.platform === 'ibkr' && before !== k.key + '\n' + k.secret) forgetIbkrAccount(k.id);
       k.updatedAt = new Date().toISOString();
       if (activeKey(k.platform)?.id === k.id) resetBroker();
       save();
