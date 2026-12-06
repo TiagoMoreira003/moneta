@@ -2,6 +2,12 @@
 
 All notable changes to Moneta. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/), and entries are grouped by [Conventional Commits](https://www.conventionalcommits.org/) type.
 
+## [Unreleased]
+
+### Features
+
+- **docker:** `docker compose up` starts Moneta with a local assistant (Ollama and Qwen 2.5 7B) already connected, with no key or setup. An optional `compose.gpu.yaml` uses an NVIDIA GPU. In the container, API keys are stored in plain text in the data volume.
+
 ## [0.2.0] - 2026-12-01
 
 ### Features

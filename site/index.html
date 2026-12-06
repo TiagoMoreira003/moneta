@@ -180,7 +180,7 @@
       </button>
       <span class="sr-only" role="status"></span>
     </div>
-    <p class="note">Nota: pede 6&nbsp;GB de VRAM ou mais. Só com CPU também dá, mas é lento.</p>
+    <p class="note">Nota: pede 6&nbsp;GB de VRAM ou mais. Só com CPU, conta com 16&nbsp;GB de RAM e respostas lentas.</p>
     <div class="ctas">
       <a class="btn-cta" href="#instalar">Usar modelo local</a>
       <a class="btn-ghost" href="https://github.com/TiagoMoreira003/moneta#connections">Usar a minha chave</a>
@@ -231,7 +231,7 @@
       <h3 id="p-docker">Com Docker</h3>
       <p>Moneta, Ollama e Qwen 2.5 sobem juntos.</p>
       <pre class="term big" id="term" aria-label="Terminal: docker compose up, depois abre localhost:3210"><code><span class="line"><span class="ps">$ </span><span class="typed" data-text="docker compose up">docker compose up</span><span class="caret" aria-hidden="true"></span></span><span class="out"><span class="line dim">✓ moneta   a arrancar</span><span class="line dim">✓ ollama   a arrancar</span><span class="line dim">✓ qwen2.5  modelo pronto</span><span class="line"><span class="dim">Abre </span><a href="http://localhost:3210">localhost:3210</a></span></span></code></pre>
-      <p class="note">Com GPU NVIDIA voa. Sem ela, anda mais devagar.</p>
+      <p class="note">Com GPU NVIDIA, junta o ficheiro <code>compose.gpu.yaml</code>. Sem ela, conta com 16&nbsp;GB de RAM.</p>
       <a class="btn-cta" href="https://github.com/TiagoMoreira003/moneta#docker">Ver o guia no GitHub</a>
     </article>
 

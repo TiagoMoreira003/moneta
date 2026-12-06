@@ -1,6 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const http = require('node:http');
 const L = require('../lib/localllm');
 
 test('normalizeBaseUrl: accepts loopback and private LAN hosts', () => {
@@ -20,6 +21,80 @@ test('normalizeBaseUrl: rejects public hosts, other schemes and bad input', () =
   for (const u of ['', 'localhost:11434', 'ftp://localhost/v1', 'file:///etc/passwd', 'http://user:pw@localhost/v1', null]) {
     assert.throws(() => L.normalizeBaseUrl(u), /Endereço inválido/);
   }
+});
+
+test('normalizeBaseUrl: only the exact origin from the environment skips the private host rule', () => {
+  const { origin } = L.presetFromEnv({ MONETA_LOCAL_URL: 'http://ollama:11434/v1', MONETA_LOCAL_MODEL: 'm' });
+  assert.equal(L.normalizeBaseUrl('http://OLLAMA:11434/v1/', origin), 'http://ollama:11434/v1');
+  assert.equal(L.normalizeBaseUrl('http://localhost:1234/v1', origin), 'http://localhost:1234/v1');
+  for (const u of ['http://ollama/v1', 'http://ollama:80/v1', 'https://ollama:11434/v1', 'http://ollama.evil.com:11434/v1', 'http://evil.com:11434/v1', 'http://ollama.:11434/v1']) {
+    assert.throws(() => L.normalizeBaseUrl(u, origin), /segurança/);
+  }
+  assert.throws(() => L.normalizeBaseUrl('http://u:p@ollama:11434/v1', origin), /Endereço inválido/);
+  assert.throws(() => L.normalizeBaseUrl('http://ollama:11434/v1'), /segurança/);
+});
+
+test('presetFromEnv: needs a valid URL and a model', () => {
+  assert.deepEqual(L.presetFromEnv({ MONETA_LOCAL_URL: ' http://ollama:11434/v1/ ', MONETA_LOCAL_MODEL: ' qwen2.5:7b ' }),
+    { origin: 'http://ollama:11434', baseUrl: 'http://ollama:11434/v1', model: 'qwen2.5:7b' });
+  assert.equal(L.presetFromEnv({}), null);
+  assert.equal(L.presetFromEnv({ MONETA_LOCAL_URL: 'http://ollama:11434/v1' }), null);
+  for (const u of ['ollama:11434', 'nada', 'file:///etc/passwd', 'http://u:p@ollama/v1']) {
+    assert.throws(() => L.presetFromEnv({ MONETA_LOCAL_URL: u, MONETA_LOCAL_MODEL: 'm' }), /Endereço inválido/);
+  }
+});
+
+const PRESET = { baseUrl: 'http://ollama:11434/v1', model: 'qwen2.5:7b' };
+
+test('seedPreset: adds the connection once and respects a deletion', () => {
+  const d = { keys: [], settings: {} };
+  const k = L.seedPreset(d, PRESET, null);
+  assert.deepEqual([k.platform, k.key, k.secret], ['local', PRESET.baseUrl, PRESET.model]);
+  assert.equal(d.settings.aiProvider, 'local');
+  assert.equal(L.seedPreset(d, PRESET, 'local'), null);
+  assert.equal(d.keys.length, 1);
+  d.keys = [];
+  assert.equal(L.seedPreset(d, PRESET, null), null);
+  assert.equal(L.seedPreset(d, { ...PRESET, model: 'qwen3:8b' }, null), null);
+  assert.equal(d.keys.length, 0);
+});
+
+test('seedPreset: keeps the provider and the keys already chosen', () => {
+  const own = { id: 'a', platform: 'local', key: 'http://localhost:1234/v1', secret: 'x' };
+  const d = { keys: [{ ...own }], activeKeys: { local: 'a' }, settings: { aiProvider: 'local' } };
+  L.seedPreset(d, PRESET, 'anthropic');
+  assert.equal(d.settings.aiProvider, 'anthropic');
+  assert.deepEqual(d.keys[0], own);
+  assert.deepEqual(d.activeKeys, { local: 'a' });
+  const lost = { keys: [], settings: { aiProvider: 'gemini' } };
+  L.seedPreset(lost, PRESET, null);
+  assert.equal(lost.settings.aiProvider, 'gemini');
+});
+
+test('seedPreset: follows a new model unless the user edited the connection', () => {
+  const d = { keys: [], settings: {} };
+  const k = L.seedPreset(d, PRESET, null);
+  const next = { ...PRESET, model: 'qwen3:8b' };
+  assert.equal(L.seedPreset(d, next, 'anthropic'), k);
+  assert.deepEqual([k.secret, k.label], ['qwen3:8b', 'Modelo local · qwen3:8b']);
+  assert.equal(d.settings.aiProvider, 'local');
+  k.secret = 'escolhido';
+  assert.equal(L.seedPreset(d, PRESET, 'local'), null);
+  assert.equal(k.secret, 'escolhido');
+});
+
+test('loadModel: asks Ollama to load the model and never rejects', async () => {
+  const seen = [];
+  const srv = http.createServer((req, res) => {
+    let b = '';
+    req.on('data', (d) => { b += d; }).on('end', () => { seen.push([req.method, req.url, JSON.parse(b)]); res.statusCode = 404; res.end('{}'); });
+  });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const origin = `http://127.0.0.1:${srv.address().port}`;
+  await L.loadModel({ origin, model: 'm' });
+  assert.deepEqual(seen, [['POST', '/api/generate', { model: 'm', stream: false }]]);
+  await new Promise((r) => srv.close(r));
+  await L.loadModel({ origin, model: 'm' });
 });
 
 test('toOpenAITools: wraps schema in function format', () => {
