@@ -1,6 +1,6 @@
 {
   "name": "moneta",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Local-first personal net worth dashboard: stocks, savings, taxes and goals.",
   "license": "AGPL-3.0-only",
   "engines": {

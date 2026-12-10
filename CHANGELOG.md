@@ -4,17 +4,21 @@ All notable changes to Moneta. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-10
+
+**To update:** run `git pull` and `npm ci`, then restart Moneta. If `git pull` complains about `package-lock.json`, run `git checkout -- package-lock.json` first.
+
 ### Bug Fixes
 
-- **assistant:** suggested questions and tips no longer assume someone else's goals, and follow your own data.
-- **assistant:** the tax tip shows the same amount as the tax page.
-- **assistant:** portfolio, dividend and tax tips include Interactive Brokers.
-- **investments:** diversified ETFs no longer count as a concentrated sector, in the tips and in Investimentos.
-- **install:** `package-lock.json` matches the project, so installing no longer changes it and later updates with `git pull` are not blocked.
+- **assistant:** suggested questions and tips no longer assume someone else's goals, and follow your own data. ([#20])
+- **assistant:** the tax tip shows the same amount as the tax page. ([#20])
+- **assistant:** portfolio, dividend and tax tips include Interactive Brokers. ([#20])
+- **investments:** diversified ETFs no longer count as a concentrated sector, in the tips and in Investimentos. ([#20])
+- **install:** `package-lock.json` matches the project, so installing no longer changes it and later updates with `git pull` are not blocked. ([#20])
 
 ### Documentation
 
-- **readme:** how to update, and `npm ci` to install.
+- **readme:** how to update, and `npm ci` to install. ([#20])
 
 ## [0.3.1] - 2026-12-06
 
@@ -76,7 +80,8 @@ All notable changes to Moneta. The format follows [Keep a Changelog](https://kee
 
 First release: net worth, Trading 212 investments, tax estimate, PPR, goals, assistant and resources, in a local app.
 
-[Unreleased]: https://github.com/TiagoMoreira003/moneta/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/TiagoMoreira003/moneta/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/TiagoMoreira003/moneta/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/TiagoMoreira003/moneta/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/TiagoMoreira003/moneta/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/TiagoMoreira003/moneta/compare/v0.1.0...v0.2.0
@@ -93,3 +98,4 @@ First release: net worth, Trading 212 investments, tax estimate, PPR, goals, ass
 [#15]: https://github.com/TiagoMoreira003/moneta/pull/15
 [#16]: https://github.com/TiagoMoreira003/moneta/pull/16
 [#18]: https://github.com/TiagoMoreira003/moneta/pull/18
+[#20]: https://github.com/TiagoMoreira003/moneta/pull/20
