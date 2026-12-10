@@ -126,6 +126,10 @@ async function validarDados({ browser, srv, size, ok, screenshots }) {
     j.settings = { ...j.settings, t212: { ...(j.settings?.t212 || {}), configured: sc.t212, env: 'live' }, tax: sc.manual ? { [YEAR]: sc.manual } : {} };
     j.keys = sc.ibkr ? [FAKE_IBKR_KEY] : [];
     j.recovery = sc.recovery || null;
+    if (sc.ai) j.aiProvider = 'gemini'; // as sugestões só aparecem com um assistente ligado
+    if (sc.goals) j.goals = sc.goals;
+    if (sc.assets) j.assets = sc.assets;
+    if ('birthDate' in sc) j.settings.birthDate = sc.birthDate;
     return j;
   };
   const getJson = async (p) => (await fetch(srv.url + p)).json();
@@ -135,15 +139,16 @@ async function validarDados({ browser, srv, size, ok, screenshots }) {
     if (sc.dismissFails) { sc.dismissFails = false; return r.fulfill({ status: 500, json: { error: 'disco cheio' } }); }
     sc.recovery = null; return r.fulfill({ json: pub(await getJson('/api/state')) });
   });
-  const summary = async (r) => r.fulfill({ json: { ...(await getJson('/api/summary')), broker: !sc.t212 ? null : sc.t212Error ? { error: sc.t212Error } : FAKE_BROKER, ibkr: sc.ibkr ? FAKE_IBKR : null } });
+  const summary = async (r) => r.fulfill({ json: { ...(await getJson('/api/summary')), broker: !sc.t212 ? null : sc.t212Error ? { error: sc.t212Error } : sc.brokerData || FAKE_BROKER, ibkr: sc.ibkr ? sc.ibkrData || FAKE_IBKR : null } });
   await page.route('**/api/summary', summary);
   await page.route('**/api/broker/refresh', summary);
-  await page.route('**/api/tax/estimate*', (r) => { taxCalls.push(r.request().url()); return r.fulfill({ json: fakeTax(sc) }); });
+  await page.route('**/api/tax/estimate*', async (r) => { taxCalls.push(r.request().url()); if (sc.taxFails) return r.fulfill({ status: 502, json: { error: 'sem rede' } }); await sc.taxWait; return r.fulfill({ json: fakeTax(sc) }); });
   await page.route('**/api/dividends*', (r) => r.fulfill({ json: fakeDividends(sc) }));
   const open = async (view, scenario) => {
     sc = { t212: true, ibkr: IB_OK, ...scenario };
     await page.goto('about:blank');
-    await page.goto(`${srv.url}/#${view}`, { waitUntil: 'networkidle' });
+    await page.goto(`${srv.url}/#${view}`, { waitUntil: scenario.taxWait ? 'load' : 'networkidle' });
+    if (scenario.taxWait) await page.locator('#net', { hasText: '€' }).waitFor({ state: 'attached' });
   };
   const text = async (sel) => (await page.locator(sel).innerText()).replace(/\s+/g, ' ');
   const end = async (name) => {
@@ -313,6 +318,100 @@ async function validarDados({ browser, srv, size, ok, screenshots }) {
   ok(await page.locator('#dvBody .banner.err').getByRole('button', { name: 'Ligações' }).count() === 1, `${w}: o erro da IBKR no calendário também leva às Ligações`);
   await open('investimentos', { t212Error: 'Trading 212 equity/portfolio: HTTP 401' });
   ok((await text('#banners')).split('Trading 212').length === 2, `${w}: não repete o nome se a mensagem já o traz`);
+
+  // Dicas do assistente: regras locais, iguais às contas das páginas
+  const tips = async () => (await page.locator('#inboxList').innerText()).replace(/\s+/g, ' ');
+  const goTo = async (v) => { await page.evaluate((h) => { location.hash = h; }, v); await page.waitForTimeout(150); };
+  const euros = (s) => (s.match(/[\d.\s]*\d,\d{2}(?=\s?€)/) || [''])[0].replace(/\s/g, '');
+  const OWN = { ai: true, goals: [], assets: [], birthDate: '1990-05-05' };
+  for (const [name, scenario] of [
+    ['só Trading 212', { ibkr: null }], ['só IBKR', { t212: false }], ['duas corretoras', {}], ['IBKR parcial', { ibkr: { ...IB_OK, partial: true, from: `${YEAR}-02-07` } }],
+    ['valores à mão', { ibkr: { ...IB_OK, missing: ['trades', 'cash'], from: null, to: null }, manual: { gains: 50 } }],
+    ['a favor', { assets: [{ id: 'ppr1', type: 'ppr', name: 'PPR (teste)', value: 2000, contribYear: 2000 }] }],
+    ['tudo por saber', { t212: false, ibkr: { ...IB_OK, missing: ['trades', 'cash'], from: null, to: null } }],
+  ]) {
+    w = at(`dica do IRS, ${name}`);
+    await open('assistente', { ...OWN, ...scenario });
+    const tip = await page.locator('#inboxList .ibx', { hasText: /IRS de \d{4}|IRS dos investimentos/ }).filter({ has: page.locator('a[href="#impostos"]') }).innerText();
+    await goTo('impostos');
+    const head = await text('.tax-total'), sumTxt = await text('.tax-sum');
+    ok(/por saber/.test(head) ? /por saber/.test(tip) : euros(head) !== '' && euros(tip) === euros(head), `${w}: o valor é o de Impostos (${head} / ${tip.split('\n')[0]})`);
+    ok(/a teu favor/.test(sumTxt) === /a teu favor/.test(tip) && /a pagar/.test(sumTxt) === /Põe de parte/.test(tip), `${w}: diz o mesmo sentido, a pagar ou a favor`);
+    ok(/conta incompleta/.test(sumTxt) === /conta incompleta/.test(tip), `${w}: só diz "conta incompleta" quando Impostos o diz`);
+  }
+  w = at('dica do IRS, espera e erro');
+  await open('assistente', { ...OWN, taxWait: new Promise((res) => setTimeout(res, 2500)) });
+  ok(!/Impostos/.test(await tips()), `${w}: enquanto o histórico carrega não mostra valor`);
+  await page.locator('#inboxList a[href="#impostos"]').waitFor({ timeout: 5000 });
+  ok(/Põe de parte/.test(await tips()), `${w}: aparece quando a conta chega`);
+  const calls = taxCalls.length;
+  await open('assistente', { ...OWN, taxFails: true });
+  for (const v of ['visao', 'impostos', 'assistente']) await goTo(v);
+  ok(taxCalls.length - calls === 1 && /conta incompleta/.test(await tips()), `${w}: depois de um erro não volta a pedir sozinho (${taxCalls.length - calls} pedidos)`);
+
+  w = at('dicas, só IBKR');
+  await open('assistente', { ...OWN, t212: false });
+  t = await tips();
+  ok(/EEE pesa 57,1%/.test(t) && /Energia é 57%/.test(t), `${w}: fala da carteira da IBKR`);
+  ok(!/dinheiro livre/i.test(t), `${w}: sem a dica dos juros, que é da Trading 212`);
+  await end('assistente-so-ibkr');
+
+  w = at('dicas, duas corretoras');
+  const everyMonth = { status: 'paga', freq: 'mensal', months: 'jan · fev · mar · abr · mai · jun · jul · ago · set · out · nov · dez' };
+  const ccc = (list, over) => list.map((p) => p.short === 'CCC' ? { ...p, ...over, sector: 'Financeiro', dividend: everyMonth } : p);
+  await open('assistente', { ...OWN, brokerData: { ...FAKE_BROKER, positions: ccc(FAKE_POSITIONS, {}) }, ibkrData: { ...FAKE_IBKR, positions: ccc(FAKE_IBKR_POSITIONS, { value: 800 }) } });
+  t = await tips();
+  ok(/CCC pesa 34,2%/.test(t), `${w}: a concentração junta o mesmo ISIN das duas (1325 de 3875)`);
+  ok(t.split('CCC costuma pagar').length === 2, `${w}: o mesmo dividendo só aparece uma vez`);
+  ok(/O dinheiro livre na Trading 212 rende ~13/.test(t), `${w}: os juros dizem que são da Trading 212`);
+  await end('assistente-duas');
+  await open('assistente', { ...OWN, t212Error: 'A chave foi recusada.' });
+  ok(/EEE pesa 57,1%/.test(await tips()), `${w}: uma corretora com erro não esconde a outra`);
+
+  w = at('dicas, sem dados');
+  await open('assistente', { ...OWN, t212: false, ibkr: null });
+  ok((await text('#inboxCount')) === '0 alertas' && /Sem alertas/.test(await tips()), `${w}: "0 alertas" e o estado vazio`);
+  ok(await page.locator('.ai-sug').count() >= 3, `${w}: há sempre sugestões de perguntas`);
+  await end('assistente-vazio');
+  await goTo('visao');
+  ok(await page.locator('#miniAlert').isVisible().catch(() => false) || (await page.locator('#miniAlert').textContent()) === '', `${w}: a Visão geral não parte sem dicas`);
+  await open('assistente', { ...OWN, birthDate: null, t212: false, ibkr: null });
+  ok((await text('#inboxCount')) === '1 alerta', `${w}: "1 alerta" no singular`);
+  await open('assistente', { ...OWN, ibkr: null, brokerData: { ...FAKE_BROKER, positions: [], total: 0, totalEUR: 0, free: 0, freeEUR: 0, invested: 0 } });
+  t = await tips();
+  ok(!/NaN|Infinity|undefined|pesa|rende/.test(t), `${w}: carteira a zero sem dicas estragadas`);
+
+  w = at('concentração');
+  const cccP = FAKE_POSITIONS.find((p) => p.short === 'CCC'), only = (...ps) => ({ ...OWN, ibkr: null, brokerData: { ...FAKE_BROKER, positions: ps } });
+  const noteWarn = () => page.locator('.lg-note-t.warn').count();
+  await open('assistente', only(cccP));
+  t = await tips();
+  ok(!/Mais de metade num só setor|CCC pesa/.test(t), `${w}: 100% num ETF diversificado não é um risco`);
+  await goTo('investimentos');
+  ok(await noteWarn() === 0 && /100% da carteira em ETFs diversificados/.test(await text('.lg-note')) && !/Concentração/.test(await text('.lg-note')), `${w}: em Investimentos, a nota é neutra e sem âmbar`);
+  await end('concentracao-etf');
+  // 525 no ETF, 1160 em Tecnologia: 68,8% da carteira toda
+  await open('assistente', only(FAKE_POSITIONS[0], cccP));
+  ok(/Tecnologia é 69% da tua carteira/.test(await tips()), `${w}: um setor a sério acima de metade continua a avisar`);
+  await goTo('investimentos');
+  ok(await noteWarn() === 1 && /Tecnologia pesa 68,8%/.test(await text('.lg-note')), `${w}: e Investimentos também, a âmbar`);
+  await open('assistente', only({ ...cccP, value: 3000 }, FAKE_POSITIONS[0], { ...FAKE_POSITIONS[1], value: 5000, sector: null }));
+  t = await tips();
+  ok(/BBB pesa 54,6%/.test(t) && !/Sem setor|Mais de metade/.test(t), `${w}: sem setor conhecido não é um setor`);
+  await goTo('investimentos');
+  ok(await noteWarn() === 0 && /sem setor conhecido\. O maior setor é Tecnologia/.test(await text('.lg-note')), `${w}: a nota diz que o setor não é conhecido`);
+  await open('assistente', only({ ...cccP, value: 3000 }, FAKE_POSITIONS[0]));
+  ok(/AAA pesa 27,9%/.test(await tips()), `${w}: salta o ETF diversificado e fala da maior posição a seguir`);
+
+  w = at('dicas, nada pessoal');
+  await open('assistente', { ...OWN, goals: [{ id: 'g1', kind: 'outro', name: 'Viagem <img id="xg" src="x">', target: 1000, primary: true, alloc: {} }], assets: [{ id: 'ppr1', type: 'ppr', name: 'PPR (teste)', value: 500, contribYear: 500 }] });
+  const all = await page.locator('#v-assistente').innerHTML();
+  ok(!/2027.{0,20}\?|entrada da casa|comprar casa/.test(all), `${w}: sem frases sobre a vida de alguém`);
+  ok(/objetivo “Viagem/.test(await text('.ai-sugs')) && await page.locator('#xg').count() === 0, `${w}: usa o objetivo da pessoa, sem interpretar HTML`);
+  ok(/objetivo “Viagem/.test(await page.locator('#inboxList [data-ask*="PPR"]').getAttribute('data-ask')), `${w}: a pergunta do PPR fala do objetivo principal`);
+  await end('assistente-objetivo');
+  await goTo('visao');
+  await end('visao-dica');
 
   // Ligar a IBKR com um relatório incompleto: avisa, mas deixa guardar
   w = at('ligar IBKR');
