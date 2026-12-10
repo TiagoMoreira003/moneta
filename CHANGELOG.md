@@ -4,6 +4,18 @@ All notable changes to Moneta. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+### Bug Fixes
+
+- **assistant:** suggested questions and tips no longer assume someone else's goals, and follow your own data.
+- **assistant:** the tax tip shows the same amount as the tax page.
+- **assistant:** portfolio, dividend and tax tips include Interactive Brokers.
+- **investments:** diversified ETFs no longer count as a concentrated sector, in the tips and in Investimentos.
+- **install:** `package-lock.json` matches the project, so installing no longer changes it and later updates with `git pull` are not blocked.
+
+### Documentation
+
+- **readme:** how to update, and `npm ci` to install.
+
 ## [0.3.1] - 2026-12-06
 
 ### Bug Fixes
