@@ -55,13 +55,26 @@ You need **[Node.js 20 or newer](https://nodejs.org)**.
 ```bash
 git clone https://github.com/TiagoMoreira003/moneta.git
 cd moneta
-npm install
+npm ci
 npm start
 ```
 
 Open **http://localhost:3210**.
 
-On Windows you can also double-click **`iniciar.bat`**: it starts the server and opens the browser.
+On Windows, after `npm ci`, you can also start it by double-clicking **`iniciar.bat`**: it starts the server and opens the browser.
+
+### Updating
+
+Stop Moneta (Ctrl+C in its window), then run this in the `moneta` folder and start it again:
+
+```bash
+git pull
+npm ci
+```
+
+Your data is in another folder, so updating does not touch it. If you downloaded the ZIP instead of using `git clone`, download the new one and run `npm ci` in it. With Docker, see [Docker](#docker).
+
+If `git pull` complains about `package-lock.json`, which can happen with versions before 0.3.2, run `git checkout -- package-lock.json` and try again.
 
 ### Options
 
@@ -231,11 +244,13 @@ Moneta is a personal tool, not financial or tax advice. Tax figures are estimate
 **Para correr:** instala o [Node.js 20+](https://nodejs.org), depois
 
 ```bash
-npm install
+npm ci
 npm start
 ```
 
-e abre **http://localhost:3210** (no Windows basta abrir o `iniciar.bat`).
+e abre **http://localhost:3210** (no Windows, depois do `npm ci`, basta abrir o `iniciar.bat`).
+
+**Para atualizar:** fecha a Moneta, corre `git pull` e `npm ci` na pasta `moneta` e volta a abri-la. Os teus dados ficam noutra pasta e não são alterados.
 
 **Com Docker:** `docker compose up -d` arranca a Moneta e um assistente local, sem chaves nem configuração. Da primeira vez descarrega cerca de 8 GB. Atenção: `docker compose down -v` apaga os teus dados. Detalhes em [Docker](#docker).
 
