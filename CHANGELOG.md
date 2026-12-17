@@ -4,14 +4,18 @@ All notable changes to Moneta. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
-### Bug Fixes
+## [0.4.1] - 2026-12-17
 
-- **investments:** Binance and Kraken use the same page as every other broker, with their own tabs, and count in the totals, weights, positions and sectors. The separate crypto card is gone.
-- **investments:** quantities are hidden in privacy mode for every broker.
+**To update:** run `git pull` and `npm ci`, then restart Moneta.
 
 ### Features
 
 - **site:** a short opening on the website: the title is written, then the net worth screenshot rises into place. It is skipped with reduced motion. ([#24])
+
+### Bug Fixes
+
+- **investments:** Binance and Kraken use the same page as every other broker, with their own tabs, and count in the totals, weights, positions and sectors. The separate crypto card is gone. ([#25])
+- **investments:** quantities are hidden in privacy mode for every broker. ([#25])
 
 ## [0.4.0] - 2026-12-17
 
@@ -104,7 +108,8 @@ All notable changes to Moneta. The format follows [Keep a Changelog](https://kee
 
 First release: net worth, Trading 212 investments, tax estimate, PPR, goals, assistant and resources, in a local app.
 
-[Unreleased]: https://github.com/TiagoMoreira003/moneta/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/TiagoMoreira003/moneta/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/TiagoMoreira003/moneta/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/TiagoMoreira003/moneta/compare/v0.3.2...v0.4.0
 [0.3.2]: https://github.com/TiagoMoreira003/moneta/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/TiagoMoreira003/moneta/compare/v0.3.0...v0.3.1
@@ -126,3 +131,4 @@ First release: net worth, Trading 212 investments, tax estimate, PPR, goals, ass
 [#20]: https://github.com/TiagoMoreira003/moneta/pull/20
 [#22]: https://github.com/TiagoMoreira003/moneta/pull/22
 [#24]: https://github.com/TiagoMoreira003/moneta/pull/24
+[#25]: https://github.com/TiagoMoreira003/moneta/pull/25
