@@ -206,14 +206,15 @@ body.privacy .m { filter: blur(.42em); user-select: none; }
 .key-actions button { padding: 6px 10px; font-size: 13px; }
 .key-form { background: var(--card); border-radius: 12px; padding: 14px; margin: 6px 0 12px; }
 /* Investimentos: totais, lista e painel */
-.inv-head { align-items: flex-end; gap: 24px; flex-wrap: wrap; }
-.inv-totals { display: flex; align-items: flex-end; gap: 28px; flex-wrap: wrap; }
+.page-head.inv-head { align-items: flex-end; gap: 24px; flex-wrap: wrap; margin-bottom: 28px; }
+.inv-totals { display: flex; align-items: flex-end; gap: 18px 40px; flex-wrap: wrap; }
 .inv-totals > div { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
-.inv-totals b { font-size: 20px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.inv-totals .it-main b { font-size: 34px; letter-spacing: -.03em; line-height: 1.05; }
+.inv-totals b { font-size: 22px; font-weight: 700; letter-spacing: -.02em; line-height: 28px; font-variant-numeric: tabular-nums; }
+.inv-totals b:not(.pos, .neg) { color: var(--ink-2); }
+.inv-totals .it-main b { font-size: 34px; font-weight: 800; letter-spacing: -.03em; line-height: 38px; color: var(--ink); }
 /* Ledger (Paper, mockup A): faixa de pesos, tabela e coluna de setores */
 .lg-strip { display: flex; flex-direction: column; gap: 12px; padding: 0 4px; margin-bottom: 28px; }
-.lg-bar { display: flex; gap: 3px; height: 14px; }
+.lg-bar { display: flex; gap: 4px; height: 14px; overflow: hidden; }
 .lg-bar span { flex-basis: 0; border-radius: 4px; min-width: 3px; }
 .lg-cap { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: 12px; }
 .lg-cap b { color: var(--ink); font-weight: 700; }
@@ -309,11 +310,14 @@ body.privacy .m { filter: blur(.42em); user-select: none; }
   .rt-row { grid-template-columns: minmax(0, 1fr); gap: 4px; } .rt-row .v { text-align: left; }
   .rt-ctl, .rt-head .seg { width: 100%; } .rt-head .seg button { flex: 1; min-height: 44px; }
 }
-.lg-table { padding: 8px 20px; display: flex; flex-direction: column; }
-.lg-row { display: flex; align-items: center; width: 100%; padding: 11px 0; border: 0; border-bottom: 1px solid rgba(255,255,255,.06); border-radius: 0; background: transparent !important; color: var(--ink); font-size: 13px; text-align: left; justify-content: flex-start; font-variant-numeric: tabular-nums; }
+.lg-table { padding: 8px 20px 12px; display: flex; flex-direction: column; }
+.lg-row { display: flex; align-items: center; gap: 0; width: 100%; padding: 11px 0; border: 0; border-bottom: 1px solid rgba(255,255,255,.06); border-radius: 0; background: transparent !important; color: var(--ink); font-size: 13px; text-align: left; justify-content: flex-start; font-variant-numeric: tabular-nums; }
 button.lg-row:hover { background: rgba(255,255,255,.025) !important; }
-button.lg-row.open { border-bottom-color: transparent; }
-.lg-table > .lg-row:last-child { border-bottom: 0; }
+.lg-item:last-child > .lg-row:not(.open) { border-bottom: 0; }
+/* Linha aberta: a linha e o detalhe na mesma superfície, como no Paper */
+.lg-item.open { margin: 0 -10px; padding: 0 10px; border-radius: 12px; background: rgba(255,255,255,.024); }
+.lg-item.open > .lg-row:hover { background: transparent !important; }
+.lg-table .ic.tick.sm { width: 30px; height: 30px; border-radius: 9px; font-size: 9px; }
 .lg-h { padding: 12px 0; border-bottom-color: rgba(255,255,255,.09); color: var(--muted); font-size: 12px; font-weight: 600; }
 .lg-row > span { flex-shrink: 0; }
 .c-pos { width: 250px; display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -322,17 +326,18 @@ button.lg-row.open { border-bottom-color: transparent; }
 .c-pl { width: 170px; text-align: right; font-weight: 600; }
 .c-w { width: 90px; display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
 .c-sec { flex: 1 0 0 !important; text-align: right; color: var(--ink-2); font-size: 12px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 10px; }
-.lg-h .c-sec { font-size: 12px; color: var(--muted); }
+.lg-h .c-sec, .lg-h .c-pr { font-size: 12px; color: var(--muted); }
 .pl-m { display: none; }
 .lg-n { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .lg-n b { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lg-n .tsub { font-size: 12px; }
 .lg-wbar { width: 36px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.08); display: flex; }
 .lg-wbar span { border-radius: 2px; }
-.lg-detail { display: grid; grid-template-columns: 160px 200px minmax(0, 1fr); gap: 10px; padding: 4px 0 14px 40px; border-bottom: 1px solid rgba(255,255,255,.06); }
-.lg-detail > div { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border-radius: 12px; background: #18201c; font-size: 13px; }
-.lg-detail b { font-weight: 800; }
-.lg-tax span:last-child { color: var(--ink-2); line-height: 1.5; }
+.lg-detail { display: grid; grid-template-columns: 150px 110px minmax(0, 1fr); gap: 14px 28px; padding: 14px 0 16px 40px; }
+.lg-detail.has-split { grid-template-columns: 330px 150px 110px minmax(0, 1fr); }
+.lg-detail > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 13px; }
+.lg-detail b { font-weight: 700; }
+.lg-tax > span:last-child { color: var(--ink-2); font-size: 12px; line-height: 18px; }
 .lg-rail { padding: 22px; display: flex; flex-direction: column; gap: 18px; }
 .lg-rail-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .card h2.lg-rail-t { display: block; margin: 0; font-size: 15px; font-weight: 800; letter-spacing: -.01em; }
@@ -347,55 +352,27 @@ button.lg-row.open { border-bottom-color: transparent; }
 .lg-grp b { width: 44px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 .lg-note { padding: 14px; border-radius: 12px; background: #18201c; color: var(--ink-2); font-size: 12px; line-height: 18px; }
 .lg-note-t { color: var(--ink); font-weight: 700; } .lg-note-t.warn { color: #f5b84b; }
-/* Cripto (Binance, Kraken): um cartão à parte das posições, com a tabela e a coluna das contas */
-.cr { display: flex; flex-direction: column; gap: 18px; }
-#brokerBody:not(:empty) + #cryptoBody > .cr { margin-top: 20px; }
-.cr-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px 24px; flex-wrap: wrap; }
-.cr-head .tsub { display: block; margin-top: 3px; line-height: 1.5; }
-.cr-tot { text-align: right; } .cr-tot b { display: block; font-size: 28px; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.cr .banner, .cr .hint { margin: 0; }
-.cr-body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; align-items: start; }
-.cr-t { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
-.cr-t th, .cr-t td { padding: 11px 0 11px 14px; border-bottom: 1px solid rgba(255,255,255,.06); text-align: right; vertical-align: top; font-weight: 400; }
-.cr-t thead th { padding-top: 0; color: var(--muted); font-size: 12px; font-weight: 600; border-bottom-color: rgba(255,255,255,.09); }
-.cr-t th:first-child { padding-left: 0; text-align: left; white-space: normal; }
-.cr-t tbody tr:last-child > * { border-bottom: 0; }
-.cr-t .tsub { display: block; margin-top: 2px; line-height: 1.45; }
-.cr-t td b { font-weight: 800; }
-.cr-t tbody th { color: var(--ink); font-size: 13px; } .cr-t .lg-n b { font-weight: 700; }
-.cr-coin { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
-.cr-coin .lg-n { flex: 1; } .cr-coin .lg-n b { white-space: normal; overflow-wrap: anywhere; } .cr-q { overflow-wrap: anywhere; }
-.cr-m, .cr-t .cr-m { display: none; }
-.cr-more { align-self: flex-start; min-height: 44px; }
-.cr-side { display: flex; flex-direction: column; gap: 14px; padding: 16px; border-radius: 14px; background: #18201c; }
-.cr-side .ib-fx { margin: -6px 0 0 50px; padding: 0; }
-.cr-up { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
-.cr-up ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--ink-2); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.cr-up summary { min-height: 44px; display: inline-flex; align-items: center; font-weight: 700; }
-@media (max-width: 1100px) { .cr-body { grid-template-columns: minmax(0, 1fr); gap: 18px; } }
-@media (max-width: 720px) {
-  .cr { padding: 18px; } .cr-head { flex-direction: column; align-items: flex-start; } .cr-tot { text-align: left; }
-  .cr-t .cr-d { display: none; } .cr-t .cr-m { display: block; }
-}
-/* Corretoras: Todas / Trading 212 / IBKR */
+/* Corretoras: Todas / Trading 212 / IBKR / Binance / Kraken (Paper, "Investimentos · Corretoras A") */
 .m-only { display: none; }
-.ib-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: -6px 0 22px; padding: 0 4px; }
-.ib-tabs { display: flex; gap: 6px; padding: 4px; border-radius: 16px; background: rgba(255,255,255,.035); border: 1px solid var(--hair); flex-shrink: 0; }
-.ib-tab { display: grid; grid-template-columns: auto auto; grid-template-areas: "n v" "s s"; align-items: baseline; justify-content: start; column-gap: 8px; row-gap: 1px; text-align: left;
-  padding: 8px 14px; border-radius: 12px; background: transparent; border: 0; color: var(--ink-2); white-space: nowrap; min-height: 44px; min-width: 0; }
+.ib-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; margin: 0 0 28px; padding: 0 4px; }
+.ib-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid var(--hair); flex-shrink: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.ib-tabs::-webkit-scrollbar { display: none; }
+.ib-tab { flex: 0 0 190px; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 2px; text-align: left;
+  padding: 8px 16px; border-radius: 9px; background: transparent; border: 0; color: var(--ink); white-space: nowrap; min-height: 44px; min-width: 0; line-height: 16px; font-variant-numeric: tabular-nums; }
+.ib-tab:first-child { flex-basis: 150px; }
 .ib-tab:hover { background: rgba(255,255,255,.04); color: var(--ink); }
-.ib-tab .ib-n { grid-area: n; font-size: 13px; font-weight: 600; }
-.ib-tab > b { grid-area: v; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink); }
-.ib-tab .ib-s { grid-area: s; font-size: 11px; color: var(--muted); display: inline-flex; align-items: center; gap: 5px; }
+.ib-tab:focus-visible { outline-offset: -2px; }
+.ib-tab .ib-n { font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
+.ib-tab .ib-s { font-size: 12px; font-weight: 500; color: var(--muted); } .ib-s b { font-weight: inherit; } .ib-c { display: none; }
 /* Bolinha de frescura: verde em dia, âmbar atrasada ou em cache, vermelha sem dados */
-.ib-s::before, .ib-ok::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #3ddc97; flex-shrink: 0; }
-.ib-s.warn::before, .ib-ok.warn::before { background: #f5b84b; }
-.ib-s.err::before, .ib-ok.err::before { background: #ff6b6b; }
-.ib-s.none::before, .ib-ok.none::before { display: none; }
+.ib-n::after, .ib-ok::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #3ddc97; flex-shrink: 0; }
+.ib-n.warn::after, .ib-ok.warn::before { background: #f5b84b; }
+.ib-n.err::after, .ib-ok.err::before { background: #ff6b6b; }
+.ib-n.none::after, .ib-ok.none::before { display: none; }
 .ib-tab.on, .ib-tab.on:hover { background: #eef4f0; color: #06120c; }
-.ib-tab.on > b, .ib-tab.on .ib-n { color: #06120c; } .ib-tab.on .ib-s { color: #3d4a43; }
-.ib-hint { margin: 0; font-size: 12px; line-height: 18px; color: var(--muted); max-width: 360px; text-align: right; }
-.ib-tag { display: inline-block; padding: 2px 6px; border-radius: 5px; background: rgba(255,255,255,.07); color: var(--ink); font-size: 10px; font-weight: 800; letter-spacing: .02em; line-height: 14px; text-align: center; }
+.ib-tab.on .ib-n { font-weight: 800; } .ib-tab.on .ib-s { color: #3d4a43; }
+.ib-hint { margin: 0; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--muted); text-align: right; }
+.ib-tag { display: inline-block; width: 40px; padding: 2px 0; border-radius: 5px; border: 1px solid rgba(255,255,255,.12); color: var(--ink-2); font-size: 10px; font-weight: 800; line-height: 14px; text-align: center; }
 .ib-rail { display: flex; flex-direction: column; gap: 12px; padding-bottom: 18px; border-bottom: 1px solid var(--hair); }
 .ib-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px; align-items: start; }
 .ib-row .ib-tag { margin-top: 1px; }
@@ -412,13 +389,22 @@ button.lg-row.open { border-bottom-color: transparent; }
 .cash-r b { font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
 .cash-r .tsub { font-size: 11px; grid-column: 1 / -1; }
 .lg-sect { display: flex; flex-direction: column; gap: 18px; }
-.lg-detail.has-split > .lg-split { grid-column: 1 / -1; gap: 8px; }
-.lg-sp { display: grid; grid-template-columns: 44px minmax(0, 1fr) 90px 70px; gap: 10px; align-items: center; font-variant-numeric: tabular-nums; }
-.lg-sp .sp-v { text-align: right; font-weight: 800; }
-.lg-sp .sp-pl { text-align: right; font-weight: 600; }
+.lg-detail > .lg-split { gap: 8px; }
+.lg-sp { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto 52px; gap: 10px; align-items: center; line-height: 16px; font-variant-numeric: tabular-nums; }
+.sp-q { color: var(--ink-2); overflow-wrap: anywhere; }
+.lg-sp .sp-v { text-align: right; }
+.lg-sp .sp-pl { text-align: right; font-size: 12px; font-weight: 600; }
 .lg-sp .tsub { font-size: 12px; }
+.sp-q .tsub { display: block; }
+#brokerBody > .banner { margin-bottom: 20px; }
+@media (max-width: 1400px) { .lg-detail.has-split { grid-template-columns: 150px 110px minmax(0, 1fr); } .lg-detail > .lg-split { grid-column: 1 / -1; max-width: 420px; } }
 @media (max-width: 1240px) { .c-pr { display: none !important; } .c-pos { width: 220px; } }
-@media (max-width: 1100px) { .ib-bar { flex-wrap: wrap; } .ib-hint { text-align: left; } .lg-body { grid-template-columns: minmax(0, 1fr); } .lg-detail { grid-template-columns: 1fr 1fr; } .lg-tax { grid-column: 1 / -1; } }
+@media (max-width: 1240px) { .ib-bar.many { flex-wrap: wrap; } .ib-bar.many .ib-hint { text-align: left; } }
+@media (max-width: 1100px) { .ib-bar { flex-wrap: wrap; } .ib-hint { text-align: left; } .lg-body { grid-template-columns: minmax(0, 1fr); }
+  /* Separadores estreitos: nome, valor e frescura em três linhas. A partir de quatro, a barra desliza se não couberem */
+  .ib-tabs { flex: 1 1 100%; } .ib-tab, .ib-tab:first-child { flex: 1 0 104px; padding: 8px 10px; }
+  .ib-tab .ib-s { display: flex; flex-direction: column; gap: 1px; } .ib-s b { font-size: 13px; font-weight: 800; color: var(--ink); } .ib-tab.on .ib-s b { color: #06120c; }
+  .ib-sep, .ib-l { display: none; } .ib-c { display: inline; } }
 @media (max-width: 900px) { .inv-totals { gap: 18px; } .inv-totals > div { align-items: flex-start; } }
 @media (max-width: 720px) {
   .c-sec, .c-w { display: none !important; }
@@ -426,16 +412,11 @@ button.lg-row.open { border-bottom-color: transparent; }
   .c-val { width: 78px; }
   .c-pl { width: 68px; }
   .pl-a { display: none; } .pl-m { display: inline !important; }
-  .lg-table { padding: 4px 14px; }
-  .lg-detail { padding-left: 0; grid-template-columns: 1fr 1fr; }
+  .lg-table { padding: 4px 14px; } .lg-item.open { margin: 0 -8px; padding: 0 8px; }
+  .lg-detail, .lg-detail.has-split { padding-left: 0; gap: 14px 20px; grid-template-columns: 1fr 1fr; } .lg-detail > .lg-split { max-width: none; } .lg-tax { grid-column: 1 / -1; }
   .lg-cap { flex-direction: column; gap: 4px; }
   .d-only { display: none !important; } .m-only { display: inline; }
-  /* Corretoras no telemóvel: três separadores lado a lado, alvos de 44 px */
-  .ib-bar { flex-direction: column; align-items: stretch; margin: 0 0 18px; padding: 0; gap: 8px; }
-  .ib-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
-  .ib-tab { grid-template-columns: minmax(0, 1fr); grid-template-areas: "n" "v" "s"; padding: 8px 10px; }
-  .ib-tab > * { overflow: hidden; text-overflow: ellipsis; }
-  .ib-hint { text-align: left; max-width: none; }
+  .ib-bar { margin: 0 0 18px; padding: 0; gap: 8px; }
   .lg-sp { grid-template-columns: 40px minmax(0, 1fr) auto; row-gap: 2px; }
   .lg-sp .sp-meta { grid-column: 2 / -1; display: block; }
   /* A coluna da direita desce e parte-se em dois cartões: corretoras e setores */
@@ -1373,7 +1354,6 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
   <div class="page-head inv-head"><div><div class="eyebrow" id="brokerMeta">Trading 212 · ações e ETFs</div><h1 class="page-title">Investimentos</h1></div>
     <div class="inv-totals" id="invTotals"></div></div>
   <div id="brokerBody"></div>
-  <div id="cryptoBody"></div>
   <div id="dvBody"></div>
   <div id="rtBody"></div>
 
@@ -1890,7 +1870,7 @@ function renderNextDiv() {
         <span class="pill ${u.ym === thisYm ? '' : 'blue'}">${u.ym === thisYm ? 'este mês' : ym(u.ym)}</span>
         <span class="dvs-amt">${u.net == null ? '<span class="muted">por saber</span>' : '≈ ' + eur(u.net)}</span>
       </div>`).join('')}${gapHtml}
-      <a class="dvs-link" href="#investimentos" onclick="dvJump = true">Ver calendário</a>`;
+      <a class="dvs-link" href="#investimentos" onclick="dvShow()">Ver calendário</a>`;
     return;
   }
   // A mesma ação nas duas corretoras conta uma vez
@@ -1956,10 +1936,15 @@ Chart.defaults.color = css('--muted');
 Object.assign(Chart.defaults.plugins.tooltip, { backgroundColor: 'rgba(28,28,30,.92)', padding: 10, cornerRadius: 10, titleFont: { weight: '600' }, boxPadding: 4 });
 Chart.defaults.elements.arc.borderRadius = 4;
 
-// ---------- Investimentos: várias corretoras (Todas / Trading 212 / IBKR) ----------
+// ---------- Investimentos: várias corretoras (Todas / Trading 212 / IBKR / Binance / Kraken) ----------
 let invSel = 'all';
 try { invSel = localStorage.getItem('invSel') || 'all'; } catch {}
-function setInvSel(v) { invSel = v; invOpen = null; try { localStorage.setItem('invSel', v); } catch {} renderBroker(); }
+function setInvSel(v) {
+  invSel = v; invOpen = null;
+  try { localStorage.setItem('invSel', v); } catch {}
+  renderBroker();
+  document.querySelector('.ib-tab.on')?.focus({ preventScroll: true }); // a barra foi desenhada de novo: o foco fica no separador
+}
 // Corretoras ligadas e com dados (uma leitura antiga também serve, marcada como tal)
 const BROKER_FULL = { t212: 'Trading 212', ibkr: 'Interactive Brokers' };
 function brokerList() {
@@ -1975,6 +1960,7 @@ function brokerList() {
 }
 // ---------- Cripto: Binance e Kraken ----------
 // Fica fora de brokerList() de propósito: essa lista alimenta impostos, dividendos e rentabilidade, e aqui não há vendas nem custos.
+// Em Investimentos e nas dicas de concentração entram com as corretoras, por invList().
 const ago = (at) => {
   const m = Math.max(0, Math.round((Date.now() - new Date(at)) / 60000));
   if (Number.isNaN(m)) return 'em data desconhecida';
@@ -1983,9 +1969,10 @@ const ago = (at) => {
   const h = Math.round(m / 60), d = Math.round(h / 24);
   return h < 24 ? `há ${h} h` : `há ${d} ${d === 1 ? 'dia' : 'dias'}`;
 };
-const exNames = (list) => list.map((x) => x.name).join(' e ');
+const joinE = (a) => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} e ${a.at(-1)}`;
+const exNames = (list) => joinE(list.map((x) => x.name));
 // "na Binance e na Kraken": repete o artigo em cada nome
-const exPrep = (art, list) => list.map((x) => `${art} ${esc(x.name)}`).join(' e ');
+const exPrep = (art, list) => joinE(list.map((x) => `${art} ${esc(x.name)}`));
 function exchangeList() {
   return (state?.exchanges || []).filter((id) => (state.keys || []).some((k) => k.platform === id && k.active)).map((id) => {
     const d = (sum?.exchanges || []).find((x) => x.id === id), ok = Boolean(d && (!d.error || d.stale));
@@ -1997,107 +1984,66 @@ function exchangeList() {
 // Nomes das moedas mais comuns; as outras mostram só o símbolo
 const COIN_NAME = { BTC: 'Bitcoin', ETH: 'Ethereum', SOL: 'Solana', ADA: 'Cardano', XRP: 'XRP', BNB: 'BNB', DOT: 'Polkadot', DOGE: 'Dogecoin', LTC: 'Litecoin', LINK: 'Chainlink', AVAX: 'Avalanche', ATOM: 'Cosmos', USDC: 'USD Coin', USDT: 'Tether', TRX: 'TRON', XLM: 'Stellar', SHIB: 'Shiba Inu', BCH: 'Bitcoin Cash', UNI: 'Uniswap', ALGO: 'Algorand' };
 const coinName = (s) => Object.hasOwn(COIN_NAME, s) ? COIN_NAME[s] : s;
+// Quantidade curta para a linha da tabela: "28,00", "1,2346", "0,0123" (abaixo de 1, três algarismos que digam alguma coisa)
+const fmtCoin = (n) => (n || 0).toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: n > 0 && n < 1 ? Math.min(12, Math.max(4, 2 - Math.floor(Math.log10(n)))) : 4 });
 // Quantidade com as casas que tiver, até 8, sem zeros no fim
 const fmtQty = (n) => { n = Number(n) || 0; return n > 0 && n < 1e-8 ? '< 0,00000001' : n.toLocaleString('pt-PT', { maximumFractionDigits: 8 }); };
 const qtyM = (n) => `<span class="m">${fmtQty(n)}</span>`;
 // Preços abaixo de 1 € precisam de mais casas para não aparecerem como zero
 const coinPrice = (n) => n == null || isNaN(n) ? '–' : `<span class="m">${new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR', ...(Math.abs(n) >= 1 || !n ? {} : { minimumFractionDigits: 2, maximumFractionDigits: Math.min(12, 3 - Math.floor(Math.log10(Math.abs(n)))) }) }).format(n)}</span>`;
-// Que parte da conta ficou por ler, em palavras
+// Uma exchange com a forma de uma corretora, para passar pelas mesmas tabelas. O preço de compra não vem do servidor:
+// o custo e o lucro ficam a null (por saber), nunca a zero
+function exAsBroker(x) {
+  const coins = x.items.filter((i) => i.kind !== 'dinheiro');
+  const b = { id: x.id, name: x.name, full: x.name, tile: x.tile, ok: x.ok, x, d: { totalEUR: x.total, freeEUR: x.free, error: x.error, stale: x.stale, fetchedAt: x.at,
+    cash: x.items.filter((i) => i.kind === 'dinheiro').map((i) => ({ ccy: String(i.asset).toUpperCase(), amount: Number(i.qty) || 0, eur: Number(i.value) || 0 })),
+    positions: coins.map((i) => {
+      const sym = String(i.asset ?? '?').toUpperCase(), name = coinName(sym), price = i.price == null ? NaN : Number(i.price);
+      return { ticker: `${x.id}:${sym}`, coin: sym, short: sym, name, alias: name, type: 'CRIPTO', sector: 'Cripto', quantity: Number(i.qty) || 0, earn: Number(i.earnQty) || 0,
+        averagePrice: null, currentPrice: Number.isFinite(price) ? price : null, priceCcy: 'EUR', value: Number(i.value) || 0, ppl: null, pplPct: null, dividend: { status: 'nao' } };
+    }) } };
+  b.fresh = brokerFresh(b);
+  return b;
+}
+// Tudo o que a página Investimentos mostra: corretoras e exchanges, com as mesmas regras
+const invList = () => [...brokerList(), ...exchangeList().map(exAsBroker)];
+// Que parte da conta ficou por ler, em palavras (ao ligar a conta)
 const exMissing = (name, part) => part === 'funding' ? `A Moneta não conseguiu ler a carteira Funding da ${esc(name)}. O que lá tiveres não está no total.`
   : part === 'earn' ? `A Moneta não conseguiu ler o Earn da ${esc(name)} (cripto a render). O que lá tiveres pode faltar no total.`
   : `Uma parte da conta da ${esc(name)} ficou por ler (${esc(part)}).`;
-// A mesma moeda nas duas contas é uma só linha, com a quantidade de cada conta por baixo
-function cryptoCoins(list) {
-  const by = new Map();
-  for (const x of list) for (const i of x.items) {
-    if (i.kind === 'dinheiro') continue;
-    const sym = String(i.asset ?? '?').toUpperCase();
-    if (!by.has(sym)) by.set(sym, { sym, qty: 0, value: 0, earn: 0, parts: [] });
-    const c = by.get(sym), p = { x, qty: Number(i.qty) || 0, earn: Number(i.earnQty) || 0, price: Number(i.price) };
-    c.qty += p.qty; c.value += Number(i.value) || 0; c.earn += p.earn; c.parts.push(p);
-  }
-  for (const c of by.values()) {
-    const one = c.parts.every((p) => p.price === c.parts[0].price);
-    c.price = one ? c.parts[0].price : c.qty ? c.value / c.qty : null;
-    c.avg = !one; // preços diferentes em cada conta: mostra a média
-  }
-  return [...by.values()].sort((a, b) => b.value - a.value);
-}
 async function rereadAll(btn) {
   const t = btn.textContent;
   btn.disabled = true; btn.textContent = 'A ler…';
   try { await loadAll(true); } catch (e) { btn.disabled = false; btn.textContent = t; alert(`Não foi possível ler as contas: ${e.message}`); }
 }
 // Cripto escrita à mão com uma conta ligada: pode ser a mesma. O aviso volta se mudarem os registos ou as contas.
-let crAll = false, crDupOk = '';
+let crDupOk = '';
 try { crDupOk = localStorage.getItem('cryptoDup') || ''; } catch {}
 const manualCrypto = () => (state.assets || []).filter((a) => a.type === 'cripto' && (a.value || 0) > 0);
 const dupKey = (exs) => [...manualCrypto().map((a) => a.id), ...exs.map((x) => x.id)].sort().join('|');
 function dismissCryptoDup() {
   crDupOk = dupKey(exchangeList());
   try { localStorage.setItem('cryptoDup', crDupOk); } catch {}
-  renderCrypto();
-  const h = document.getElementById('crT');
-  if (h) { h.tabIndex = -1; h.style.outline = 'none'; h.focus({ preventScroll: true }); }
+  renderBroker();
+  // O botão desapareceu: o foco segue para o título da página
+  const h = document.querySelector('#v-investimentos h1');
+  h.tabIndex = -1; h.style.outline = 'none'; h.focus({ preventScroll: true });
 }
-function toggleCoins() { crAll = !crAll; renderCrypto(); document.getElementById('crMore')?.focus(); }
-function renderCrypto() {
-  const el = document.getElementById('cryptoBody'), list = exchangeList();
-  if (!list.length) { el.innerHTML = ''; return; }
-  const ok = list.filter((x) => x.ok), failed = list.filter((x) => !x.ok && x.error), two = list.length > 1;
-  const coins = cryptoCoins(ok), crypto = ok.reduce((s, x) => s + x.crypto, 0), cash = ok.reduce((s, x) => s + x.free, 0);
-  const brokers = brokerList().length > 0, names = esc(exNames(list));
-
-  const manual = manualCrypto(), dup = manual.length && dupKey(list) !== crDupOk;
-  const notes = (dup ? `<div class="banner warn" id="crDup" role="note"><div class="grow"><b>Podes estar a contar a mesma cripto duas vezes.</b> Tens ${manual.length === 1 ? `“${esc(manual[0].name)}” (${eur0(manual[0].value)}) escrito à mão` : `${manual.length} registos de cripto escritos à mão (${eur0(manual.reduce((s, a) => s + a.value, 0))})`} e também a ligação ${exPrep('à', list)}. Se for a mesma cripto, apaga o registo. Se estiver noutra carteira, não mudes nada.</div>
+// O que convém saber sobre as contas de cripto à vista, num só aviso: valores guardados, partes por ler e moedas sem preço
+function cryptoNotes(v) {
+  const xs = v.shown.filter((b) => b.x).map((b) => b.x), all = exchangeList();
+  if (!xs.length) return '';
+  const manual = manualCrypto(), dup = manual.length && dupKey(all) !== crDupOk;
+  const say = [], PART = { funding: 'a carteira Funding', earn: 'o Earn' };
+  for (const x of xs) if (x.stale) say.push(`<b>Valores da ${esc(x.name)} guardados ${ago(x.at)}.</b> ${brokerErr(x.name, x.error || 'A última leitura falhou.').replace(/<\/?b>/g, '')}`);
+  for (const x of xs) if (x.missing.length) say.push(`<b>Por ler na ${esc(x.name)}: ${joinE(x.missing.map((m) => PART[m] || esc(m)))}.</b> O que lá tiveres pode faltar no total.`);
+  const up = xs.flatMap((x) => x.unpriced.map((u) => `${qtyM(u.qty)} ${esc(u.asset)}${xs.length > 1 ? ` (${esc(x.name)})` : ''}`));
+  if (up.length > 6) say.push(`<details><summary>${up.length} moedas sem preço, fora do total</summary>${joinE(up)}</details>`);
+  else if (up.length) say.push(`<b>Sem preço, fora do total:</b> ${joinE(up)}.`);
+  const again = xs.some((x) => x.stale || x.missing.length);
+  return (dup ? `<div class="banner warn" id="crDup" role="note"><div class="grow"><b>Podes estar a contar a mesma cripto duas vezes.</b> Tens ${manual.length === 1 ? `“${esc(manual[0].name)}” (${eur0(manual[0].value)}) escrito à mão` : `${manual.length} registos de cripto escritos à mão (${eur0(manual.reduce((s, a) => s + a.value, 0))})`} e também a ligação ${exPrep('à', all)}. Se for a mesma, apaga o registo.</div>
       <div class="banner-acts">${manual.length === 1 ? `<button type="button" onclick="openAsset({id:'${esc(manual[0].id)}'})">Ver o registo</button>` : `<button type="button" onclick="location.hash='poupanca'">Ver os registos</button>`}<button type="button" onclick="dismissCryptoDup()">É outra cripto</button></div></div>` : '')
-    + ok.filter((x) => x.stale).map((x) => `<div class="banner warn" role="status"><div class="grow"><b>Valores da ${esc(x.name)} guardados ${ago(x.at)}.</b> ${brokerErr(x.name, x.error || 'A última leitura falhou.').replace(/<\/?b>/g, '')}</div><button type="button" onclick="rereadAll(this)">Ler outra vez</button></div>`).join('');
-
-  const head = `<div class="cr-head"><div><h2 class="rt-t" id="crT">Cripto</h2><span class="tsub">${brokers ? `${names} · à parte dos totais das corretoras, dos dividendos e da rentabilidade` : `Saldos em euros · ${names}`}</span></div>
-    ${ok.length ? `<div class="cr-tot"><b>${eur0(crypto)}</b><span class="tsub">em cripto${cash > 0.005 ? ` · mais ${eur0(cash)} em dinheiro` : ''}</span></div>` : ''}</div>`;
-  const shell = (body) => { el.innerHTML = `<section class="card cr" aria-labelledby="crT">${head}${notes}${body}</section>`; };
-
-  if (!ok.length) {
-    const wait = list.filter((x) => !x.error);
-    return shell(wait.length ? `<div class="empty" role="status">A ler ${wait.map((x) => `a ${esc(x.name)}`).join(' e ')}…</div>`
-      : `<div class="empty">Sem dados ${exPrep('da', list)}. O motivo está no aviso ao cimo da página.</div>`);
-  }
-
-  const un = (c, p) => `${qtyM(p.qty)}${p.earn > 0 ? `, ${p.earn >= p.qty ? 'tudo' : qtyM(p.earn)} em Earn` : ''}`;
-  // Numa só conta: "0,2 em Earn". Nas duas: uma linha por conta, com o Earn de cada uma
-  const where = (c) => c.parts.length > 1 ? c.parts.map((p) => `<span class="tsub">${esc(p.x.name)}: ${un(c, p)}</span>`).join('')
-    : c.earn > 0 ? `<span class="tsub">${c.earn >= c.qty ? 'tudo' : qtyM(c.earn)} em Earn</span>` : '';
-  const price = (c) => `${c.avg ? '≈ ' : ''}${coinPrice(c.price)}`;
-  const MAX = 12, shown = crAll || coins.length <= MAX + 2 ? coins : coins.slice(0, MAX);
-  const val = (v) => v > 0 && v < 0.005 ? '<span class="m">&lt; 0,01 €</span>' : eur(v);
-  const table = coins.length ? `<table class="cr-t"><thead><tr><th scope="col">Moeda</th><th scope="col" class="cr-d">Quantidade</th><th scope="col" class="cr-d">Preço</th><th scope="col">Valor</th></tr></thead><tbody>
-      ${shown.map((c) => `<tr data-coin="${esc(c.sym)}"><th scope="row"><span class="cr-coin">${logoTile({ short: c.sym }, 'sm')}<span class="lg-n"><b>${esc(coinName(c.sym))}</b>
-          ${two || coinName(c.sym) !== c.sym ? `<span class="tsub cr-d">${esc(c.sym)}${two ? ` · ${c.parts.map((p) => esc(p.x.name)).join(' e ')}` : ''}</span>` : ''}
-          <span class="cr-m cr-q"><span class="tsub">${qtyM(c.qty)} ${esc(c.sym)}${two && c.parts.length < 2 ? ` · ${esc(c.parts[0].x.name)}` : ''}</span>${where(c)}</span></span></span></th>
-        <td class="cr-d cr-q">${qtyM(c.qty)}${where(c)}</td><td class="cr-d">${price(c)}</td>
-        <td><b>${val(c.value)}</b><span class="cr-m tsub">a ${price(c)}</span></td></tr>`).join('')}
-    </tbody></table>${coins.length > MAX + 2 ? `<button type="button" class="ghost cr-more" id="crMore" aria-expanded="${crAll}" onclick="toggleCoins()">${crAll ? 'Mostrar menos' : `Mostrar mais ${coins.length - MAX} moedas`}</button>` : ''}`
-    : `<div class="empty">${ok.some((x) => x.unpriced.length) ? 'Nenhuma das tuas moedas tem preço conhecido.' : `Não há cripto ${ok.length > 1 ? 'nestas contas' : `na ${esc(ok[0].name)}`}. Quando houver, aparece aqui na leitura seguinte.`}</div>`;
-
-  // Contas: subtotal, dinheiro e hora da última leitura de cada uma
-  const row = (x) => {
-    const fiat = x.items.filter((i) => i.kind === 'dinheiro'), foreign = fiat.some((i) => String(i.asset).toUpperCase() !== 'EUR');
-    const tone = x.ok ? (x.stale ? 'warn' : '') : x.error ? 'err' : 'none';
-    return `<div class="ib-row" data-exchange="${esc(x.id)}"><span class="ib-tag">${esc(x.tile)}</span>
-      <span class="ib-rn"><b>${esc(x.name)}</b><span class="tsub ib-ok ${tone}">${x.ok ? `Lida ${ago(x.at)}` : x.error ? 'Sem dados' : 'A ler…'}</span></span>
-      <span class="ib-rv"><b>${x.ok ? eur0(x.total) : '–'}</b>${x.ok ? `<span class="tsub">${x.free > 0.005 ? `${eur0(x.free)} em dinheiro` : 'sem dinheiro parado'}</span>` : ''}</span></div>
-      ${foreign ? `<div class="ib-fx"><span class="tsub">Dinheiro: ${fiat.map((i) => `${qtyM(Math.round(i.qty * 100) / 100)} ${esc(i.asset)}`).join(' e ')}</span></div>` : ''}`;
-  };
-  const side = `<aside class="cr-side" aria-label="Contas de cripto"><h2 class="lg-rail-t">${two ? 'Contas' : 'Conta'}</h2>${list.map(row).join('')}
-    ${two ? `<div class="ib-tot"><span>Total, com dinheiro</span><b>${eur0(crypto + cash)}</b></div>` : ''}</aside>`;
-
-  const gaps = [...failed.map((x) => `A ${esc(x.name)} não entra neste total, porque não foi possível lê-la.`), ...ok.flatMap((x) => x.missing.map((m) => exMissing(x.name, m)))];
-  const up = ok.flatMap((x) => x.unpriced.map((u) => ({ ...u, x })));
-  const upList = `<ul>${up.map((u) => `<li>${qtyM(u.qty)} ${esc(u.asset)}${two ? ` <span class="tsub">${esc(u.x.name)}</span>` : ''}</li>`).join('')}</ul>`;
-  shell(`<div class="cr-body"><div>${table}</div>${side}</div>
-    ${gaps.map((g) => `<div class="gap-note">${g}</div>`).join('')}
-    ${up.length ? `<div class="cr-up" id="crUnpriced">${up.length > 6 ? `<details><summary>${up.length} moedas sem preço, fora do total</summary>${upList}</details>` : `<b>Sem preço, fora do total</b>${upList}`}</div>` : ''}
-    ${coins.length ? '<p class="hint">A Moneta não sabe quanto pagaste por cada moeda, por isso não mostra lucro nem prejuízo.</p>' : ''}`);
+    + (say.length ? `<div class="banner warn" id="crNote" role="${again ? 'status' : 'note'}"><div class="grow">${say.join(' ')}</div>${again ? '<button type="button" onclick="rereadAll(this)">Ler outra vez</button>' : ''}</div>` : '');
 }
 // Visão geral, quando não há Trading 212: o mesmo cartão de linhas simples, com a cripto
 function renderCryptoMini(el, pill, list) {
@@ -2118,7 +2064,7 @@ function workdaysSince(iso) {
   for (d.setDate(d.getDate() + 1); d <= today; d.setDate(d.getDate() + 1)) if (d.getDay() % 6) n++;
   return n;
 }
-// Frescura de cada corretora: texto longo, texto curto (telemóvel) e a cor da bolinha.
+// Frescura de cada corretora: texto longo (coluna da direita), texto do separador, texto curto (telemóvel) e a cor da bolinha.
 // IBKR: verde até 1 dia útil sem extrato novo; âmbar a partir de 2 (ou com o extrato guardado depois de um erro); vermelho sem dados.
 function brokerFresh(b) {
   if (!b.ok) return b.d?.error ? { long: 'Sem dados', short: 'sem dados', tone: 'err' } : { long: 'A ler…', short: 'a ler…', tone: 'none' };
@@ -2126,18 +2072,31 @@ function brokerFresh(b) {
     const d = b.d.statementDate, now = new Date();
     const when = !d ? '' : d === ymdLocal(now) ? 'hoje' : d === ymdLocal(new Date(now - 864e5)) ? 'ontem' : ddmm(d);
     const late = !d || workdaysSince(d) >= 2;
-    return { long: when ? 'Extrato de ' + when : 'Extrato diário', short: when || 'extrato', tone: b.d.stale || late ? 'warn' : '' };
+    return { long: when ? 'Extrato de ' + when : 'Extrato diário', tab: when ? 'extrato de ' + when : 'extrato diário', short: when || 'extrato', tone: b.d.stale || late ? 'warn' : '' };
   }
+  // Binance e Kraken: com valores guardados diz sempre a idade
+  if (b.x) return { long: `${b.d.stale ? 'Guardado' : 'Atualizado'} ${ago(b.d.fetchedAt)}`, short: ago(b.d.fetchedAt), tone: b.d.stale ? 'warn' : '' };
   if (b.d.stale) return { long: 'Dados em cache', short: 'em cache', tone: 'warn' };
   const m = Math.max(0, Math.round((Date.now() - new Date(b.d.fetchedAt)) / 60000));
   const t = m < 1 ? 'agora' : m < 60 ? `há ${m} min` : 'às ' + new Date(b.d.fetchedAt).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
   return { long: 'Atualizado ' + t, short: t, tone: '' };
 }
 const fmtUn = (n) => (n || 0).toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-// Agrupa as posições de todas as corretoras: o mesmo ISIN (ou, sem ISIN, o mesmo símbolo) é um só grupo
+// Quantidade de uma posição: as moedas precisam de mais casas. Escondida no modo privado, como os valores
+const unM = (p) => `<span class="m">${p.coin ? fmtCoin(p.quantity) : fmtUn(p.quantity)}</span>`;
+// Valor de uma posição sem cêntimos; abaixo de 1 € uma moeda mostra-os, para um saldo pequeno não parecer zero
+const posVal = (p) => p.coin && p.value < 1 ? (p.value < 0.005 ? '<span class="m">&lt; 0,01 €</span>' : eur(p.value)) : eur0(p.value);
+// Agrupa as posições de todas as corretoras: o mesmo ISIN (ou, sem ISIN, o mesmo símbolo) é um só grupo.
+// As moedas só se juntam a moedas: LINK ou SOL também são símbolos de ações e ETFs
 function groupPositions(list) {
-  const groups = [], byIsin = new Map(), bySym = new Map(), keys = new Set();
+  const groups = [], byIsin = new Map(), bySym = new Map(), byCoin = new Map(), keys = new Set();
   for (const b of list) for (const p of b.d.positions || []) {
+    if (p.coin) {
+      let g = byCoin.get(p.coin);
+      if (!g) { g = { key: 'c:' + p.coin, isin: '', items: [], brokers: new Set() }; byCoin.set(p.coin, g); groups.push(g); }
+      g.items.push({ b, p }); g.brokers.add(b.id);
+      continue;
+    }
     const isin = (p.isin || '').toUpperCase(), sym = (p.short || '').toUpperCase();
     let g = isin ? byIsin.get(isin) : null;
     if (!g && sym) { const s = bySym.get(sym); if (s && (!isin || !s.isin) && !s.brokers.has(b.id)) g = s; }
@@ -2154,16 +2113,21 @@ function groupPositions(list) {
   }
   return groups;
 }
-// Uma linha da tabela a partir das partes visíveis de um grupo (soma quantidades, valor e lucro)
+// Uma linha da tabela a partir das partes visíveis de um grupo (soma quantidades, valor e lucro). Nas moedas o lucro é null: por saber
 function groupRow(g, items) {
-  const parts = items.map(({ b, p }) => ({ broker: b.id, tile: b.tile, quantity: p.quantity || 0, averagePrice: p.averagePrice, priceCcy: p.priceCcy,
-    value: p.value || 0, ppl: p.ppl || 0, fresh: b.id === 'ibkr' ? 'fecho de ' + (ddmm(b.d.statementDate) || 'ontem') : b.fresh.short }));
+  const parts = items.map(({ b, p }) => ({ broker: b.id, tile: b.tile, quantity: p.quantity || 0, averagePrice: p.averagePrice, priceCcy: p.priceCcy, price: p.currentPrice, earn: p.earn || 0,
+    value: p.value || 0, ppl: p.coin ? null : p.ppl || 0, fresh: b.id === 'ibkr' ? 'fecho de ' + (ddmm(b.d.statementDate) || 'ontem') : b.fresh.short }));
   // Nome, setor e dividendos vêm sempre da primeira corretora do grupo, para a linha ler-se igual em todos os separadores
   const base = g.items[0].p, first = items[0].p;
   const r = { ...first, name: base.name, alias: base.alias, short: base.short, type: base.type, sector: base.sector, dividend: base.dividend, key: g.key, parts };
   if (parts.length > 1) {
     r.quantity = parts.reduce((s, x) => s + x.quantity, 0);
     r.value = parts.reduce((s, x) => s + x.value, 0);
+    if (r.coin) { // cada exchange tem o seu preço: se forem diferentes, a linha mostra a média
+      r.approx = parts.some((x) => x.price !== parts[0].price);
+      if (r.approx) r.currentPrice = r.quantity ? r.value / r.quantity : null;
+      return r;
+    }
     r.ppl = parts.reduce((s, x) => s + x.ppl, 0);
     // Custo médio ponderado só quando as partes estão na mesma moeda
     const same = parts.every((x) => x.priceCcy === parts[0].priceCcy && x.averagePrice != null);
@@ -2190,19 +2154,28 @@ function invView(list) {
   const s = (f) => shown.reduce((t, b) => t + (Number(b.d[f]) || 0), 0);
   return {
     shown, positions,
+    // Lucro e investido só contam o que tem custo conhecido. hasCoins: há moedas à vista que ficam fora dessas duas contas
+    hasCoins: positions.some((p) => p.coin), costs: shown.some((b) => !b.x),
     total: s('totalEUR'), invested: s('invested'), ppl: s('ppl'), free: shown.reduce((t, b) => t + (b.d.freeEUR ?? b.d.free ?? 0), 0),
     result: shown.length === 1 && shown[0].id === 't212' ? shown[0].d.result : null, // a IBKR não manda o lucro realizado no extrato
   };
 }
 const both = (long, short) => long === short ? long : `<span class="d-only">${long}</span><span class="m-only">${short}</span>`;
+// "nas duas", "das quatro corretoras": o número por extenso, no feminino
+const NUM_F = ['zero', 'uma', 'duas', 'três', 'quatro', 'cinco', 'seis'];
+const numF = (n) => NUM_F[n] || String(n);
 function brokerTabs(list) {
   if (list.length < 2) return '';
   const ok = list.filter((b) => b.ok);
   const all = ok.reduce((t, b) => t + (b.d.totalEUR || 0), 0);
   const nAll = groupPositions(ok).length;
-  const tab = (id, label, val, sub, tone) => `<button type="button" role="tab" aria-selected="${invSel === id}" class="ib-tab${invSel === id ? ' on' : ''}" data-broker="${id}" onclick="setInvSel('${id}')"><span class="ib-n">${label}</span><b>${val}</b><span class="ib-s ${tone}">${sub}</span></button>`;
+  const tab = (id, label, val, sub, tone) => `<button type="button" role="tab" aria-selected="${invSel === id}" class="ib-tab${invSel === id ? ' on' : ''}" data-broker="${id}" onclick="setInvSel('${id}')"><span class="ib-n ${tone}">${esc(label)}</span><span class="ib-s">${val ? `<b>${val}</b>` : ''}${sub}</span></button>`;
+  const fresh = (b) => { // "9 410 € · há 5 min"; no telemóvel, uma linha para cada
+    const t = b.fresh.tab || b.fresh.short;
+    return `<span class="ib-f">${b.ok ? '<span class="ib-sep"> · </span>' : ''}${t === b.fresh.short ? t : `<span class="ib-l">${t}</span><span class="ib-c">${b.fresh.short}</span>`}</span>`;
+  };
   // A IBKR manda um extrato por dia: diz sempre de quando são os valores dela
-  const ib = ok.find((b) => b.id === 'ibkr'), t212 = ok.find((b) => b.id === 't212');
+  const ib = ok.find((b) => b.id === 'ibkr');
   let hint = '';
   if (ib) {
     const d = ddmm(ib.d.statementDate) || 'ontem';
@@ -2211,37 +2184,49 @@ function brokerTabs(list) {
       const next = ib.fresh.tone === 'warn' ? 'Ainda não chegou um extrato mais recente.' : `O próximo chega ${wd % 6 ? 'amanhã' : 'na terça'} de manhã.`;
       hint = `Valores do extrato Flex de ${d}, fecho do mercado. ${next}`;
     } else if (invSel === 'all') {
-      hint = both(`A IBKR envia um extrato por dia, por isso os valores dela são do fecho de ${d}.${t212 ? ' A Trading 212 é lida ao minuto.' : ''}`, `A IBKR envia um extrato por dia: valores do fecho de ${d}.`);
+      hint = `A IBKR envia um extrato por dia (Flex). Os preços dela são do fecho de ${d}.`;
     }
   }
-  return `<div class="ib-bar"><div class="ib-tabs" role="tablist" aria-label="Corretora">
-      ${tab('all', 'Todas', eur0(all), `${nAll} ${nAll === 1 ? 'posição' : 'posições'}`, 'none')}
-      ${list.map((b) => tab(b.id, b.name, b.ok ? eur0(b.d.totalEUR) : '–', both(b.fresh.long, b.fresh.short), b.fresh.tone)).join('')}
+  return `<div class="ib-bar${list.length > 3 ? ' many' : ''}"><div class="ib-tabs" role="tablist" aria-label="Corretora">
+      ${tab('all', 'Todas', ok.length ? eur0(all) : '–', `<span class="ib-f ib-c">${nAll} ${nAll === 1 ? 'posição' : 'posições'}</span>`, 'none')}
+      ${list.map((b) => tab(b.id, b.name, b.ok ? eur0(b.d.totalEUR) : '', fresh(b), b.fresh.tone)).join('')}
     </div>${hint ? `<p class="ib-hint">${hint}</p>` : ''}</div>`;
 }
 
+// Com muitos separadores a barra desliza no telemóvel: guarda a posição e deixa o escolhido à vista
 function renderBroker() {
+  const x = document.querySelector('.ib-tabs')?.scrollLeft || 0;
+  drawBroker();
+  showInvTab(x);
+}
+function showInvTab(x) {
+  const bar = document.querySelector('.ib-tabs'), on = bar?.querySelector('.on');
+  if (!on) return;
+  if (x != null) bar.scrollLeft = x;
+  const a = on.getBoundingClientRect(), b = bar.getBoundingClientRect();
+  if (a.left < b.left) bar.scrollLeft -= b.left - a.left + 24;
+  else if (a.right > b.right) bar.scrollLeft += a.right - b.right + 24;
+}
+function drawBroker() {
   const el = document.getElementById('brokerBody'), meta = document.getElementById('brokerMeta'), totals = document.getElementById('invTotals');
-  const list = brokerList();
-  if (invSel !== 'all' && !list.some((b) => b.id === invSel)) invSel = 'all';
+  const list = invList();
+  if (list.length < 2 || !list.some((b) => b.id === invSel)) invSel = 'all';
   // A rentabilidade é um cartão à parte: uma falha nela nunca pode esconder as posições
   try { renderReturns(); } catch (e) { console.error('[rentabilidade]', e); document.getElementById('rtBody').innerHTML = ''; }
   try { renderDividends(); } catch (e) { console.error('[dividendos]', e); document.getElementById('dvBody').innerHTML = ''; }
-  try { renderCrypto(); } catch (e) { console.error('[cripto]', e); document.getElementById('cryptoBody').innerHTML = '<section class="card"><div class="empty">Não foi possível mostrar a cripto.</div></section>'; }
   if (!list.length) {
-    const exs = exchangeList();
-    el.innerHTML = exs.length ? '' : `<div class="empty">Ainda não ligaste nenhuma corretora nem conta de cripto. <a href="#" onclick="openSettings('ligacoes');return false">Adicionar uma ligação</a></div>`;
-    meta.textContent = exs.length ? `Cripto · ${exNames(exs)}` : 'Ações, ETFs e cripto'; totals.innerHTML = ''; return;
+    el.innerHTML = `<div class="empty">Ainda não ligaste nenhuma corretora nem conta de cripto. <a href="#" onclick="openSettings('ligacoes');return false">Adicionar uma ligação</a></div>`;
+    meta.textContent = 'Ações, ETFs e cripto'; totals.innerHTML = ''; return;
   }
-  if (invSel !== 'all' && !list.some((b) => b.id === invSel)) invSel = 'all';
-  if (list.length < 2) invSel = 'all';
   const v = invView(list), c = 'EUR';
-  // A Trading 212 já tem o seu aviso no topo da app; aqui só os das outras corretoras sem dados
-  const failed = list.filter((b) => !b.ok && b.d?.error && b.id !== 't212');
-  const banners = failed.map((b) => `<div class="banner err"><div class="grow">${brokerErr(b.name, b.d.error)}</div><button type="button" onclick="openSettings('ligacoes')">Rever ligação</button></div>`).join('');
+  // A Trading 212, a Binance e a Kraken já têm o seu aviso no topo da app; aqui só o da IBKR sem dados
+  const failed = list.filter((b) => !b.ok && b.d?.error && b.id === 'ibkr');
+  const banners = failed.map((b) => `<div class="banner err"><div class="grow">${brokerErr(b.name, b.d.error)}</div><button type="button" onclick="openSettings('ligacoes')">Rever ligação</button></div>`).join('') + cryptoNotes(v);
   if (!v.shown.length) {
+    const sel = invSel === 'all' ? list : list.filter((b) => b.id === invSel), wait = sel.filter((b) => !b.d?.error);
     meta.textContent = list.length > 1 ? `${list.length} corretoras` : list[0].full; totals.innerHTML = '';
-    el.innerHTML = brokerTabs(list) + (banners || `<div class="card"><div class="empty">A ler ${invSel === 'ibkr' ? 'o extrato da IBKR (demora uns segundos)' : 'a conta'}…</div></div>`);
+    el.innerHTML = brokerTabs(list) + banners + `<div class="card"><div class="empty" role="status">${wait.length ? `A ler ${joinE(wait.map((b) => b.id === 'ibkr' ? 'o extrato da IBKR (demora uns segundos)' : `a ${esc(b.name)}`))}…`
+      : `Sem dados ${exPrep('da', sel)}. O motivo está no aviso ${sel.every((b) => b.id === 'ibkr') ? 'em cima' : 'ao cimo da página'}.`}</div></div>`;
     return;
   }
   const multi = v.shown.length > 1, several = list.length > 1;
@@ -2249,14 +2234,23 @@ function renderBroker() {
   const nPos = v.positions.length;
   meta.textContent = (multi ? `${v.shown.length} corretoras` : one.full) + ` · ${nPos} ${nPos === 1 ? 'posição' : 'posições'}`;
   const invPct = v.invested ? v.ppl / v.invested * 100 : null;
+  // As moedas não têm custo conhecido: com corretoras à vista, lucro e investido dizem "sem cripto"; só com moedas, "por saber"
+  const noCr = v.hasCoins ? ' · sem cripto' : '', unk = '<b class="unk-v">por saber</b>';
+  const costs = v.costs ? `
+    <div><span class="tsub">${v.ppl >= 0 ? 'Lucro' : 'Prejuízo'} em aberto${noCr}</span><b class="${sign(v.ppl)}">${v.ppl >= 0 ? '+' : ''}${eur0(v.ppl, c)}${invPct != null ? ' · ' + pct1(invPct).replace(/^\+/, '') : ''}</b></div>
+    <div><span class="tsub">Investido${noCr}</span><b>${eur0(v.invested, c)}</b></div>`
+    : v.hasCoins ? `<div><span class="tsub">Lucro em aberto</span>${unk}</div><div><span class="tsub">Investido</span>${unk}</div>` : '';
   // Totais no cabeçalho: o valor em destaque, o resto mais pequeno
   totals.innerHTML = `
     <div class="it-main"><span class="tsub">${multi ? 'Valor total' : 'Valor da conta'}</span><b>${eur0(v.total, c)}</b></div>
-    <div><span class="tsub">${v.ppl >= 0 ? 'Lucro' : 'Prejuízo'} em aberto</span><b class="${sign(v.ppl)}">${v.ppl >= 0 ? '+' : ''}${eur0(v.ppl, c)}${invPct != null ? ' · ' + pct1(invPct).replace(/^\+/, '') : ''}</b></div>
-    <div><span class="tsub">Investido</span><b>${eur0(v.invested, c)}</b></div>
+    ${costs}
     ${v.result != null ? `<div><span class="tsub">Lucro realizado</span><b class="${sign(v.result)}">${eur0(v.result, c)}</b></div>` : ''}
     <div><span class="tsub">${both('Dinheiro livre', 'Livre')}</span><b>${eur0(v.free, c)}</b></div>`;
-  if (!nPos) { el.innerHTML = brokerTabs(list) + banners + '<div class="card"><div class="empty">Sem posições abertas.</div></div>'; return; }
+  if (!nPos) {
+    const empty = v.shown.some((b) => b.x?.unpriced.length) ? 'Nenhuma das tuas moedas tem preço conhecido.'
+      : v.shown.every((b) => b.x) ? `Sem moedas ${exPrep('na', v.shown)}. Quando houver, aparecem aqui na leitura seguinte.` : 'Sem posições abertas.';
+    el.innerHTML = brokerTabs(list) + banners + `<div class="card"><div class="empty">${empty}</div></div>`; return;
+  }
   // Ledger (Paper, mockup A): faixa de pesos, tabela e coluna de setores
   const tot = v.positions.reduce((s, p) => s + (p.value || 0), 0);
   const order = [...v.positions].sort((a, b) => (b.value || 0) - (a.value || 0));
@@ -2264,40 +2258,43 @@ function renderBroker() {
   const maxW = w(order[0]) || 1;
   const top5 = order.slice(0, 5).reduce((s, p) => s + w(p), 0);
   const f1 = (n) => n.toFixed(1).replace('.', ',');
-  // Legenda da faixa: de que carteira se fala e, numa só corretora, o que também está na outra
-  const scope = multi ? 'na carteira investida das duas corretoras' : several ? `na conta ${one.name}` : 'na carteira investida';
+  // Legenda da faixa: de que carteira se fala e, numa só corretora, o que também está nas outras
+  const scope = multi ? `na carteira investida das ${numF(v.shown.length)} corretoras` : several ? `na conta ${esc(one.name)}` : 'na carteira investida';
   const shared = multi ? [] : order.filter((p) => p.elsewhere.length);
-  const other = shared.length ? shared[0].elsewhere[0].b.tile : '';
+  const other = joinE([...new Set(shared.flatMap((p) => p.elsewhere.map((x) => esc(x.b.tile))))]);
   const capExtra = shared.length
     ? `${shared.length} ${shared.length === 1 ? 'posição também' : 'posições também'} na ${other}: <b>${shared.slice(0, 3).map((p) => esc(p.short)).join(', ')}</b>`
     : `5 maiores: <b>${Math.round(top5)}%</b>`;
-  const kind = (p) => p.type === 'ETF' ? 'ETF' : p.type === 'STOCK' ? 'Ação' : esc(p.type || '');
-  // "ETF · 28,00 un. · T212 e IBKR" em Todas; "ETF · 12,00 un. · mais 16,00 na T212" numa corretora
+  const kind = (p) => p.coin ? 'Cripto' : p.type === 'ETF' ? 'ETF' : p.type === 'STOCK' ? 'Ação' : esc(p.type || '');
+  // "ETF · 28,00 un. · 2 corretoras" em Todas (uma só: "· T212"); "ETF · 12,00 un. · mais 16,00 na T212" numa corretora
   const sub = (p) => {
-    const q = ` · ${fmtUn(p.quantity)} un.`;
-    if (multi) return `${kind(p)}${p.parts.length > 1 ? q : `<span class="d-only">${q}</span>`} · ${p.parts.map((x) => x.tile).join(' e ')}`;
-    return `${kind(p)}${q}${p.elsewhere.length ? ' · mais ' + p.elsewhere.map((x) => `${fmtUn(x.p.quantity)} na ${x.b.tile}`).join(' e ') : ''}`;
+    const q = ` · ${unM(p)} un.`;
+    if (multi) return `${kind(p)}${p.parts.length > 1 ? q : `<span class="d-only">${q}</span>`} · ${p.parts.length > 1 ? `${p.parts.length} corretoras` : esc(p.parts[0].tile)}`;
+    return `${kind(p)}${q}${p.elsewhere.length ? ' · mais ' + joinE(p.elsewhere.map((x) => `${unM(x.p)} na ${esc(x.b.tile)}`)) : ''}`;
   };
-  const side = multi || one.id === 'ibkr' ? brokersBlock(v, list) : '';
+  const invTag = v.hasCoins ? '' : ' investidos'; // com moedas, "investidos" podia ler-se como o custo, que não se sabe
+  const price = (p) => p.coin ? `${p.approx ? '≈ ' : ''}${coinPrice(p.currentPrice)}` : eur(p.currentPrice, cur(p.priceCcy));
+  const side = multi || one.id === 'ibkr' || (one.x && one.d.cash.length) ? brokersBlock(v, list) : '';
   el.innerHTML = brokerTabs(list) + banners + `
     <div class="lg-strip">
       <div class="lg-bar">${order.map((p) => `<span style="flex-grow:${w(p)};background:${p.color}" title="${esc(shortName(p))} · ${f1(w(p))}%"></span>`).join('')}</div>
-      <div class="lg-cap"><span>${both(`Peso de cada posição ${scope} (${eur0(tot, c)}${several && !multi ? ' investidos' : ''})`, `Peso de cada posição (${eur0(tot, c)} investidos)`)}</span>
+      <div class="lg-cap"><span>${both(`Peso de cada posição ${scope} (${eur0(tot, c)}${several && !multi ? invTag : ''})`, `Peso de cada posição (${eur0(tot, c)}${invTag})`)}</span>
         <span>Maior posição: <b>${esc(order[0].short)} ${f1(w(order[0]))}%</b><span class="d-only"> · ${capExtra}</span></span></div>
     </div>
     <div class="lg-body">
       <section class="card lg-table" aria-label="Posições">
         <div class="lg-row lg-h" aria-hidden="true"><span class="c-pos">Posição</span><span class="c-pr">${one?.id === 'ibkr' ? 'Preço (fecho)' : 'Preço atual'}</span><span class="c-val">Valor (€)</span><span class="c-pl"><span class="pl-a">Lucro / prejuízo (€)</span><span class="pl-m">Lucro</span></span><span class="c-w">Peso</span><span class="c-sec">Setor</span></div>
-        ${order.map((p) => `
+        ${order.map((p) => `<div class="lg-item${invOpen === p.key ? ' open' : ''}">
         <button type="button" class="lg-row${invOpen === p.key ? ' open' : ''}" data-open="${esc(p.key)}" data-color="${p.color}" aria-expanded="${invOpen === p.key}">
           <span class="c-pos">${logoTile(p, 'sm')}<span class="lg-n"><b>${esc(shortName(p))}</b><span class="tsub">${sub(p)}</span></span></span>
-          <span class="c-pr">${eur(p.currentPrice, cur(p.priceCcy))}</span>
-          <span class="c-val"><b>${eur0(p.value, c)}</b></span>
-          <span class="c-pl ${sign(p.ppl)}"><span class="pl-a">${p.ppl >= 0 ? '+' : ''}${eur0(p.ppl, c)} · </span>${pct1(p.pplPct)}</span>
+          <span class="c-pr">${price(p)}</span>
+          <span class="c-val"><b>${posVal(p)}</b></span>
+          ${p.ppl == null ? '<span class="c-pl muted" title="Lucro por saber">–</span>'
+            : `<span class="c-pl ${sign(p.ppl)}"><span class="pl-a">${p.ppl >= 0 ? '+' : ''}${eur0(p.ppl, c)} · </span>${pct1(p.pplPct)}</span>`}
           <span class="c-w"><span class="lg-wbar"><span style="width:${w(p) / maxW * 100}%;background:${p.color}"></span></span>${f1(w(p))}%</span>
           <span class="c-sec">${esc(sectorShort(p.sector))}</span>
         </button>
-        ${invOpen === p.key ? rowDetail(p) : ''}`).join('')}
+        ${invOpen === p.key ? rowDetail(p) : ''}</div>`).join('')}
       </section>
       <aside class="card lg-rail${side ? ' has-ib' : ''}" aria-label="Distribuição">${side}<div class="lg-sect">${railHtml(order, tot, c, multi ? 'da carteira junta' : several ? 'desta conta' : 'da carteira')}</div></aside>
     </div>`;
@@ -2306,6 +2303,13 @@ function renderBroker() {
 // ---------- Investimentos: calendário de dividendos (das corretoras do separador, valores líquidos) ----------
 // Os meses passados vêm do histórico; os próximos são estimados no servidor (último valor por ação × ações de hoje).
 let dvData = null, dvLoading = false, dvView = 'next', dvSel = null, dvJump = false;
+// Num separador da Binance ou da Kraken não há dividendos nem rentabilidade para mostrar
+const onExchange = () => exchangeList().some((x) => x.id === invSel);
+// "Ver calendário" na Visão geral: se o separador guardado for o de uma exchange, volta a "Todas"
+function dvShow() {
+  if (onExchange()) { invSel = 'all'; renderBroker(); }
+  dvJump = true;
+}
 try { dvView = localStorage.getItem('dvView') || 'next'; } catch {}
 function setDvView(v) { dvView = v; dvSel = null; try { localStorage.setItem('dvView', v); } catch {} renderDividends(); }
 function setDvSel(ym) { dvSel = dvSel === ym ? null : ym; renderDividends(); }
@@ -2353,7 +2357,7 @@ const dvExpected = (v) => !v.expected12 && (v.unknownCount || v.lacking.length) 
 function renderDividends() {
   const el = document.getElementById('dvBody');
   const list = state ? brokerList() : [];
-  if (!list.length) { el.innerHTML = ''; return; }
+  if (!list.length || onExchange()) { el.innerHTML = ''; return; }
   if (!dvData && !dvLoading) loadDividends();
   const sel = list.some((b) => b.id === invSel) ? invSel : 'all';
   const d = dvData && !dvData.error && dvData.configured ? dvFor(dvData, list, sel) : dvData;
@@ -2433,7 +2437,7 @@ const monthYear = (iso) => `${MESES[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0,
 function renderReturns() {
   const el = document.getElementById('rtBody');
   const list = state ? brokerList() : [];
-  if (!state?.settings.t212.configured || invSel === 'ibkr' || !list.length) { el.innerHTML = ''; return; }
+  if (!state?.settings.t212.configured || invSel === 'ibkr' || onExchange() || !list.length) { el.innerHTML = ''; return; }
   const r = rtData[rtBench];
   if (!r && rtLoading !== rtBench) loadReturns(rtBench);
   const onlyT212 = list.some((b) => b.id === 'ibkr') ? 'Só Trading 212 · ' : 'Trading 212 · ';
@@ -2541,10 +2545,10 @@ document.getElementById('brokerBody').addEventListener('click', (e) => {
 function railGroups(order) {
   const by = {}, mode = pieMode === 'type' ? 'type' : 'sector';
   for (const p of order) {
-    const k = mode === 'type' ? (p.type === 'ETF' ? 'ETFs' : p.type === 'STOCK' ? 'Ações' : (p.type || 'Outros')) : (p.sector || 'Sem setor');
+    const k = mode === 'type' ? (p.type === 'ETF' ? 'ETFs' : p.type === 'STOCK' ? 'Ações' : p.coin ? 'Cripto' : (p.type || 'Outros')) : (p.sector || 'Sem setor');
     by[k] = (by[k] || 0) + (p.value || 0);
   }
-  const color = (k) => mode === 'type' ? (k === 'Ações' ? CAT.acoes.color : k === 'ETFs' ? CAT.etf.color : '#94a3b8') : (k === 'Ouro e matérias-primas' ? '#facc15' : sectorColor(k));
+  const color = (k) => mode === 'type' ? (k === 'Ações' ? CAT.acoes.color : k === 'ETFs' ? CAT.etf.color : k === 'Cripto' ? CAT.cripto.color : '#94a3b8') : (k === 'Ouro e matérias-primas' ? '#facc15' : sectorColor(k));
   return Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ k, v, color: color(k) }));
 }
 function railHtml(order, tot, c, scope = 'da carteira') {
@@ -2554,6 +2558,7 @@ function railHtml(order, tot, c, scope = 'da carteira') {
   const inTop = order.filter((p) => (p.sector || 'Sem setor') === topG.k);
   const note = typeMode
     ? `<span class="lg-note-t">Mistura.</span> ${esc(topG.k)} pesa ${pc(topG.v)}% do que tens investido.`
+    : onExchange() ? `<span class="lg-note-t">Maior moeda.</span> ${esc(shortName(topP))} vale ${pc(topP.value)}% ${scope}.` // numa exchange é tudo cripto: o setor não diz nada
     : !realSector(topG.k) ? `<span class="lg-note-t">Setores.</span> ${pc(topG.v)}% ${scope} ${topG.k === DIVERSE ? 'em ETFs diversificados' : 'sem setor conhecido'}.${realG ? ` O maior setor é ${esc(realG.k)}, com ${pc(realG.v)}%.` : ''}`
     : `<span class="lg-note-t${topG.v / tot > 0.5 ? ' warn' : ''}">Concentração.</span> ${esc(topG.k)} pesa ${pc(topG.v)}% ${scope}` +
       (inTop.length === 1 ? `, tudo em ${esc(inTop[0].short)}.` : `; ${esc(shortName(topP))} sozinha vale ${pc(topP.value)}%.`);
@@ -2569,50 +2574,55 @@ function railHtml(order, tot, c, scope = 'da carteira') {
 }
 
 // Coluna da direita, por cima dos setores.
-// Todas: valor e dinheiro livre de cada corretora (a IBKR com as moedas e o câmbio). Só a IBKR: o dinheiro moeda a moeda.
+// Todas: valor e dinheiro livre de cada corretora (com as moedas estrangeiras que tiver). Só a IBKR ou uma exchange: o dinheiro moeda a moeda.
 const CCY_NAME = { EUR: 'Euros', USD: 'Dólares', GBP: 'Libras', CHF: 'Francos suíços', CAD: 'Dólares canadianos', JPY: 'Ienes', HKD: 'Dólares de Hong Kong' };
 const ccySymbol = (c) => { try { return new Intl.NumberFormat('pt-PT', { style: 'currency', currency: c }).formatToParts(0).find((x) => x.type === 'currency').value; } catch { return c; } };
 function brokersBlock(v, list) {
-  const ib = v.shown.find((b) => b.id === 'ibkr');
-  const fxDay = ib ? ddmm(ib.d.fxDate || ib.d.statementDate) : '';
-  const foreign = ib ? (ib.d.cash || []).filter((x) => x.ccy !== 'EUR') : [];
-  const money = (x) => `<span class="${x.amount < 0 ? 'neg' : ''}">${eur(x.amount, x.ccy)}</span>`;
-  if (v.shown.length === 1 && ib) {
-    const rows = (ib.d.cash || []).map((x) => `<div class="cash-r"><span>${CCY_NAME[x.ccy] || x.ccy}</span><b>${money(x)}</b>${x.ccy === 'EUR' ? ''
-      : `<span class="tsub">≈ ${eur0(x.eur)} ao câmbio de ${fxDay}${x.eur ? ` (1 € = ${(x.amount / x.eur).toLocaleString('pt-PT', { minimumFractionDigits: 3, maximumFractionDigits: 3 })} ${esc(ccySymbol(x.ccy))})` : ''}</span>`}</div>`).join('');
-    return `<div class="ib-rail"><h2 class="lg-rail-t">Dinheiro na IBKR</h2>
+  const fxOn = (b) => b.id === 'ibkr' ? ` ao câmbio de ${ddmm(b.d.fxDate || b.d.statementDate)}` : ''; // as exchanges são avaliadas ao preço da leitura
+  const money = (x) => `<span class="${x.amount < 0 ? 'neg' : ''}">${/^[A-Z]{3}$/.test(x.ccy) ? eur(x.amount, x.ccy) : `${qtyM(x.amount)} ${esc(x.ccy)}`}</span>`;
+  if (v.shown.length === 1) {
+    const b = v.shown[0];
+    const rows = (b.d.cash || []).map((x) => `<div class="cash-r"><span>${CCY_NAME[x.ccy] || esc(x.ccy)}</span><b>${money(x)}</b>${x.ccy === 'EUR' ? ''
+      : `<span class="tsub">≈ ${eur0(x.eur)}${fxOn(b)}${x.eur ? ` (1 € = ${(x.amount / x.eur).toLocaleString('pt-PT', { minimumFractionDigits: 3, maximumFractionDigits: 3 })} ${esc(ccySymbol(x.ccy))})` : ''}</span>`}</div>`).join('');
+    return `<div class="ib-rail"><h2 class="lg-rail-t">Dinheiro na ${esc(b.name)}</h2>
       ${rows ? `<div class="cash">${rows}</div>` : ''}
-      <div class="ib-tot"><span>Total livre em euros</span><b>${eur0(ib.d.freeEUR ?? 0)}</b></div></div>`;
+      <div class="ib-tot"><span>Total livre em euros</span><b>${eur0(b.d.freeEUR ?? 0)}</b></div></div>`;
   }
-  const rows = list.map((b) => `<div class="ib-row"><span class="ib-tag">${b.tile}</span>
-      <span class="ib-rn"><b>${b.full}</b><span class="tsub ib-ok ${b.fresh.tone}">${b.fresh.long}</span></span>
-      <span class="ib-rv"><b>${b.ok ? eur0(b.d.totalEUR) : '–'}</b>${b.ok ? `<span class="tsub">${eur0(b.d.freeEUR ?? b.d.free ?? 0)} livres</span>` : ''}</span></div>`).join('');
-  const fxLine = foreign.length ? `<div class="ib-fx"><span class="tsub">Dinheiro na IBKR: ${(ib.d.cash || []).map(money).join(' e ')} (≈ ${eur0(foreign.reduce((s, x) => s + x.eur, 0))} ao câmbio de ${fxDay})</span></div>` : '';
-  return `<div class="ib-rail"><h2 class="lg-rail-t">Corretoras</h2>${rows}${fxLine}
-    <div class="ib-tot"><span>Dinheiro livre${v.shown.length === 2 ? ' nas duas' : ''}</span><b>${eur0(v.free)}</b></div></div>`;
+  const fxLine = (b) => {
+    const foreign = b.ok ? (b.d.cash || []).filter((x) => x.ccy !== 'EUR') : [];
+    return foreign.length ? `<div class="ib-fx"><span class="tsub">Dinheiro na ${esc(b.name)}: ${joinE(b.d.cash.map(money))} (≈ ${eur0(foreign.reduce((s, x) => s + x.eur, 0))}${fxOn(b)})</span></div>` : '';
+  };
+  const rows = list.map((b) => `<div class="ib-row" data-account="${b.id}"><span class="ib-tag">${esc(b.tile)}</span>
+      <span class="ib-rn"><b>${esc(b.full)}</b><span class="tsub ib-ok ${b.fresh.tone}">${b.fresh.long}</span></span>
+      <span class="ib-rv"><b>${b.ok ? eur0(b.d.totalEUR) : '–'}</b>${b.ok ? `<span class="tsub">${eur0(b.d.freeEUR ?? b.d.free ?? 0)} livres</span>` : ''}</span></div>${fxLine(b)}`).join('');
+  return `<div class="ib-rail"><h2 class="lg-rail-t">Corretoras</h2>${rows}
+    <div class="ib-tot"><span>Dinheiro livre nas ${numF(v.shown.length)}</span><b>${eur0(v.free)}</b></div></div>`;
 }
 
-// Linha aberta: onde está (se estiver nas duas corretoras), custo médio face ao preço, dividendos e o efeito no IRS se vendesses hoje
+// Linha aberta: onde está (se estiver em mais de uma corretora, e sempre nas moedas), custo médio face ao preço, dividendos e o efeito no IRS se vendesses hoje
 const DIV_SUB = { acumula: 'Não paga, reinveste' };
 function rowDetail(p) {
   const c = 'EUR', pc = cur(p.priceCcy), up = p.averagePrice == null || p.currentPrice >= p.averagePrice;
-  const split = p.parts && p.parts.length > 1;
+  const split = p.parts && (p.parts.length > 1 || p.coin);
   const d = p.dividend || { status: 'desconhecido' };
   const divTxt = d.status === 'paga' ? `${cap(d.freq || 'Paga')}${d.months ? ' · ' + d.months : ''}` : DIV_LABEL[d.status];
-  const taxNote = p.ppl < 0
+  const taxNote = p.coin ? 'As vendas de cripto não entram na estimativa de impostos da Moneta.' : p.ppl < 0
     ? `Se vendesses hoje, os ${eur0(p.ppl, c)} entravam no anexo J e compensavam mais-valias do mesmo ano.`
     : p.ppl > 0 ? `Se vendesses hoje, pagavas cerca de ${eur0(p.ppl * TAX, c)} (28% de ${eur0(p.ppl, c)}) no anexo J.` : 'Sem lucro nem prejuízo em aberto.';
   const parts = split ? `<div class="lg-split"><span class="tsub">Onde está</span>${p.parts.map((x) => {
-    const cm = x.averagePrice != null ? `custo médio ${eur(x.averagePrice, cur(x.priceCcy))}` : '';
-    return `<div class="lg-sp"><span class="ib-tag">${x.tile}</span>
-      <span>${fmtUn(x.quantity)} un.<span class="d-only">${cm ? ' · ' + cm : ''} <span class="tsub">· ${x.fresh}</span></span><span class="m-only"> · ${eur0(x.value, c)}</span></span>
-      <b class="sp-v d-only">${eur0(x.value, c)}</b><span class="sp-pl ${sign(x.ppl)}">${x.ppl >= 0 ? '+' : ''}${eur0(x.ppl, c)}</span>
-      <span class="sp-meta tsub m-only">${[cm, x.fresh].filter(Boolean).join(' · ')}</span></div>`;
+    const cm = p.coin ? `preço ${coinPrice(x.price)}` : x.averagePrice != null ? `custo ${eur(x.averagePrice, cur(x.priceCcy))}` : '';
+    const earn = x.earn > 0 ? `${x.earn >= x.quantity ? 'tudo' : qtyM(x.earn)} em Earn` : '';
+    const un = p.coin ? qtyM(x.quantity) : unM(x), val = p.coin ? posVal({ coin: p.coin, value: x.value }) : eur0(x.value, c);
+    return `<div class="lg-sp"><span class="ib-tag">${esc(x.tile)}</span>
+      <span class="sp-q">${un} un.<span class="d-only">${cm ? ' · ' + cm : ''}${earn ? `<span class="tsub">${earn}</span>` : ''}</span><span class="m-only"> · ${val}</span></span>
+      <b class="sp-v d-only">${val}</b><span class="sp-pl ${x.ppl == null ? 'muted' : sign(x.ppl)}">${x.ppl == null ? '–' : `${x.ppl >= 0 ? '+' : ''}${eur0(x.ppl, c)}`}</span>
+      <span class="sp-meta tsub m-only">${[cm, earn, x.fresh].filter(Boolean).join(' · ')}</span></div>`;
   }).join('')}</div>` : '';
+  const cost = p.coin ? '<b class="unk-v">por saber</b>' : `<b>${p.averagePrice != null ? eur(p.averagePrice, pc) : '–'}</b>${p.averagePrice ? `<span class="tsub ${up ? 'pos' : 'neg'}"><span class="d-only">preço </span>${pct1((p.currentPrice / p.averagePrice - 1) * 100)} ${up ? 'acima' : 'abaixo'}</span>` : ''}`;
   return `<div class="lg-detail${split ? ' has-split' : ''}">${parts}
-      <div><span class="tsub">Custo médio${split ? '<span class="d-only"> (junto)</span>' : ''}</span><b>${p.averagePrice != null ? eur(p.averagePrice, pc) : '–'}</b>${p.averagePrice ? `<span class="tsub ${up ? 'pos' : 'neg'}"><span class="d-only">preço </span>${pct1((p.currentPrice / p.averagePrice - 1) * 100)} ${up ? 'acima' : 'abaixo'}</span>` : ''}</div>
+      <div><span class="tsub">Custo médio${split && !p.coin ? '<span class="d-only"> (junto)</span>' : ''}</span>${cost}</div>
       <div><span class="tsub">Dividendos</span><b>${esc(divTxt)}</b>${DIV_SUB[d.status] ? `<span class="tsub d-only">${DIV_SUB[d.status]}</span>` : ''}</div>
-      <div class="lg-tax"><span class="tsub">Impostos</span><span>${taxNote}${split ? '<span class="d-only"> Cada corretora declara o seu lote, com o seu custo.</span>' : ''}</span></div>
+      <div class="lg-tax"><span class="tsub">Impostos</span><span>${taxNote}${split && !p.coin ? '<span class="d-only"> Cada corretora declara o seu lote com o seu custo.</span>' : ''}</span></div>
     </div>`;
 }
 
@@ -2627,7 +2637,7 @@ const SECTORS = {
   'Tecnologia': '#60a5fa', 'Saúde': '#2ecc8a', 'Financeiro': '#f5b84b', 'Energia': '#fb923c',
   'Utilities': '#22d3ee', 'Industrial': '#94a3b8', 'Consumo discricionário': '#f472b6', 'Consumo básico': '#a3e635',
   'Serviços de comunicação': '#a78bfa', 'Materiais': '#d6c7a1', 'Imobiliário': '#fb7185',
-  'Ouro e matérias-primas': '#facc15', 'Diversificado (ETF)': '#2dd4bf',
+  'Ouro e matérias-primas': '#facc15', 'Diversificado (ETF)': '#2dd4bf', 'Cripto': '#c084fc',
 };
 const sectorColor = (s) => SECTORS[s] || '#64748b';
 // ---------- Dividendos por posição (só leitura) ----------
@@ -3189,7 +3199,7 @@ function bindConnWizard() {
     connW.busy = true; renderLigacoes();
     try {
       const r = await api('/api/connections', { method: 'POST', body: { testId: connW.testId, label: connW.label } });
-      state = r; connSaved = r.savedId; connW = null; renderLigacoes(); if (sum) renderCrypto(); loadAll(true).catch(() => {});
+      state = r; connSaved = r.savedId; connW = null; renderLigacoes(); if (sum) renderBroker(); loadAll(true).catch(() => {});
     } catch (err) { Object.assign(connW, { busy: false, step: 2, error: err.message }); renderLigacoes(); }
   };
 }
@@ -3565,17 +3575,18 @@ function buildInbox() {
   if (free > 0 && rate > 0) add({ ic: I.shield, cls: 'orange', title: `O dinheiro livre${list.length > 1 ? ' na Trading 212' : ''} rende ~${eur0(free * rate / 100)} por ano`, sub: `${eur0(free)} a ${String(rate).replace('.', ',')}% · imposto de 28% sobre os juros`, tag: 'Juros', tagCls: 'blue',
     ask: `Como devo repartir o meu dinheiro livre na Trading 212${goal ? ' pelos meus objetivos' : ''}?` });
 
-  // Concentração, na carteira toda
-  const tot = positions.reduce((s, p) => s + (p.value || 0), 0);
+  // Concentração, na carteira toda de Investimentos, com a cripto
+  const held = groupPositions(invList().filter((b) => b.ok)).map((g) => groupRow(g, g.items)).sort((a, b) => b.value - a.value);
+  const tot = held.reduce((s, p) => s + (p.value || 0), 0);
   if (tot > 0) {
     const bySector = {};
-    for (const p of positions) if (realSector(p.sector)) bySector[p.sector] = (bySector[p.sector] || 0) + (p.value || 0);
+    for (const p of held) if (realSector(p.sector)) bySector[p.sector] = (bySector[p.sector] || 0) + (p.value || 0);
     const [topS, topV] = Object.entries(bySector).sort((a, b) => b[1] - a[1])[0] || ['', 0];
     if (topV / tot > 0.5) add({ ic: I.pie, cls: 'red', title: `${esc(topS)} é ${(topV / tot * 100).toFixed(0)}% da tua carteira`, sub: 'Mais de metade num só setor aumenta o risco', tag: 'Risco', tagCls: 'neg',
       ask: `${topS} representa ${(topV / tot * 100).toFixed(0)}% da minha carteira. Isso é concentração a mais? Que formas há de diversificar, sem me dizeres ações concretas para comprar?` });
-    const topP = positions.find((p) => p.sector !== DIVERSE); // um ETF diversificado grande não é uma posição a mais
+    const topP = held.find((p) => p.sector !== DIVERSE); // um ETF diversificado grande não é uma posição a mais
     if (topP && topP.value / tot > 0.15) add({ ic: I.pie, cls: '', title: `${esc(topP.short)} pesa ${(topP.value / tot * 100).toFixed(1).replace('.', ',')}% da carteira`, sub: esc(topP.name), tag: 'Carteira', tagCls: 'blue',
-      ask: `A ${topP.name} pesa ${(topP.value / tot * 100).toFixed(1).replace('.', ',')}% da minha carteira. É uma posição demasiado grande?` });
+      ask: `${topP.coin ? 'A minha posição em' : 'A'} ${topP.name} pesa ${(topP.value / tot * 100).toFixed(1).replace('.', ',')}% da minha carteira. É uma posição demasiado grande?` });
   }
 
   // Impostos: a mesma conta da página Impostos
@@ -4196,6 +4207,7 @@ function route() {
   if (changed) {
     window.scrollTo(0, 0);
     if (v === 'recursos' && state) renderResources();
+    if (v === 'investimentos') showInvTab();
     if (v === 'assistente' && state) renderAssistant();
     if (v === 'objetivos' && state) renderGoals();
     enterView(document.getElementById('v-' + v));

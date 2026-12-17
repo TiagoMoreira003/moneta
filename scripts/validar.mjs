@@ -434,24 +434,97 @@ async function validarDados({ browser, srv, size, ok, screenshots }) {
   await goTo('visao');
   await end('visao-dica');
 
-  // ---------- Cripto: Binance e Kraken ----------
+  // ---------- Binance e Kraken: em Investimentos são corretoras como as outras ----------
   const ONLY = { t212: false, ibkr: null, goals: [] };
-  const crRow = (s) => page.locator(`.cr-t tr[data-coin="${s}"]`);
+  const XSS = '<img id="xc" src="x">';
+  const LEDGER = [{ id: 'c1', type: 'cripto', name: 'Ledger (teste)', value: 900, updatedAt: new Date().toISOString() }];
+  const row = (key) => page.locator(`button.lg-row[data-open="${key}"]`);
+  const rowText = async (key) => (await row(key).innerText()).replace(/\s+/g, ' ');
+  const tab = (id) => page.locator(`.ib-tab[data-broker="${id}"]`);
+  const rows = () => page.locator('button.lg-row').count();
   const noNothing = (s) => !/Ainda não ligaste|Sem corretora|Liga uma corretora ou|Liga a tua conta|Sem ligação/.test(s);
+  const noCard = async (where) => ok(await page.locator('#cryptoBody, [class^="cr-"], .cr').count() === 0 && !(await page.locator('#v-investimentos h2').allInnerTexts()).some((x) => /^Cripto/.test(x))
+    && !/não mostra lucro nem prejuízo/.test(await text('#v-investimentos')), `${where}: não há secção, título nem cartão à parte para a cripto`);
 
-  w = at('cripto, só Binance');
+  // T212 3181,70 + IBKR 1238 + Binance 1169,43 + Kraken 550 = 6139; linhas: 5 das corretoras e 4 moedas
+  w = at('quatro corretoras');
+  await open('investimentos', { ex: [BINANCE, KRAKEN] });
+  const tabsTxt = (await page.locator('.ib-tab').allInnerTexts()).map((x) => x.replace(/\s+/g, ' '));
+  ok(tabsTxt.map((x) => x.match(/^(Todas|Trading 212|IBKR|Binance|Kraken)/)?.[1]).join() === 'Todas,Trading 212,IBKR,Binance,Kraken', `${w}: cinco separadores, por ordem`);
+  ok(/3 ?182 €/.test(tabsTxt[1]) && /1 ?238 €/.test(tabsTxt[2]) && /1 ?169 €.*há \d+ min/.test(tabsTxt[3]) && /550 €.*há \d+ min/.test(tabsTxt[4]), `${w}: cada separador com o valor e a frescura`);
+  ok(await text('#brokerMeta') === `4 corretoras · ${ALL_ROWS + 4} posições` && await rows() === ALL_ROWS + 4, `${w}: "Todas" tem as posições de todas`);
+  t = await text('#invTotals');
+  ok(/Valor total 6 ?139 €/.test(t) && /(Dinheiro livre|Livre) 1 ?175 €/.test(t), `${w}: o total e o dinheiro livre são a soma das quatro`);
+  ok(/Lucro em aberto · sem cripto/.test(t) && /Investido · sem cripto/.test(t), `${w}: o cabeçalho diz que lucro e investido são sem a cripto`);
+  ok(/4 ?964 €/.test(await text('.lg-cap')) && (size.isMobile || /das quatro corretoras/.test(await text('.lg-cap'))) && !/investidos/.test(await text('.lg-cap')), `${w}: a faixa soma todas e diz quantas são`);
+  t = await text('.lg-rail');
+  ok(/Binance Atualizado há \d+ min 1 ?169 € 40 € livres/.test(t) && /Kraken Atualizado há \d+ min 550 € 90 € livres/.test(t) && /Dinheiro livre nas quatro 1 ?175 €/.test(t), `${w}: o bloco "Corretoras" tem as quatro`);
+  ok(/Dinheiro na Kraken: 100,00.*≈ 90 €/.test(t), `${w}: os dólares da Kraken aparecem com o valor em euros`);
+  ok(/Cripto 1 ?589 € 32%/.test(t), `${w}: os setores incluem a cripto`);
+  await page.getByRole('tab', { name: 'Tipo', exact: true }).click();
+  ok(/Cripto 1 ?589 € 32%/.test(await text('.lg-rail .lg-groups')) && await page.locator('.lg-grp', { hasText: 'Cripto' }).locator('.lg-sq').evaluate((e) => getComputedStyle(e).backgroundColor) === 'rgb(251, 146, 60)', `${w}: os tipos também, com a cor fixa`);
+  await page.getByRole('tab', { name: 'Setor', exact: true }).click();
+  await noCard(w);
+  t = await rowText('c:ADA');
+  ok(await page.locator('button.lg-row[data-open^="c:ADA"]').count() === 1 && /Cardano Cripto · 1 ?500,00 un\. · 2 corretoras/.test(t) && /760 €/.test(t), `${w}: a mesma moeda em duas contas é uma linha`);
+  ok((await row('c:ADA').locator('.c-pl').innerText()).trim() === '–' && !/[+−]|\b0 €|NaN|null/.test(t), `${w}: "–" no lucro, sem zeros inventados`);
+  if (!size.isMobile) ok(/≈ 0,5067 €/.test(t) && /15,3%/.test(t) && / Cripto$/.test(t.trim()), `${w}: preço médio, peso e setor`);
+  if (!size.isMobile) ok(/0,0123 un\. · BIN/.test(await rowText('c:BTC')) && /0,0000081 €/.test(await rowText('c:SHIB')), `${w}: quantidades e preços pequenos não aparecem como zero`);
+  await row('c:ADA').click();
+  t = await text('.lg-detail');
+  ok(await page.locator('.lg-sp').count() === 2 && /Onde está BIN 1 ?000 un\..*500 €.*KRK 500 un\..*260 €/.test(t) && /250 em Earn/.test(t) && /tudo em Earn/.test(t), `${w}: "Onde está" com cada conta e o que está em Earn`);
+  ok(/Custo médio por saber/.test(t) && /Dividendos Não paga/.test(t) && /não entram na estimativa de impostos/.test(t) && !/28%|anexo J|lote/.test(t), `${w}: custo por saber, não paga dividendos e sem a frase dos 28%`);
+  await end('corretoras-quatro');
+  ok(await page.evaluate(() => [...document.querySelectorAll('.ib-tab')].every((b) => b.getBoundingClientRect().height >= 44 && b.scrollWidth <= b.clientWidth + 1)), `${w}: nenhum separador cortado, todos com 44 px`);
+  if (!size.isMobile) ok(await page.evaluate(() => { const b = document.querySelector('.ib-tabs'); return b.scrollWidth <= b.clientWidth + 1; }), `${w}: os cinco separadores cabem a 1440`);
+  // O último separador, com o teclado: fica à vista e com o foco
+  await tab('kraken').focus(); await page.keyboard.press('Enter');
+  ok(await page.evaluate(() => { const b = document.querySelector('.ib-tabs').getBoundingClientRect(), o = document.querySelector('.ib-tab.on').getBoundingClientRect(); return document.activeElement.dataset.broker === 'kraken' && o.left >= b.left - 1 && o.right <= b.right + 1; }), `${w}: o separador escolhido fica à vista e com o foco`);
+  await tab('binance').click();
+  t = await text('#invTotals');
+  ok(/Valor da conta 1 ?169 €/.test(t) && /Lucro em aberto por saber/.test(t) && /Investido por saber/.test(t) && !/sem cripto|%/.test(t), `${w}: no separador Binance, lucro e investido por saber`);
+  ok(await text('#brokerMeta') === 'Binance · 3 posições' && await rows() === 3 && /mais 500,00 na KRK/.test(await rowText('c:ADA')), `${w}: só as moedas da Binance, e diz o que está na Kraken`);
+  ok(/Maior moeda. Bitcoin vale 54,7% desta conta/.test(await text('.lg-note')) && await noteWarn() === 0, `${w}: numa exchange não avisa que é tudo cripto`);
+  ok(await page.locator('#dvBody').innerHTML() === '' && await page.locator('#rtBody').innerHTML() === '', `${w}: numa exchange não há dividendos nem rentabilidade`);
+  await end('corretoras-binance');
+  await goTo('visao');
+  ok(await text('#t212Title') === 'Trading 212', `${w}: com a Trading 212 ligada, o cartão da Visão geral é o dela`);
+  await page.locator('.dvs-link').click(); await page.waitForTimeout(200);
+  ok(await page.locator('#dividendos').isVisible() && await tab('all').getAttribute('aria-selected') === 'true', `${w}: "Ver calendário" volta a "Todas" se o separador era o de uma exchange`);
+
+  w = at('três corretoras');
+  await open('investimentos', { ex: [KRAKEN] });
+  ok(/^3 corretoras/.test(await text('#brokerMeta')) && /Dinheiro livre nas três/.test(await text('.lg-rail')), `${w}: os textos dizem três`);
+
+  w = at('mesmo símbolo');
+  const SOLAR = { ticker: 'SOL_EQ', short: 'SOL', name: 'Solaria Energia', type: 'STOCK', sector: 'Energia', quantity: 3, averagePrice: 10, currentPrice: 12, priceCcy: 'EUR', value: 36, ppl: 6, pplPct: 20, dividend: { status: 'nao' } };
+  await open('investimentos', { ex: [KRAKEN], brokerData: { ...FAKE_BROKER, positions: [...FAKE_POSITIONS, SOLAR] } });
+  ok(await row('p:SOL').count() === 1 && await row('c:SOL').count() === 1 && /Solaria.*36 €/.test(await rowText('p:SOL')) && /Solana.*200 €/.test(await rowText('c:SOL')), `${w}: a moeda SOL e a ação SOL são duas linhas`);
+
+  w = at('com e sem exchanges');
+  const strip = async (sel) => (await text(sel)).replace(/\d\d:\d\d/g, '').replace(/há \d+ min|agora/g, '').replace(/As vendas de cripto na .*? não entram nesta estimativa\. /, '');
+  const figures = async (extra) => {
+    const out = {};
+    await open('investimentos', { ...extra }); await page.locator('.rt-main').waitFor();
+    out.lucro = (await strip('#invTotals')).replaceAll(' · sem cripto', '').match(/Lucro em aberto.*Investido [\d\s.]+€/)?.[0] || '';
+    out.dividendos = await strip('#dvBody'); out.rentabilidade = await strip('#rtBody');
+    for (const id of ['t212', 'ibkr']) { await tab(id).click(); out[`separador ${id}`] = await strip('#invTotals') + await strip('.lg-body') + await strip('#dvBody') + await strip('#rtBody'); }
+    await goTo('impostos'); out.impostos = await strip('#taxBody');
+    await goTo('visao'); out['próximos dividendos'] = await strip('#nextDiv');
+    return out;
+  };
+  const bare = await figures({}), withEx = await figures({ ex: [BINANCE, KRAKEN] });
+  for (const k of Object.keys(bare)) ok(bare[k].length > 20 && bare[k] === withEx[k], `${w}: ${k} iguais`);
+
+  w = at('só Binance');
   await open('investimentos', { ...ONLY, ex: [BINANCE] });
   t = await text('#v-investimentos');
-  ok(await page.locator('.cr-t tbody tr').count() === 3 && noNothing(t), `${w}: três moedas e nada que diga que não há contas ligadas`);
-  ok(noNothing(await text('#banners')), `${w}: sem o aviso para ligar uma conta`);
-  t = await text('.cr-t');
-  ok(/0,01234567/.test(t) && /1 ?500 ?000,5/.test(t) && !/0,012345670/.test(t), `${w}: quantidades com as casas todas, sem zeros no fim`);
-  ok(/0,0000081/.test(t), `${w}: um preço muito pequeno não aparece como zero`);
-  ok(/250 em Earn/.test(await text('.cr-t tr[data-coin="ADA"]')) && await crRow('EUR').count() === 0, `${w}: diz o que está em Earn, e o dinheiro não é uma moeda`);
-  t = await text('#cryptoBody');
-  ok(/1 ?129 ?€ em cripto · mais 40 ?€ em dinheiro/.test(t) && /Lida há \d+ min/.test(t), `${w}: total em cripto, dinheiro à parte e a hora da leitura`);
-  ok(/não mostra lucro nem prejuízo/.test(t) && !/corretoras/.test(t), `${w}: explica porque não há lucro, sem falar de corretoras`);
-  ok(await page.locator('#dvBody').innerHTML() === '' && await page.locator('#rtBody').innerHTML() === '', `${w}: sem dividendos nem rentabilidade`);
+  ok(noNothing(t) && noNothing(await text('#banners')) && await page.locator('.ib-tab').count() === 0 && await rows() === 3, `${w}: a página completa, sem separadores e sem pedir uma ligação`);
+  ok(/Binance · 3 posições/.test(t) && /Valor da conta 1 ?169 €/.test(t) && /Lucro em aberto por saber/.test(t) && /Dinheiro na Binance.*40,00 €/.test(t) && /Cripto pesa 100% da carteira/.test(t), `${w}: totais, dinheiro e setores`);
+  ok(await page.locator('.lg-bar span').count() === 3 && await page.locator('#dvBody').innerHTML() === '' && await page.locator('#rtBody').innerHTML() === '', `${w}: faixa de pesos, sem dividendos nem rentabilidade`);
+  await noCard(w);
+  await row('c:BTC').click();
+  ok(/BIN 0,01234567 un\./.test(await text('.lg-detail')), `${w}: o detalhe tem a quantidade completa`);
   await end('cripto-binance');
   await goTo('visao');
   t = await text('#v-visao');
@@ -467,92 +540,88 @@ async function validarDados({ browser, srv, size, ok, screenshots }) {
   t = await text('.ai-sugs');
   ok(/Que peso tem a cripto/.test(t) && /Como está o meu património/.test(t) && !/carteira/.test(t), `${w}: as sugestões falam do que a pessoa tem`);
 
-  w = at('cripto, só Kraken');
+  w = at('só Kraken');
   await open('investimentos', { ...ONLY, ex: [KRAKEN] });
-  t = await text('#cryptoBody');
-  ok(/tudo em Earn/.test(t) && /Dinheiro: 100 USD/.test(t) && /90 ?€ em dinheiro/.test(t) && !/Binance/.test(t), `${w}: Earn por inteiro, dólares com o valor em euros`);
+  ok(/Dinheiro na Kraken Dólares 100,00.*≈ 90 €/.test(await text('.lg-rail')), `${w}: dinheiro em dólares com o valor em euros`);
   await end('cripto-kraken');
 
-  w = at('cripto, nas duas');
+  w = at('só Binance e Kraken');
   await open('investimentos', { ...ONLY, ex: [BINANCE, KRAKEN] });
-  t = await text('.cr-t tr[data-coin="ADA"]');
-  ok(await crRow('ADA').count() === 1 && /1 ?500/.test(t) && /Binance: 1 ?000, 250 em Earn/.test(t) && /Kraken: 500, tudo em Earn/.test(t) && /760,00/.test(t), `${w}: a mesma moeda é uma linha, com a parte de cada conta`);
-  ok(/≈ 0,50/.test(t), `${w}: com preços diferentes, mostra a média`);
-  ok(/1 ?169/.test(await text('[data-exchange="binance"]')) && /550/.test(await text('[data-exchange="kraken"]')), `${w}: subtotal por conta`);
+  ok(await text('#brokerMeta') === '2 corretoras · 4 posições' && await page.locator('.ib-tab').count() === 3 && /Lucro em aberto por saber/.test(await text('#invTotals')), `${w}: os mesmos separadores, com o lucro por saber`);
   await end('cripto-duas');
 
-  w = at('cripto, com corretoras');
-  const strip = async (sel) => (await text(sel)).replace(/\d\d:\d\d/g, '').replace(/As vendas de cripto na .*? não entram nesta estimativa\. /, '');
-  const figures = async (extra) => {
-    const out = {};
-    await open('investimentos', { ...extra }); await page.locator('.rt-main').waitFor();
-    out.totais = await strip('#invTotals'); out.dividendos = await strip('#dvBody'); out.rentabilidade = await strip('#rtBody'); out.posicoes = await strip('#brokerBody');
-    await goTo('impostos'); out.impostos = await strip('#taxBody');
-    return out;
-  };
-  const bare = await figures({}), withEx = await figures({ ex: [BINANCE, KRAKEN] });
-  for (const k of Object.keys(bare)) ok(bare[k].length > 20 && bare[k] === withEx[k], `${w}: ${k} iguais com e sem cripto ligada`);
+  // Dicas: a concentração é a da página Investimentos; dividendos e impostos continuam só com as corretoras
+  w = at('dicas com cripto');
+  const BIG = fakeEx('binance', [coin('BTC', 0.2, 50000)]);
+  await open('assistente', { ...OWN, ex: [BIG] });
+  t = await tips();
+  ok(/Cripto é 75% da tua carteira/.test(t) && /BTC pesa 74,8%/.test(t), `${w}: a concentração conta com a cripto`);
   await goTo('investimentos');
-  ok(/à parte dos totais das corretoras/.test(await text('#cryptoBody')) && await page.locator('.ib-tab').count() === 3, `${w}: o cartão diz que é à parte, e os separadores das corretoras não mudam`);
-  await end('cripto-corretoras');
-  await goTo('visao');
-  ok(await text('#t212Title') === 'Trading 212', `${w}: com a Trading 212 ligada, o cartão da Visão geral é o dela`);
+  ok(/Cripto pesa 74,8%/.test(await text('.lg-note')) && /BTC 74,8%/.test(await text('.lg-cap')), `${w}: é o mesmo peso que a página mostra`);
 
-  w = at('cripto, erro');
-  const XSS = '<img id="xc" src="x">';
+  w = at('exchange com erro');
   await open('investimentos', { ...ONLY, ex: [{ id: 'binance', name: 'Binance', error: `Pedido recusado ${XSS}` }] });
   t = await text('#banners');
   ok(/Não foi possível ler a Binance/.test(t) && /Pedido recusado/.test(t) && /não inclui a cripto da Binance/.test(t) && await page.locator('#xc').count() === 0, `${w}: o aviso diz a causa e o efeito, sem interpretar HTML`);
-  ok(/Sem dados da Binance/.test(await text('#cryptoBody')) && !/0 ?€/.test(await text('#cryptoBody')), `${w}: o cartão não mostra um zero`);
+  ok(/Sem dados da Binance/.test(await text('#brokerBody')) && !/\d ?€/.test(await text('#v-investimentos')), `${w}: a página não mostra um zero`);
   await end('cripto-erro');
   await goTo('visao');
   ok(/Não foi possível ler a Binance/.test(await text('#t212Mini')), `${w}: a Visão geral também diz`);
-  await open('investimentos', { ...ONLY, ex: [{ id: 'binance', name: 'Binance', error: 'sem rede' }, KRAKEN] });
-  ok(/A Binance não entra neste total/.test(await text('#cryptoBody')) && /Sem dados/.test(await text('[data-exchange="binance"]')) && await crRow('SOL').count() === 1, `${w}: uma falha não esconde a outra conta`);
+  await open('investimentos', { ex: [{ id: 'binance', name: 'Binance', error: 'sem rede' }, KRAKEN] });
+  ok(await tab('binance').locator('.ib-n.err').count() === 1 && /sem dados/.test(await text('.ib-tab[data-broker="binance"]')) && !/€/.test(await text('.ib-tab[data-broker="binance"]')), `${w}: bolinha vermelha e "sem dados", sem valor`);
+  ok(/^3 corretoras/.test(await text('#brokerMeta')) && /Sem dados/.test(await text('[data-account="binance"]')) && await row('c:SOL').count() === 1, `${w}: uma falha não esconde as outras contas`);
+  ok((await text('#v-investimentos')).split('sem rede').length === 1, `${w}: o erro só aparece no aviso do topo`);
   await end('cripto-erro-uma');
+  await tab('binance').click();
+  ok(/Sem dados da Binance/.test(await text('#brokerBody')) && !/A ler/.test(await text('#brokerBody')), `${w}: o separador dela diz que não há dados`);
 
-  w = at('cripto, valores guardados');
-  await open('investimentos', { ...ONLY, ex: [{ ...BINANCE, stale: true, error: 'A Binance não respondeu.', at: new Date(Date.now() - 5 * 36e5).toISOString() }] });
-  t = await text('#cryptoBody');
-  ok(/Valores da Binance guardados há 5 h/.test(t) && /não respondeu/.test(t) && await page.locator('[data-exchange="binance"] .ib-ok.warn').count() === 1 && await crRow('BTC').count() === 1, `${w}: mostra os valores, a idade e o motivo`);
+  w = at('exchange com valores guardados');
+  await open('investimentos', { ex: [{ ...BINANCE, stale: true, error: 'A Binance não respondeu.', at: new Date(Date.now() - 5 * 36e5).toISOString() }] });
+  t = await text('#crNote');
+  ok(/Valores da Binance guardados há 5 h/.test(t) && /não respondeu/.test(t) && await tab('binance').locator('.ib-n.warn').count() === 1 && /há 5 h/.test(await text('.ib-tab[data-broker="binance"]')) && await row('c:BTC').count() === 1, `${w}: mostra os valores, a idade, o motivo e a bolinha âmbar`);
   ok(!/Binance/.test(await text('#banners')), `${w}: sem aviso vermelho no topo`);
   await page.getByRole('button', { name: 'Ler outra vez' }).focus(); await page.keyboard.press('Enter');
   await page.waitForTimeout(250);
   ok(await page.getByRole('button', { name: 'Ler outra vez' }).isEnabled(), `${w}: "Ler outra vez" volta a ficar ativo (teclado)`);
   await end('cripto-guardados');
+  await tab('t212').click();
+  ok(await page.locator('#crNote').count() === 0, `${w}: no separador da Trading 212 o aviso não aparece`);
 
-  w = at('cripto, por ler');
+  w = at('exchange por ler');
   await open('investimentos', { ...ONLY, exKeys: ['kraken'], ex: [] });
-  ok(/A ler a Kraken…/.test(await text('#cryptoBody')), `${w}: antes da primeira leitura diz que está a ler`);
+  ok(/A ler a Kraken…/.test(await text('#brokerBody')), `${w}: antes da primeira leitura diz que está a ler`);
+  await open('investimentos', { exKeys: ['kraken'], ex: [] });
+  ok(/a ler…/.test(await text('.ib-tab[data-broker="kraken"]')) && await rows() === ALL_ROWS, `${w}: com outras corretoras, só o separador dela espera`);
 
-  w = at('cripto, sem preço e em falta');
-  await open('investimentos', { ...ONLY, ex: [{ ...BINANCE, unpriced: [{ asset: 'ZZZ', qty: 12.5 }, { asset: XSS, qty: 1 }], missing: ['funding', 'earn'] }] });
-  t = await text('#cryptoBody');
-  ok(/Sem preço, fora do total 12,5 ZZZ/.test(t) && await page.locator('#xc').count() === 0, `${w}: lista as moedas sem preço, sem interpretar HTML`);
-  ok(/carteira Funding da Binance.*não está no total/.test(t) && /Earn da Binance.*pode faltar/.test(t), `${w}: explica as partes por ler`);
+  w = at('exchange, sem preço e em falta');
+  await open('investimentos', { ex: [{ ...BINANCE, unpriced: [{ asset: 'ZZZ', qty: 12.5 }, { asset: XSS, qty: 1 }], missing: ['funding', 'earn'] }] });
+  t = await text('#crNote');
+  ok(/Sem preço, fora do total: 12,5 ZZZ e 1/.test(t) && await page.locator('#xc').count() === 0, `${w}: lista as moedas sem preço, sem interpretar HTML`);
+  ok(/Por ler na Binance: a carteira Funding e o Earn\..*pode faltar no total/.test(t) && await page.locator('#brokerBody .banner').count() === 1, `${w}: explica as partes por ler, num só aviso`);
   await end('cripto-sem-preco');
 
-  w = at('cripto, conta vazia');
+  w = at('exchange vazia');
   await open('investimentos', { ...ONLY, ex: [fakeEx('kraken', [])] });
-  ok(/Não há cripto na Kraken/.test(await text('#cryptoBody')), `${w}: diz que a conta está vazia`);
+  ok(/Sem moedas na Kraken/.test(await text('#brokerBody')), `${w}: diz que a conta está vazia`);
   await end('cripto-vazia');
 
-  w = at('cripto, muitas moedas');
-  await open('investimentos', { ...ONLY, ex: [fakeEx('binance', Array.from({ length: 40 }, (_, i) => coin(`MOEDACOMPRIDA${i}`, 123456789.12345678 + i, 0.00001234)), { unpriced: Array.from({ length: 20 }, (_, i) => ({ asset: `ZZ${i}`, qty: i + 1 })) })] });
-  ok(await page.locator('.cr-t tbody tr').count() === 12, `${w}: mostra as 12 maiores`);
+  w = at('exchange, muitas moedas');
+  await open('investimentos', { ex: [fakeEx('binance', [...Array.from({ length: 80 }, (_, i) => coin(`MOEDACOMPRIDA${i}`, 123456789.12345678 + i, 0.00001234)), coin('PO', 0.00001234, 100)], { unpriced: Array.from({ length: 20 }, (_, i) => ({ asset: `ZZ${i}`, qty: i + 1 })) })] });
+  ok(await rows() === ALL_ROWS + 81 && /20 moedas sem preço/.test(await text('#crNote')), `${w}: todas na tabela, e as sem preço resumidas`);
+  ok(/< 0,01 €/.test(await rowText('c:PO')), `${w}: um saldo minúsculo não aparece como 0 €`);
+  await row('c:MOEDACOMPRIDA0').click();
   await end('cripto-muitas');
-  await page.locator('#crMore').focus(); await page.keyboard.press('Enter');
-  ok(await page.locator('.cr-t tbody tr').count() === 40 && await page.evaluate(() => document.activeElement?.id) === 'crMore', `${w}: "Mostrar mais" abre as restantes e guarda o foco`);
 
   w = at('cripto, modo privado');
-  await open('investimentos', { ...ONLY, ex: [{ ...BINANCE, unpriced: [{ asset: 'ZZZ', qty: 12.5 }] }, KRAKEN], assets: [{ id: 'c1', type: 'cripto', name: 'Ledger (teste)', value: 900, updatedAt: new Date().toISOString() }] });
+  await open('investimentos', { ...ONLY, ex: [{ ...BINANCE, unpriced: [{ asset: 'ZZZ', qty: 12.5 }] }, KRAKEN], assets: LEDGER });
+  await row('c:ADA').click();
   await page.evaluate(() => document.getElementById('btnPrivacy').click());
   const bareNumbers = await page.evaluate(() => {
-    const c = document.getElementById('cryptoBody').cloneNode(true);
-    c.querySelectorAll('.m').forEach((m) => m.remove());
-    return c.textContent.replace(/há \d+ min/g, "").match(/\d[\d.,]*/g) || [];
+    const c = document.getElementById('v-investimentos').cloneNode(true);
+    c.querySelectorAll('.m, #brokerMeta').forEach((m) => m.remove());
+    return c.textContent.replace(/há \d+ min|\d+ posições|· \d+ corretoras|[\d,]+%|5 maiores|1 € =/g, '').match(/\d[\d.,]*/g) || [];
   });
-  ok(bareNumbers.length === 0 && await page.locator('#cryptoBody .m').first().evaluate((e) => getComputedStyle(e).filter !== 'none'), `${w}: esconde valores e quantidades (à vista: ${bareNumbers.join(' ') || 'nada'})`);
+  ok(bareNumbers.length === 0 && await page.locator('#brokerBody .m').first().evaluate((e) => getComputedStyle(e).filter !== 'none'), `${w}: esconde valores e quantidades (à vista: ${bareNumbers.join(' ') || 'nada'})`);
   await end('cripto-privado');
   await page.evaluate(() => document.getElementById('btnPrivacy').click());
 
@@ -564,9 +633,9 @@ async function validarDados({ browser, srv, size, ok, screenshots }) {
   ok(await page.locator('#dlgAsset').evaluate((d) => d.open) && await page.locator('#fAsset [name="name"]').inputValue() === 'Ledger (teste)', `${w}: "Ver o registo" abre o registo certo`);
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'É outra cripto' }).focus(); await page.keyboard.press('Enter');
-  ok(await page.locator('#crDup').count() === 0 && await page.evaluate(() => document.activeElement?.id) === 'crT', `${w}: "É outra cripto" fecha o aviso e o foco segue para o cartão`);
-  await open('investimentos', { assets: [{ id: 'c1', type: 'cripto', name: 'Ledger (teste)', value: 900, updatedAt: new Date().toISOString() }] });
-  ok(await page.locator('#crDup').count() === 0 && await page.locator('.cr').count() === 0, `${w}: sem conta de cripto ligada não há aviso nem cartão`);
+  ok(await page.locator('#crDup').count() === 0 && await page.evaluate(() => document.activeElement?.tagName) === 'H1', `${w}: "É outra cripto" fecha o aviso e o foco segue para o título`);
+  await open('investimentos', { assets: LEDGER });
+  ok(await page.locator('#crDup').count() === 0, `${w}: sem conta de cripto ligada não há aviso`);
 
   w = at('nada ligado');
   await open('investimentos', ONLY);
@@ -713,7 +782,7 @@ export async function validar({ screenshots = true } = {}) {
           const allColors = await colors();
           // A linha partilhada (CCC) abre com a divisão por corretora
           const sharedRow = page.locator('button.lg-row[data-open="p:XX0000000CCC"]');
-          ok(await sharedRow.count() === 1 && /T212 e IBKR/.test(await sharedRow.innerText()), `${where}: CCC aparece numa só linha, "T212 e IBKR"`);
+          ok(await sharedRow.count() === 1 && /2 corretoras/.test(await sharedRow.innerText()), `${where}: CCC aparece numa só linha, "2 corretoras"`);
           if (await sharedRow.count()) {
             await sharedRow.click();
             const det = await page.locator('.lg-detail').textContent();
@@ -730,7 +799,7 @@ export async function validar({ screenshots = true } = {}) {
           ok(/mais 5,25 na T212/.test(await page.locator('button.lg-row[data-open="p:XX0000000CCC"]').innerText()), `${where}: na IBKR, CCC diz "mais 5,25 na T212"`);
           const ibText = await page.locator('#brokerBody').textContent();
           ok(/Preço \(fecho\)/.test(ibText) && /Dinheiro na IBKR/.test(ibText) && /Dólares/.test(ibText), `${where}: IBKR com "Preço (fecho)" e o dinheiro moeda a moeda`);
-          ok(await page.locator('.ib-tab[data-broker="ibkr"] .ib-s.warn, .ib-tab[data-broker="ibkr"] .ib-s.err').count() === 0, `${where}: extrato de ontem com a bolinha verde`);
+          ok(await page.locator('.ib-tab[data-broker="ibkr"] .ib-n.warn, .ib-tab[data-broker="ibkr"] .ib-n.err').count() === 0, `${where}: extrato de ontem com a bolinha verde`);
           const tones = await page.evaluate(() => {
             const d = new Date(Date.now() - 10 * 864e5), iso = ymdLocal(d);
             return [brokerFresh({ id: 'ibkr', ok: true, d: { statementDate: iso } }).tone, brokerFresh({ id: 'ibkr', ok: false, d: { error: 'x' } }).tone,

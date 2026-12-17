@@ -4,6 +4,11 @@ All notable changes to Moneta. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+### Bug Fixes
+
+- **investments:** Binance and Kraken use the same page as every other broker, with their own tabs, and count in the totals, weights, positions and sectors. The separate crypto card is gone.
+- **investments:** quantities are hidden in privacy mode for every broker.
+
 ### Features
 
 - **site:** a short opening on the website: the title is written, then the net worth screenshot rises into place. It is skipped with reduced motion. ([#24])
