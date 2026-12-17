@@ -6,7 +6,7 @@ All notable changes to Moneta. The format follows [Keep a Changelog](https://kee
 
 ### Features
 
-- **site:** a short opening on the website: the title is written, then the net worth screenshot rises into place. It is skipped with reduced motion.
+- **site:** a short opening on the website: the title is written, then the net worth screenshot rises into place. It is skipped with reduced motion. ([#24])
 
 ## [0.4.0] - 2026-12-17
 
@@ -120,3 +120,4 @@ First release: net worth, Trading 212 investments, tax estimate, PPR, goals, ass
 [#18]: https://github.com/TiagoMoreira003/moneta/pull/18
 [#20]: https://github.com/TiagoMoreira003/moneta/pull/20
 [#22]: https://github.com/TiagoMoreira003/moneta/pull/22
+[#24]: https://github.com/TiagoMoreira003/moneta/pull/24
