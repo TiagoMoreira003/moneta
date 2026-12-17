@@ -4,10 +4,14 @@ All notable changes to Moneta. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-17
+
+**To update:** run `git pull` and `npm ci`, then restart Moneta.
+
 ### Bug Fixes
 
-- **investments:** the account bar always stays on one row. On a computer, accounts that do not fit move to a "Mais" button that opens a list; on a phone the bar slides and fades where there is more.
-- **overview:** the overview shows every connected account. The "Trading 212" card is now "Corretoras", with the value, freshness and open profit of each account, and "Património líquido" lists every place your money is, adding up to your assets.
+- **investments:** the account bar always stays on one row. On a computer, accounts that do not fit move to a "Mais" button that opens a list; on a phone the bar slides and fades where there is more. ([#27])
+- **overview:** the overview shows every connected account. The "Trading 212" card is now "Corretoras", with the value, freshness and open profit of each account, and "Património líquido" lists every place your money is, adding up to your assets. ([#27])
 
 ## [0.4.1] - 2026-12-17
 
@@ -113,7 +117,8 @@ All notable changes to Moneta. The format follows [Keep a Changelog](https://kee
 
 First release: net worth, Trading 212 investments, tax estimate, PPR, goals, assistant and resources, in a local app.
 
-[Unreleased]: https://github.com/TiagoMoreira003/moneta/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/TiagoMoreira003/moneta/compare/v0.4.2...HEAD
+[0.4.2]: https://github.com/TiagoMoreira003/moneta/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/TiagoMoreira003/moneta/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/TiagoMoreira003/moneta/compare/v0.3.2...v0.4.0
 [0.3.2]: https://github.com/TiagoMoreira003/moneta/compare/v0.3.1...v0.3.2
@@ -137,3 +142,4 @@ First release: net worth, Trading 212 investments, tax estimate, PPR, goals, ass
 [#22]: https://github.com/TiagoMoreira003/moneta/pull/22
 [#24]: https://github.com/TiagoMoreira003/moneta/pull/24
 [#25]: https://github.com/TiagoMoreira003/moneta/pull/25
+[#27]: https://github.com/TiagoMoreira003/moneta/pull/27
