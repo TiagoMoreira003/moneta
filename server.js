@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const calc = require('./lib/calc');
+const cripto = require('./lib/cripto');
 const ibkrReport = require('./lib/ibkr');
 const localllm = require('./lib/localllm');
 const secrets = require('./lib/secrets');
@@ -71,7 +72,7 @@ let data = load();
 // ---------- Chaves API (várias por plataforma) ----------
 // data.keys = [{ id, platform, label, env, key, secret, createdAt, updatedAt }]
 // data.activeKeys = { trading212: id }  → a chave que a app usa
-const PLATFORMS = { trading212: 'Trading 212', ibkr: 'Interactive Brokers', anthropic: 'Anthropic (Claude)', gemini: 'Google Gemini', local: 'Modelo local' };
+const PLATFORMS = { trading212: 'Trading 212', ibkr: 'Interactive Brokers', ...cripto.NAMES, anthropic: 'Anthropic (Claude)', gemini: 'Google Gemini', local: 'Modelo local' };
 const AI_PROVIDERS = ['anthropic', 'gemini', 'local'];
 // Qual dos modelos responde no assistente: o último escolhido, desde que tenha chave
 function aiProvider() {
@@ -80,6 +81,8 @@ function aiProvider() {
   return AI_PROVIDERS.find((p) => activeKey(p)) || null;
 }
 const BROKERS = ['trading212', 'ibkr'];
+// À parte das corretoras: dividendos, IRS e rentabilidade só olham para BROKERS
+const { EXCHANGES } = cripto;
 data.keys ||= [];
 data.goals ||= []; // [{ id, name, kind, target, saved, monthly, deadline 'AAAA-MM', note, primary, alloc }]
 // alloc: euros de cada fonte de dinheiro postos neste objetivo. Fontes: "t212" (dinheiro livre na Trading 212)
@@ -372,7 +375,7 @@ let fx = { rates: { EUR: 1 }, at: 0, ok: false };
 async function getRates() {
   if (fx.ok && Date.now() - fx.at < 3600_000) return fx.rates;
   try {
-    const r = await fetch('https://api.frankfurter.app/latest?base=EUR');
+    const r = await fetch('https://api.frankfurter.app/latest?base=EUR', { signal: AbortSignal.timeout(15_000) });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const j = await r.json();
     fx = { rates: { ...j.rates, EUR: 1 }, at: Date.now(), ok: true, date: j.date || null };
@@ -446,7 +449,16 @@ async function ibkrFlex(cred) {
   return xml;
 }
 
-const CONN_TESTS = { trading212: testTrading212, ibkr: testIbkr };
+// ---------- Binance e Kraken (só leitura) ----------
+const NO_SECRET = 'Falta o segredo da chave.';
+const exchangeStore = cripto.open({ file: path.join(DATA_DIR, 'cripto-cache.json'), getRates });
+// Uma entrada por exchange ligada
+function getExchanges(force = false) {
+  return Promise.all(EXCHANGES.filter((id) => activeKey(id)).map((id) => exchangeStore.get(id, activeKey(id), force)));
+}
+const exchangeOk = (x) => Boolean(x.items); // leitura de agora ou a última guardada
+
+const CONN_TESTS = { trading212: testTrading212, ibkr: testIbkr, ...Object.fromEntries(EXCHANGES.map((id) => [id, (cred) => exchangeStore.test(id, cred)])) };
 
 let accountInfo = null;
 let instruments = null; // ticker -> { name, currencyCode, type }
@@ -806,7 +818,7 @@ const enriched = () => data.assets.map(enrich);
 const LIABILITY = new Set(['divida']);
 
 async function summary() {
-  const [broker, ibkr] = await Promise.all([getBroker(), getIbkr()]);
+  const [broker, ibkr, exchanges] = await Promise.all([getBroker(), getIbkr(), getExchanges()]);
   const byCat = {};
   let assetsTotal = 0, liabilities = 0;
   for (const a of enriched()) {
@@ -836,18 +848,27 @@ async function summary() {
     }
     assetsTotal += bEUR;
   }
+  for (const x of exchanges.filter(exchangeOk)) {
+    const coins = x.totalEUR - x.freeEUR;
+    if (coins) byCat.cripto = (byCat.cripto || 0) + coins;
+    if (x.freeEUR) byCat.emergencia = (byCat.emergencia || 0) + x.freeEUR;
+    assetsTotal += x.totalEUR;
+  }
   const net = assetsTotal - liabilities;
 
   // Guarda uma fotografia diária (substitui a de hoje)
   const today = new Date().toISOString().slice(0, 10);
   const snap = { date: today, net: round(net), assets: round(assetsTotal), liabilities: round(liabilities), byCat: mapRound(byCat) };
   const last = data.history[data.history.length - 1];
-  if (last && last.date === today) data.history[data.history.length - 1] = snap;
-  else data.history.push(snap);
+  // Uma exchange ligada que ainda não se conseguiu ler faria o gráfico descer sem razão: hoje fica sem fotografia
+  if (exchanges.every(exchangeOk)) {
+    if (last && last.date === today) data.history[data.history.length - 1] = snap;
+    else data.history.push(snap);
+  }
   recordGoalHistory(); // e o valor de cada objetivo nesse dia
   save();
 
-  return { currency: BASE_CCY, net, assetsTotal, liabilities, byCat, broker, ibkr, history: data.history };
+  return { currency: BASE_CCY, net, assetsTotal, liabilities, byCat, broker, ibkr, exchanges, history: data.history };
 }
 const round = (n) => Math.round(n * 100) / 100;
 const mapRound = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, round(v)]));
@@ -868,6 +889,7 @@ function publicState() {
       // O modelo local não tem segredos: o endereço e o nome do modelo podem ir para a página
       ...(k.platform === 'local' ? { baseUrl: k.key, model: k.secret } : {}) })),
     brokers: BROKERS,
+    exchanges: EXCHANGES,
     aiProviders: AI_PROVIDERS,
     aiProvider: aiProvider(),
     secretStore: { kind: vault.kind, label: vault.label },
@@ -886,6 +908,12 @@ function forgetIbkrAccount(keyId) {
 function resetBroker() {
   accountInfo = null; brokerCache = null; instruments = null; hist = null;
   ibkrCache = null; ibkrErr = null; ibkrHistErr = null; ibkrLoading = null; try { fs.unlinkSync(IBKR_FILE); } catch {}
+}
+
+// Mudar a chave de uma exchange não mexe nas corretoras, nem o contrário
+function resetPlatform(platform) {
+  if (EXCHANGES.includes(platform)) exchangeStore.reset(platform);
+  else resetBroker();
 }
 
 // ---------- Histórico da Trading 212: vendas, dividendos e juros (para estimar o IRS) ----------
@@ -1190,6 +1218,7 @@ Como responder:
 - Responde com números concretos (formato português: 1.234,56 €).
 - Se faltar um dado para responder bem, diz qual e onde se preenche na app (Definições, Poupança, Impostos…).
 - Parágrafos curtos; listas quando ajudam. Evita tabelas grandes. Não repitas os dados todos: usa só os relevantes. Não uses travessões (o carácter —); usa vírgulas, dois pontos ou parênteses.
+- Cripto: os saldos da Binance e da Kraken contam no património, mas as vendas de cripto não entram na estimativa de impostos da app, e a app não sabe o lucro nem a rentabilidade delas. Se a pergunta tocar nisso, avisa.
 - A app é só de leitura: não executas ordens nem alteras dados. Se for útil, diz o que o utilizador pode fazer na app.
 
 Contexto fiscal português que deves ter presente (confirma sempre no Portal das Finanças quando o assunto é decisivo):
@@ -1205,6 +1234,12 @@ function ageOnJan1(year) {
   if (bd) return year - Number(bd.slice(0, 4)) - (bd.slice(5) === '01-01' ? 0 : 1);
   return by ? year - by - 1 : null;
 }
+function exchangeLine(x) {
+  if (!exchangeOk(x)) return `${x.name}: ligada, mas fora dos totais porque não foi possível ler os saldos. ${x.error}`;
+  const notes = [x.stale && `última leitura a ${x.at.slice(0, 16).replace('T', ' ')} UTC`, x.unpriced.length && `${x.unpriced.length} ativo(s) sem preço, fora do total`,
+    x.missing.length && `por ler: ${x.missing.join(', ')}`].filter(Boolean);
+  return [`${x.name} (já incluída nos totais): ${fmt(x.totalEUR)}, dos quais ${fmt(x.freeEUR)} em dinheiro`, ...notes].join('; ');
+}
 async function financialSummary() {
   const s = await summary();
   const year = new Date().getFullYear();
@@ -1214,6 +1249,7 @@ async function financialSummary() {
     `Idade a 1 de janeiro de ${year}: ${age ?? 'desconhecida'}${data.settings.birthDate || age == null ? '' : ' (só se conhece o ano de nascimento)'}`,
     `Património líquido: ${fmt(s.net)} (ativos ${fmt(s.assetsTotal)}, passivos ${fmt(s.liabilities)})`,
     'Distribuição: ' + (Object.entries(s.byCat).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${fmt(v)} (${(v / s.assetsTotal * 100).toFixed(1)}%)`).join('; ') || 'sem ativos'),
+    ...s.exchanges.map(exchangeLine),
   ].join('\n');
 }
 
@@ -1239,15 +1275,14 @@ function taxCoverage(e) {
     interactiveBrokers: e.ibkr ? { missing: e.ibkr.missing.map((m) => names[m]), from: e.ibkr.from, to: e.ibkr.to, partialYear: e.ibkr.partial, error: e.ibkr.error } : { connected: false },
   };
 }
-async function brokerPositions() {
-  const s = await summary();
+function brokerPositions(s) {
   return [s.broker, s.ibkr].flatMap((b, i) => brokerOk(b) ? b.positions.map((p) => ({ p, b, broker: BROKER_NAMES[i] })) : []);
 }
 
 const ASSISTANT_TOOLS = [
   {
     name: 'get_overview',
-    description: 'Totais do património, distribuição por categoria, resumo de cada corretora e lista dos ativos e passivos manuais.',
+    description: 'Totais do património, distribuição por categoria, resumo de cada corretora e de cada exchange de cripto ligada (Binance, Kraken) e lista dos ativos e passivos manuais.',
     schema: { type: 'object', properties: {} },
     async run() {
       const s = await summary();
@@ -1257,26 +1292,37 @@ const ASSISTANT_TOOLS = [
           name: BROKER_NAMES[i], stale: Boolean(b.stale), totalEUR: r2(b.totalEUR), invested: r2(b.invested), openPnl: r2(b.ppl),
           realisedResult: r2(b.result), free: r2(b.free), positions: b.positions.length,
         } : { name: BROKER_NAMES[i], connected: false }),
+        exchanges: s.exchanges.map((x) => exchangeOk(x) ? {
+          name: x.name, stale: Boolean(x.stale), at: x.at, totalEUR: r2(x.totalEUR), crypto: r2(x.totalEUR - x.freeEUR), free: r2(x.freeEUR),
+          assets: x.items.length, unpriced: x.unpriced, notRead: x.missing,
+        } : { name: x.name, error: x.error, includedInTotals: false }),
         manual: enriched().filter((a) => a.type !== 'ppr').map((a) => ({ type: a.type, name: a.name, entity: a.entity || null, value: r2(Number(a.value)), rate: a.rate ?? null })),
       };
     },
   },
   {
     name: 'get_positions',
-    description: 'Posições nas corretoras (Trading 212 e Interactive Brokers). Filtros opcionais por tipo (STOCK, ETF), setor ou ticker.',
+    description: 'Posições nas corretoras (Trading 212 e Interactive Brokers) e criptomoedas na Binance e na Kraken (tipo CRIPTO, sem lucro conhecido). Filtros opcionais por tipo (STOCK, ETF, CRIPTO), setor ou ticker. "unpriced" são ativos sem preço, fora dos totais; "failed" são exchanges que não se conseguiram ler.',
     schema: { type: 'object', properties: {
-      type: { type: 'string', description: 'STOCK ou ETF' },
+      type: { type: 'string', description: 'STOCK, ETF ou CRIPTO' },
       sector: { type: 'string', description: 'Setor, por exemplo Tecnologia' },
       ticker: { type: 'string', description: 'Ticker curto, por exemplo AAPL' },
     } },
     async run({ type, sector, ticker } = {}) {
       const eq = (a, b) => !b || String(a || '').toLowerCase() === String(b).toLowerCase();
-      const list = (await brokerPositions())
+      const s = await summary(), read = s.exchanges.filter(exchangeOk);
+      const wanted = (asset) => eq('CRIPTO', type) && !sector && eq(asset, ticker);
+      const coins = read.flatMap((x) => x.items.filter((i) => i.kind === 'cripto' && wanted(i.asset)).map((i) => ({ broker: x.name, ticker: i.asset, name: i.asset,
+        type: 'CRIPTO', sector: null, value: r2(i.value), currency: BASE_CCY, pnl: null, pnlPct: null, quantity: i.qty, inEarn: i.earnQty })));
+      const unpriced = read.flatMap((x) => x.unpriced.filter((u) => wanted(u.asset)).map((u) => ({ broker: x.name, ticker: u.asset, quantity: u.qty })));
+      const failed = s.exchanges.filter((x) => !exchangeOk(x)).map((x) => ({ broker: x.name, error: x.error }));
+      const list = brokerPositions(s)
         .filter(({ p }) => eq(p.type, type) && eq(p.sector, sector) && (eq(p.short, ticker) || eq(p.ticker, ticker)))
         .map(({ p, b, broker }) => ({ broker, ticker: p.short, name: p.name, type: p.type, sector: p.sector || null,
           value: r2(p.value), currency: b.currency, pnl: r2(p.ppl), pnlPct: p.pplPct != null ? round(p.pplPct) : null }))
+        .concat(coins)
         .sort((a, b) => (b.value || 0) - (a.value || 0));
-      return { count: list.length, positions: list };
+      return { count: list.length, positions: list, ...(unpriced.length ? { unpriced } : {}), ...(failed.length ? { failed } : {}) };
     },
   },
   {
@@ -1307,7 +1353,7 @@ const ASSISTANT_TOOLS = [
     schema: { type: 'object', properties: { year: { type: 'integer' } } },
     async run({ year } = {}) {
       const y = yearArg(year);
-      const positions = (await brokerPositions()).map(({ p, broker }) => {
+      const positions = brokerPositions(await summary()).map(({ p, broker }) => {
         const d = p.dividend || {};
         return { broker, ticker: p.short, name: p.name, value: r2(p.value), status: d.status || 'desconhecido', freq: d.freq || null, months: d.months || null };
       });
@@ -1336,7 +1382,7 @@ const ASSISTANT_TOOLS = [
   },
   {
     name: 'get_tax_year',
-    description: 'Impostos dos investimentos num ano: vendas (mais e menos-valias), dividendos e juros somados da Trading 212 e da Interactive Brokers, mais os valores introduzidos à mão na página Impostos e as entregas para PPR. "coverage" diz o que cada corretora não deu: um dado em falta não é zero, e a IBKR pode cobrir só parte do ano (avisa o utilizador). O imposto retido nos juros não é descontado na estimativa.',
+    description: 'Impostos dos investimentos num ano: vendas (mais e menos-valias), dividendos e juros somados da Trading 212 e da Interactive Brokers, mais os valores introduzidos à mão na página Impostos e as entregas para PPR. "coverage" diz o que cada corretora não deu: um dado em falta não é zero, e a IBKR pode cobrir só parte do ano (avisa o utilizador). O imposto retido nos juros não é descontado na estimativa. As vendas de cripto (Binance, Kraken) não estão incluídas.',
     schema: { type: 'object', properties: { year: { type: 'integer' } } },
     async run({ year } = {}) {
       const y = yearArg(year);
@@ -1355,7 +1401,7 @@ const ASSISTANT_TOOLS = [
           interest: { received: r2(e.interest.received), tax: r2(e.interest.tax), withheld: r2(e.interest.withheld) },
         };
       } catch (err) { brokers = { error: err.message }; }
-      return { year: y, manual, brokers, pprContributions: round(pprContribs(y)) };
+      return { year: y, manual, brokers, cryptoSalesIncluded: false, pprContributions: round(pprContribs(y)) };
     },
   },
   {
@@ -1853,7 +1899,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, publicState());
     }
     if (p === '/api/summary' && req.method === 'GET') return send(res, 200, await summary());
-    if (p === '/api/broker/refresh' && req.method === 'POST') { await getBroker(true); return send(res, 200, await summary()); }
+    if (p === '/api/broker/refresh' && req.method === 'POST') { await Promise.all([getBroker(true), getExchanges(true)]); return send(res, 200, await summary()); }
 
     if (p === '/api/assets' && req.method === 'POST') {
       const body = await readBody(req);
@@ -1980,10 +2026,11 @@ const server = http.createServer(async (req, res) => {
     // ----- Ligações às corretoras: testar e depois guardar -----
     if (p === '/api/connections/test' && req.method === 'POST') {
       const b = await readBody(req);
-      if (!BROKERS.includes(b.platform)) return send(res, 400, { error: 'corretora desconhecida' });
+      if (![...BROKERS, ...EXCHANGES].includes(b.platform)) return send(res, 400, { error: 'corretora desconhecida' });
       const cred = { platform: b.platform, key: String(b.key || '').trim(), secret: String(b.secret || '').trim(), env: b.env === 'demo' ? 'demo' : 'live' };
       if (!cred.key) return send(res, 400, { error: 'Cola a chave primeiro.' });
       if (b.platform === 'ibkr' && !cred.secret) return send(res, 400, { error: 'Falta o ID do relatório Flex.' });
+      if (EXCHANGES.includes(b.platform) && !cred.secret) return send(res, 400, { error: NO_SECRET });
       try {
         const result = await CONN_TESTS[b.platform](cred);
         for (const [id, t] of connTests) if (Date.now() - t.at > 15 * 60_000) connTests.delete(id);
@@ -2006,7 +2053,7 @@ const server = http.createServer(async (req, res) => {
       storeSecret(k);
       data.keys.push(k);
       data.activeKeys[k.platform] = k.id; // a ligação nova passa a ser a usada
-      if (BROKERS.includes(k.platform)) resetBroker();
+      resetPlatform(k.platform);
       save();
       return send(res, 200, { ...publicState(), savedId: k.id });
     }
@@ -2022,14 +2069,20 @@ const server = http.createServer(async (req, res) => {
         try { key = localUrl(key); } catch (e) { return send(res, 400, { error: e.message }); }
         if (!secret) return send(res, 400, { error: 'escolhe um modelo' });
       }
+      let tested = null;
+      if (EXCHANGES.includes(b.platform)) {
+        if (!secret) return send(res, 400, { error: NO_SECRET });
+        try { tested = await CONN_TESTS[b.platform]({ key, secret }); } catch (e) { return send(res, 400, { error: e.message }); }
+      }
       const now = new Date().toISOString();
       const k = { id: crypto.randomUUID(), platform: b.platform, label: String(b.label || '').trim().slice(0, 60) || 'Chave',
-        env: b.env === 'demo' ? 'demo' : 'live', key, secret, createdAt: now, updatedAt: now };
+        env: b.env === 'demo' ? 'demo' : 'live', key, secret, createdAt: now, updatedAt: now,
+        ...(tested ? { summary: { ...tested, at: now } } : {}) };
       storeSecret(k);
       data.keys.push(k);
       if (!activeKey(b.platform) || b.activate) data.activeKeys[b.platform] = k.id;
       if (AI_PROVIDERS.includes(b.platform) && (b.activate || !aiProvider())) data.settings.aiProvider = b.platform;
-      if (activeKey(b.platform).id === k.id) resetBroker();
+      if (activeKey(b.platform).id === k.id) resetPlatform(k.platform);
       save();
       return send(res, 200, publicState());
     }
@@ -2039,7 +2092,7 @@ const server = http.createServer(async (req, res) => {
       if (!k) return send(res, 404, { error: 'não encontrada' });
       data.activeKeys[k.platform] = k.id;
       if (AI_PROVIDERS.includes(k.platform)) data.settings.aiProvider = k.platform; // "Usar" também escolhe o modelo do assistente
-      resetBroker(); save();
+      resetPlatform(k.platform); save();
       return send(res, 200, publicState());
     }
     const kId = p.match(/^\/api\/keys\/([\w-]+)$/);
@@ -2047,6 +2100,18 @@ const server = http.createServer(async (req, res) => {
       const k = data.keys.find((x) => x.id === kId[1]);
       if (!k) return send(res, 404, { error: 'não encontrada' });
       const b = await readBody(req), before = k.key + '\n' + k.secret;
+      if (EXCHANGES.includes(k.platform)) {
+        const typed = (v) => (typeof v === 'string' ? v.trim() : '');
+        const cred = { key: typed(b.key) || k.key, secret: b.clearSecret ? '' : typed(b.secret) || k.secret };
+        if (cred.key + '\n' + cred.secret !== before) {
+          // Uma chave nova passa pelo mesmo teste de permissões antes de substituir a atual
+          if (!cred.key || !cred.secret) return send(res, 400, { error: cred.key ? NO_SECRET : 'Cola a chave primeiro.' });
+          let result;
+          try { result = await CONN_TESTS[k.platform](cred); } catch (e) { return send(res, 400, { error: e.message }); }
+          if (!data.keys.includes(k)) return send(res, 404, { error: 'não encontrada' });
+          k.summary = { ...result, at: new Date().toISOString() };
+        }
+      }
       if (typeof b.label === 'string' && b.label.trim()) k.label = b.label.trim().slice(0, 60);
       if (b.env) k.env = b.env === 'demo' ? 'demo' : 'live';
       if (typeof b.key === 'string' && b.key.trim()) {
@@ -2058,7 +2123,8 @@ const server = http.createServer(async (req, res) => {
       if (k.key) storeSecret(k);
       if (k.platform === 'ibkr' && before !== k.key + '\n' + k.secret) forgetIbkrAccount(k.id);
       k.updatedAt = new Date().toISOString();
-      if (activeKey(k.platform)?.id === k.id) resetBroker();
+      const changed = before !== k.key + '\n' + k.secret;
+      if (activeKey(k.platform)?.id === k.id && (changed || !EXCHANGES.includes(k.platform))) resetPlatform(k.platform);
       save();
       return send(res, 200, publicState());
     }
@@ -2068,7 +2134,7 @@ const server = http.createServer(async (req, res) => {
       const wasActive = activeKey(k.platform)?.id === k.id;
       dropSecret(k);
       data.keys = data.keys.filter((x) => x.id !== k.id);
-      if (wasActive) { delete data.activeKeys[k.platform]; resetBroker(); }
+      if (wasActive) { delete data.activeKeys[k.platform]; resetPlatform(k.platform); }
       save();
       return send(res, 200, publicState());
     }
