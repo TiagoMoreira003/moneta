@@ -347,6 +347,36 @@ button.lg-row.open { border-bottom-color: transparent; }
 .lg-grp b { width: 44px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 .lg-note { padding: 14px; border-radius: 12px; background: #18201c; color: var(--ink-2); font-size: 12px; line-height: 18px; }
 .lg-note-t { color: var(--ink); font-weight: 700; } .lg-note-t.warn { color: #f5b84b; }
+/* Cripto (Binance, Kraken): um cartão à parte das posições, com a tabela e a coluna das contas */
+.cr { display: flex; flex-direction: column; gap: 18px; }
+#brokerBody:not(:empty) + #cryptoBody > .cr { margin-top: 20px; }
+.cr-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px 24px; flex-wrap: wrap; }
+.cr-head .tsub { display: block; margin-top: 3px; line-height: 1.5; }
+.cr-tot { text-align: right; } .cr-tot b { display: block; font-size: 28px; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.cr .banner, .cr .hint { margin: 0; }
+.cr-body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; align-items: start; }
+.cr-t { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.cr-t th, .cr-t td { padding: 11px 0 11px 14px; border-bottom: 1px solid rgba(255,255,255,.06); text-align: right; vertical-align: top; font-weight: 400; }
+.cr-t thead th { padding-top: 0; color: var(--muted); font-size: 12px; font-weight: 600; border-bottom-color: rgba(255,255,255,.09); }
+.cr-t th:first-child { padding-left: 0; text-align: left; white-space: normal; }
+.cr-t tbody tr:last-child > * { border-bottom: 0; }
+.cr-t .tsub { display: block; margin-top: 2px; line-height: 1.45; }
+.cr-t td b { font-weight: 800; }
+.cr-t tbody th { color: var(--ink); font-size: 13px; } .cr-t .lg-n b { font-weight: 700; }
+.cr-coin { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+.cr-coin .lg-n { flex: 1; } .cr-coin .lg-n b { white-space: normal; overflow-wrap: anywhere; } .cr-q { overflow-wrap: anywhere; }
+.cr-m, .cr-t .cr-m { display: none; }
+.cr-more { align-self: flex-start; min-height: 44px; }
+.cr-side { display: flex; flex-direction: column; gap: 14px; padding: 16px; border-radius: 14px; background: #18201c; }
+.cr-side .ib-fx { margin: -6px 0 0 50px; padding: 0; }
+.cr-up { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.cr-up ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--ink-2); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.cr-up summary { min-height: 44px; display: inline-flex; align-items: center; font-weight: 700; }
+@media (max-width: 1100px) { .cr-body { grid-template-columns: minmax(0, 1fr); gap: 18px; } }
+@media (max-width: 720px) {
+  .cr { padding: 18px; } .cr-head { flex-direction: column; align-items: flex-start; } .cr-tot { text-align: left; }
+  .cr-t .cr-d { display: none; } .cr-t .cr-m { display: block; }
+}
 /* Corretoras: Todas / Trading 212 / IBKR */
 .m-only { display: none; }
 .ib-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: -6px 0 22px; padding: 0 4px; }
@@ -552,6 +582,8 @@ button.primary:disabled { opacity: .45; cursor: not-allowed; filter: grayscale(.
 .conn-row .grow { flex: 1; min-width: 0; }
 .conn-row .tname { font-weight: 700; font-size: 14px; }
 .conn-row button { padding: 5px 8px; font-size: 13px; }
+@media (max-width: 480px) { .conn-row { flex-wrap: wrap; } .conn-row .grow { flex: 1 1 calc(100% - 80px); } .conn-row button { min-height: 44px; } }
+.conn-list .key-form { margin: 0; background: #18201c; } .conn-list .key-form input { background: rgba(255,255,255,.05); }
 .conn-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pos); flex-shrink: 0; margin-right: 4px; }
 .conn-badge { padding: 3px 8px; border-radius: 999px; background: rgba(46,204,138,.14); color: #3ddc97; font-size: 11px; font-weight: 700; }
 .conn-new { width: 100%; justify-content: center; }
@@ -571,6 +603,10 @@ button.primary:disabled { opacity: .45; cursor: not-allowed; filter: grayscale(.
 .conn-opt .grow { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .conn-opt .tname { font-weight: 700; font-size: 14px; }
 .conn-opt.on { border-color: var(--accent); }
+.conn-grp { display: flex; flex-direction: column; gap: 8px; }
+.conn-grp + .conn-grp { margin-top: 8px; }
+.conn-grp > .conn-gt { color: var(--ink-2); font-size: 13px; font-weight: 700; }
+.conn-note { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid var(--hair); color: var(--ink-2); font-size: 13px; line-height: 1.5; }
 .conn-radio { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.2); flex-shrink: 0; }
 .conn-opt.on .conn-radio { border: 5px solid var(--accent); }
 .conn-steps { margin: 0; padding: 14px 14px 14px 34px; border-radius: 14px; background: #18201c; color: var(--ink-2); font-size: 13px; line-height: 1.5; }
@@ -645,6 +681,7 @@ textarea { resize: vertical; }
 .tax-foot { margin-top: 14px; }
 .tax-notes { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; }
 .tax-notes .banner { margin: 0; }
+.tax-cr { margin: 18px 0 0; }
 .tax-box .gap-note { margin-top: 4px; }
 .tax-box-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .tax-box h3 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -.02em; }
@@ -1244,7 +1281,7 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
     </nav>
     <div class="tools">
       <button class="round" id="btnPrivacy" title="Esconder valores" aria-pressed="false"></button>
-      <button class="round" id="btnRefresh" title="Atualizar as corretoras" aria-label="Atualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button>
+      <button class="round" id="btnRefresh" title="Atualizar as contas ligadas" aria-label="Atualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button>
       <button class="cta-pill" id="btnAdd" title="Adicionar ativo ou passivo"><span class="lbl">Adicionar</span></button>
       <button class="round" id="btnSettings" title="Definições" aria-label="Definições"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
@@ -1255,7 +1292,7 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 
 <div class="wrap" id="recovery" role="alert"></div>
 <main class="wrap" id="viewDash">
-  <div id="banners"><div class="banner" role="status">A carregar os teus dados das corretoras e deste computador…</div></div>
+  <div id="banners"><div class="banner" role="status">A carregar os dados das contas ligadas e deste computador…</div></div>
 
   <div class="view" id="v-visao">
 
@@ -1277,7 +1314,7 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
       <div class="mini-rows">
         <div class="mini"><span class="ic green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></span><div class="grow"><div class="ml">Ativos</div><div class="mv" id="kAssets">–</div></div></div>
         <div class="mini"><span class="ic red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg></span><div class="grow"><div class="ml">Passivos</div><div class="mv" id="kLiab">–</div></div></div>
-        <div class="mini"><span class="ic neutral"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></span><div class="grow"><div class="ml">Trading 212</div><div class="mv" id="kBroker">–</div></div></div>
+        <div class="mini"><span class="ic neutral"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></span><div class="grow"><div class="ml" id="kBrokerL">Trading 212</div><div class="mv" id="kBroker">–</div></div></div>
         <div class="mini"><span class="ic purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span><div class="grow"><div class="ml">PPR</div><div class="mv" id="kPpr">–</div></div></div>
       </div>
     </article>
@@ -1318,7 +1355,7 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
    <div class="col col-r">
     <!-- Trading 212 -->
     <article class="card b-t212">
-      <div class="ch"><div><h3>Trading 212</h3><div class="s">conta de investimento</div></div><div class="ch-r"><span id="t212Pill"></span><a class="go" href="#investimentos" aria-label="Abrir Investimentos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></a></div></div>
+      <div class="ch"><div><h3 id="t212Title">Trading 212</h3><div class="s">conta de investimento</div></div><div class="ch-r"><span id="t212Pill"></span><a class="go" href="#investimentos" aria-label="Abrir Investimentos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></a></div></div>
       <div id="t212Mini"></div>
     </article>
 
@@ -1336,6 +1373,7 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
   <div class="page-head inv-head"><div><div class="eyebrow" id="brokerMeta">Trading 212 · ações e ETFs</div><h1 class="page-title">Investimentos</h1></div>
     <div class="inv-totals" id="invTotals"></div></div>
   <div id="brokerBody"></div>
+  <div id="cryptoBody"></div>
   <div id="dvBody"></div>
   <div id="rtBody"></div>
 
@@ -1679,7 +1717,7 @@ const IB_SECTION = { positions: 'Posições abertas (Open Positions)', cashRepor
 // Erro de uma corretora: diz sempre qual é, sem repetir o nome se a mensagem já o traz
 function brokerErr(name, text) {
   const t = String(text).trim(), msg = esc(/[.!?…]$/.test(t) ? t : t + '.');
-  const named = name === 'IBKR' ? /IBKR|Interactive Brokers/i : /Trading 212/i;
+  const named = name === 'IBKR' ? /IBKR|Interactive Brokers/i : { test: (s) => s.toLowerCase().includes(name.toLowerCase()) };
   return named.test(t) ? msg : `<b>Não foi possível ler a ${name}.</b> ${msg}`;
 }
 const fmtDay = (iso) => `${Number(iso.slice(8, 10))} ${MESES[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
@@ -1704,10 +1742,14 @@ function render() {
   renderRecovery();
   // Banners
   const b = [];
-  if (!brokerList().length)
-    b.push(`<div class="banner"><div class="grow"><b>Liga a Trading 212 ou a Interactive Brokers</b> para veres os teus investimentos aqui, atualizados automaticamente.</div><button class="primary" onclick="openSettings('ligacoes')">Ligar</button></div>`);
+  const exs = exchangeList();
+  if (!brokerList().length && !exs.length)
+    b.push(`<div class="banner"><div class="grow"><b>Liga uma corretora ou uma conta de cripto</b> para veres os teus investimentos aqui, atualizados automaticamente.</div><button class="primary" onclick="openSettings('ligacoes')">Ligar</button></div>`);
   if (sum.broker && sum.broker.error && !sum.broker.stale)
     b.push(`<div class="banner err"><div class="grow">${brokerErr('Trading 212', sum.broker.error)}</div><button onclick="openSettings('ligacoes')">Rever chave</button></div>`);
+  // Sem valores guardados, o património fica sem esta parte: diz-se em todas as páginas
+  for (const x of exs) if (x.error && !x.ok)
+    b.push(`<div class="banner err" role="status"><div class="grow">${brokerErr(x.name, x.error)} Enquanto isso, o património não inclui a cripto da ${esc(x.name)}.</div><div class="banner-acts"><button type="button" onclick="rereadAll(this)">Ler outra vez</button><button type="button" onclick="openSettings('ligacoes')">Rever ligação</button></div></div>`);
   document.getElementById('banners').innerHTML = b.join('');
   if (currentView === 'objetivos') renderGoals();
 
@@ -1716,7 +1758,10 @@ function render() {
   if (!window.__firstDone) { window.__firstDone = true; countUp(document.getElementById('net'), sum.net, (v) => eur(v)); requestAnimationFrame(() => growBars(document.getElementById('v-visao'))); }
   document.getElementById('kAssets').innerHTML = eur0(sum.assetsTotal);
   document.getElementById('kLiab').innerHTML = eur0(sum.liabilities);
-  document.getElementById('kBroker').innerHTML = sum.broker && sum.broker.totalEUR ? eur0(sum.broker.totalEUR) : '–';
+  // Sem a Trading 212, esta linha mostra a cripto em vez de um traço
+  const showCr = !state.settings.t212.configured && exs.length > 0, cr = exs.filter((x) => x.ok).reduce((s, x) => s + x.total, 0);
+  document.getElementById('kBrokerL').textContent = showCr ? (exs.length > 1 ? 'Contas de cripto' : exNames(exs)) : 'Trading 212';
+  document.getElementById('kBroker').innerHTML = showCr ? (exs.some((x) => x.ok) ? eur0(cr) : '–') : sum.broker && sum.broker.totalEUR ? eur0(sum.broker.totalEUR) : '–';
   document.getElementById('kPpr').innerHTML = sum.byCat.ppr ? eur0(sum.byCat.ppr) : '–';
   const h = sum.history;
   const ref = h.length > 1 ? (h.find((x) => x.date >= daysAgo(30)) || h[0]) : null;
@@ -1751,7 +1796,9 @@ function renderDonut() {
     </div>`).join('') || '<div class="empty">Sem dados ainda.</div>';
   renderT212Mini(); renderRing(); renderNextDiv(); renderMiniAi();
   const fb = sum.broker && sum.broker.fetchedAt;
-  const syncTxt = fb ? `Trading 212 lida às ${new Date(fb).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })}` : '';
+  const exOk = fb ? [] : exchangeList().filter((x) => x.ok);
+  const syncTxt = fb ? `Trading 212 lida às ${new Date(fb).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })}`
+    : exOk.map((x) => `${x.name} lida ${ago(x.at)}`).join(' · ');
   document.getElementById('footSync').textContent = syncTxt ? syncTxt + '.' : '';
   document.getElementById('headSync').textContent = syncTxt;
   const d = new Date();
@@ -1762,6 +1809,9 @@ function renderDonut() {
 function renderT212Mini() {
   const el = document.getElementById('t212Mini'), pill = document.getElementById('t212Pill');
   const br = sum.broker;
+  const exs = state.settings.t212.configured ? [] : exchangeList();
+  document.getElementById('t212Title').textContent = exs.length ? 'Cripto' : 'Trading 212';
+  if (exs.length) { renderCryptoMini(el, pill, exs); return; } // sem a Trading 212, o cartão mostra o que está ligado
   if (!state.settings.t212.configured) {
     pill.innerHTML = '<span class="pill warn">Sem ligação</span>';
     el.innerHTML = `<div class="empty" style="padding:16px">Liga a tua conta para veres os investimentos.<br><br><button class="primary" onclick="openSettings('ligacoes')">Ligar conta</button></div>`;
@@ -1847,7 +1897,7 @@ function renderNextDiv() {
   const positions = [...new Map(list.filter((b) => b.ok).flatMap((b) => b.d.positions.map((p) => [p.isin || `${b.id}:${p.ticker}`, p]))).values()];
   const payers = positions.filter((p) => p.dividend?.status === 'paga');
   if (!payers.length) {
-    el.innerHTML = `<div class="empty" style="padding:12px">${!list.length ? 'Liga uma corretora para veres os dividendos.' : !d ? 'A ler os dividendos…' : d.error ? `Não foi possível ler os dividendos: ${esc(d.error)}` : 'Nenhuma posição paga dividendos.'}</div>${gapHtml}`;
+    el.innerHTML = `<div class="empty" style="padding:12px">${!list.length ? `${exchangeList().length ? 'Os dividendos vêm de ações e ETFs. ' : ''}Liga uma corretora para os veres.` : !d ? 'A ler os dividendos…' : d.error ? `Não foi possível ler os dividendos: ${esc(d.error)}` : 'Nenhuma posição paga dividendos.'}</div>${gapHtml}`;
     return;
   }
   const now = new Date().getMonth();
@@ -1923,6 +1973,141 @@ function brokerList() {
   }
   return out;
 }
+// ---------- Cripto: Binance e Kraken ----------
+// Fica fora de brokerList() de propósito: essa lista alimenta impostos, dividendos e rentabilidade, e aqui não há vendas nem custos.
+const ago = (at) => {
+  const m = Math.max(0, Math.round((Date.now() - new Date(at)) / 60000));
+  if (Number.isNaN(m)) return 'em data desconhecida';
+  if (m < 1) return 'agora mesmo';
+  if (m < 60) return `há ${m} min`;
+  const h = Math.round(m / 60), d = Math.round(h / 24);
+  return h < 24 ? `há ${h} h` : `há ${d} ${d === 1 ? 'dia' : 'dias'}`;
+};
+const exNames = (list) => list.map((x) => x.name).join(' e ');
+// "na Binance e na Kraken": repete o artigo em cada nome
+const exPrep = (art, list) => list.map((x) => `${art} ${esc(x.name)}`).join(' e ');
+function exchangeList() {
+  return (state?.exchanges || []).filter((id) => (state.keys || []).some((k) => k.platform === id && k.active)).map((id) => {
+    const d = (sum?.exchanges || []).find((x) => x.id === id), ok = Boolean(d && (!d.error || d.stale));
+    const total = ok ? Number(d.totalEUR) || 0 : 0, free = ok ? Number(d.freeEUR) || 0 : 0;
+    return { id, name: state.platforms[id] || d?.name || id, tile: BROKER_INFO[id]?.tile || id.slice(0, 4).toUpperCase(), ok, stale: Boolean(d?.stale), error: d?.error || null, at: d?.at,
+      total, free, crypto: total - free, items: ok ? d.items || [] : [], unpriced: ok ? d.unpriced || [] : [], missing: ok ? d.missing || [] : [] };
+  });
+}
+// Nomes das moedas mais comuns; as outras mostram só o símbolo
+const COIN_NAME = { BTC: 'Bitcoin', ETH: 'Ethereum', SOL: 'Solana', ADA: 'Cardano', XRP: 'XRP', BNB: 'BNB', DOT: 'Polkadot', DOGE: 'Dogecoin', LTC: 'Litecoin', LINK: 'Chainlink', AVAX: 'Avalanche', ATOM: 'Cosmos', USDC: 'USD Coin', USDT: 'Tether', TRX: 'TRON', XLM: 'Stellar', SHIB: 'Shiba Inu', BCH: 'Bitcoin Cash', UNI: 'Uniswap', ALGO: 'Algorand' };
+const coinName = (s) => Object.hasOwn(COIN_NAME, s) ? COIN_NAME[s] : s;
+// Quantidade com as casas que tiver, até 8, sem zeros no fim
+const fmtQty = (n) => { n = Number(n) || 0; return n > 0 && n < 1e-8 ? '< 0,00000001' : n.toLocaleString('pt-PT', { maximumFractionDigits: 8 }); };
+const qtyM = (n) => `<span class="m">${fmtQty(n)}</span>`;
+// Preços abaixo de 1 € precisam de mais casas para não aparecerem como zero
+const coinPrice = (n) => n == null || isNaN(n) ? '–' : `<span class="m">${new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR', ...(Math.abs(n) >= 1 || !n ? {} : { minimumFractionDigits: 2, maximumFractionDigits: Math.min(12, 3 - Math.floor(Math.log10(Math.abs(n)))) }) }).format(n)}</span>`;
+// Que parte da conta ficou por ler, em palavras
+const exMissing = (name, part) => part === 'funding' ? `A Moneta não conseguiu ler a carteira Funding da ${esc(name)}. O que lá tiveres não está no total.`
+  : part === 'earn' ? `A Moneta não conseguiu ler o Earn da ${esc(name)} (cripto a render). O que lá tiveres pode faltar no total.`
+  : `Uma parte da conta da ${esc(name)} ficou por ler (${esc(part)}).`;
+// A mesma moeda nas duas contas é uma só linha, com a quantidade de cada conta por baixo
+function cryptoCoins(list) {
+  const by = new Map();
+  for (const x of list) for (const i of x.items) {
+    if (i.kind === 'dinheiro') continue;
+    const sym = String(i.asset ?? '?').toUpperCase();
+    if (!by.has(sym)) by.set(sym, { sym, qty: 0, value: 0, earn: 0, parts: [] });
+    const c = by.get(sym), p = { x, qty: Number(i.qty) || 0, earn: Number(i.earnQty) || 0, price: Number(i.price) };
+    c.qty += p.qty; c.value += Number(i.value) || 0; c.earn += p.earn; c.parts.push(p);
+  }
+  for (const c of by.values()) {
+    const one = c.parts.every((p) => p.price === c.parts[0].price);
+    c.price = one ? c.parts[0].price : c.qty ? c.value / c.qty : null;
+    c.avg = !one; // preços diferentes em cada conta: mostra a média
+  }
+  return [...by.values()].sort((a, b) => b.value - a.value);
+}
+async function rereadAll(btn) {
+  const t = btn.textContent;
+  btn.disabled = true; btn.textContent = 'A ler…';
+  try { await loadAll(true); } catch (e) { btn.disabled = false; btn.textContent = t; alert(`Não foi possível ler as contas: ${e.message}`); }
+}
+// Cripto escrita à mão com uma conta ligada: pode ser a mesma. O aviso volta se mudarem os registos ou as contas.
+let crAll = false, crDupOk = '';
+try { crDupOk = localStorage.getItem('cryptoDup') || ''; } catch {}
+const manualCrypto = () => (state.assets || []).filter((a) => a.type === 'cripto' && (a.value || 0) > 0);
+const dupKey = (exs) => [...manualCrypto().map((a) => a.id), ...exs.map((x) => x.id)].sort().join('|');
+function dismissCryptoDup() {
+  crDupOk = dupKey(exchangeList());
+  try { localStorage.setItem('cryptoDup', crDupOk); } catch {}
+  renderCrypto();
+  const h = document.getElementById('crT');
+  if (h) { h.tabIndex = -1; h.style.outline = 'none'; h.focus({ preventScroll: true }); }
+}
+function toggleCoins() { crAll = !crAll; renderCrypto(); document.getElementById('crMore')?.focus(); }
+function renderCrypto() {
+  const el = document.getElementById('cryptoBody'), list = exchangeList();
+  if (!list.length) { el.innerHTML = ''; return; }
+  const ok = list.filter((x) => x.ok), failed = list.filter((x) => !x.ok && x.error), two = list.length > 1;
+  const coins = cryptoCoins(ok), crypto = ok.reduce((s, x) => s + x.crypto, 0), cash = ok.reduce((s, x) => s + x.free, 0);
+  const brokers = brokerList().length > 0, names = esc(exNames(list));
+
+  const manual = manualCrypto(), dup = manual.length && dupKey(list) !== crDupOk;
+  const notes = (dup ? `<div class="banner warn" id="crDup" role="note"><div class="grow"><b>Podes estar a contar a mesma cripto duas vezes.</b> Tens ${manual.length === 1 ? `“${esc(manual[0].name)}” (${eur0(manual[0].value)}) escrito à mão` : `${manual.length} registos de cripto escritos à mão (${eur0(manual.reduce((s, a) => s + a.value, 0))})`} e também a ligação ${exPrep('à', list)}. Se for a mesma cripto, apaga o registo. Se estiver noutra carteira, não mudes nada.</div>
+      <div class="banner-acts">${manual.length === 1 ? `<button type="button" onclick="openAsset({id:'${esc(manual[0].id)}'})">Ver o registo</button>` : `<button type="button" onclick="location.hash='poupanca'">Ver os registos</button>`}<button type="button" onclick="dismissCryptoDup()">É outra cripto</button></div></div>` : '')
+    + ok.filter((x) => x.stale).map((x) => `<div class="banner warn" role="status"><div class="grow"><b>Valores da ${esc(x.name)} guardados ${ago(x.at)}.</b> ${brokerErr(x.name, x.error || 'A última leitura falhou.').replace(/<\/?b>/g, '')}</div><button type="button" onclick="rereadAll(this)">Ler outra vez</button></div>`).join('');
+
+  const head = `<div class="cr-head"><div><h2 class="rt-t" id="crT">Cripto</h2><span class="tsub">${brokers ? `${names} · à parte dos totais das corretoras, dos dividendos e da rentabilidade` : `Saldos em euros · ${names}`}</span></div>
+    ${ok.length ? `<div class="cr-tot"><b>${eur0(crypto)}</b><span class="tsub">em cripto${cash > 0.005 ? ` · mais ${eur0(cash)} em dinheiro` : ''}</span></div>` : ''}</div>`;
+  const shell = (body) => { el.innerHTML = `<section class="card cr" aria-labelledby="crT">${head}${notes}${body}</section>`; };
+
+  if (!ok.length) {
+    const wait = list.filter((x) => !x.error);
+    return shell(wait.length ? `<div class="empty" role="status">A ler ${wait.map((x) => `a ${esc(x.name)}`).join(' e ')}…</div>`
+      : `<div class="empty">Sem dados ${exPrep('da', list)}. O motivo está no aviso ao cimo da página.</div>`);
+  }
+
+  const un = (c, p) => `${qtyM(p.qty)}${p.earn > 0 ? `, ${p.earn >= p.qty ? 'tudo' : qtyM(p.earn)} em Earn` : ''}`;
+  // Numa só conta: "0,2 em Earn". Nas duas: uma linha por conta, com o Earn de cada uma
+  const where = (c) => c.parts.length > 1 ? c.parts.map((p) => `<span class="tsub">${esc(p.x.name)}: ${un(c, p)}</span>`).join('')
+    : c.earn > 0 ? `<span class="tsub">${c.earn >= c.qty ? 'tudo' : qtyM(c.earn)} em Earn</span>` : '';
+  const price = (c) => `${c.avg ? '≈ ' : ''}${coinPrice(c.price)}`;
+  const MAX = 12, shown = crAll || coins.length <= MAX + 2 ? coins : coins.slice(0, MAX);
+  const val = (v) => v > 0 && v < 0.005 ? '<span class="m">&lt; 0,01 €</span>' : eur(v);
+  const table = coins.length ? `<table class="cr-t"><thead><tr><th scope="col">Moeda</th><th scope="col" class="cr-d">Quantidade</th><th scope="col" class="cr-d">Preço</th><th scope="col">Valor</th></tr></thead><tbody>
+      ${shown.map((c) => `<tr data-coin="${esc(c.sym)}"><th scope="row"><span class="cr-coin">${logoTile({ short: c.sym }, 'sm')}<span class="lg-n"><b>${esc(coinName(c.sym))}</b>
+          ${two || coinName(c.sym) !== c.sym ? `<span class="tsub cr-d">${esc(c.sym)}${two ? ` · ${c.parts.map((p) => esc(p.x.name)).join(' e ')}` : ''}</span>` : ''}
+          <span class="cr-m cr-q"><span class="tsub">${qtyM(c.qty)} ${esc(c.sym)}${two && c.parts.length < 2 ? ` · ${esc(c.parts[0].x.name)}` : ''}</span>${where(c)}</span></span></span></th>
+        <td class="cr-d cr-q">${qtyM(c.qty)}${where(c)}</td><td class="cr-d">${price(c)}</td>
+        <td><b>${val(c.value)}</b><span class="cr-m tsub">a ${price(c)}</span></td></tr>`).join('')}
+    </tbody></table>${coins.length > MAX + 2 ? `<button type="button" class="ghost cr-more" id="crMore" aria-expanded="${crAll}" onclick="toggleCoins()">${crAll ? 'Mostrar menos' : `Mostrar mais ${coins.length - MAX} moedas`}</button>` : ''}`
+    : `<div class="empty">${ok.some((x) => x.unpriced.length) ? 'Nenhuma das tuas moedas tem preço conhecido.' : `Não há cripto ${ok.length > 1 ? 'nestas contas' : `na ${esc(ok[0].name)}`}. Quando houver, aparece aqui na leitura seguinte.`}</div>`;
+
+  // Contas: subtotal, dinheiro e hora da última leitura de cada uma
+  const row = (x) => {
+    const fiat = x.items.filter((i) => i.kind === 'dinheiro'), foreign = fiat.some((i) => String(i.asset).toUpperCase() !== 'EUR');
+    const tone = x.ok ? (x.stale ? 'warn' : '') : x.error ? 'err' : 'none';
+    return `<div class="ib-row" data-exchange="${esc(x.id)}"><span class="ib-tag">${esc(x.tile)}</span>
+      <span class="ib-rn"><b>${esc(x.name)}</b><span class="tsub ib-ok ${tone}">${x.ok ? `Lida ${ago(x.at)}` : x.error ? 'Sem dados' : 'A ler…'}</span></span>
+      <span class="ib-rv"><b>${x.ok ? eur0(x.total) : '–'}</b>${x.ok ? `<span class="tsub">${x.free > 0.005 ? `${eur0(x.free)} em dinheiro` : 'sem dinheiro parado'}</span>` : ''}</span></div>
+      ${foreign ? `<div class="ib-fx"><span class="tsub">Dinheiro: ${fiat.map((i) => `${qtyM(Math.round(i.qty * 100) / 100)} ${esc(i.asset)}`).join(' e ')}</span></div>` : ''}`;
+  };
+  const side = `<aside class="cr-side" aria-label="Contas de cripto"><h2 class="lg-rail-t">${two ? 'Contas' : 'Conta'}</h2>${list.map(row).join('')}
+    ${two ? `<div class="ib-tot"><span>Total, com dinheiro</span><b>${eur0(crypto + cash)}</b></div>` : ''}</aside>`;
+
+  const gaps = [...failed.map((x) => `A ${esc(x.name)} não entra neste total, porque não foi possível lê-la.`), ...ok.flatMap((x) => x.missing.map((m) => exMissing(x.name, m)))];
+  const up = ok.flatMap((x) => x.unpriced.map((u) => ({ ...u, x })));
+  const upList = `<ul>${up.map((u) => `<li>${qtyM(u.qty)} ${esc(u.asset)}${two ? ` <span class="tsub">${esc(u.x.name)}</span>` : ''}</li>`).join('')}</ul>`;
+  shell(`<div class="cr-body"><div>${table}</div>${side}</div>
+    ${gaps.map((g) => `<div class="gap-note">${g}</div>`).join('')}
+    ${up.length ? `<div class="cr-up" id="crUnpriced">${up.length > 6 ? `<details><summary>${up.length} moedas sem preço, fora do total</summary>${upList}</details>` : `<b>Sem preço, fora do total</b>${upList}`}</div>` : ''}
+    ${coins.length ? '<p class="hint">A Moneta não sabe quanto pagaste por cada moeda, por isso não mostra lucro nem prejuízo.</p>' : ''}`);
+}
+// Visão geral, quando não há Trading 212: o mesmo cartão de linhas simples, com a cripto
+function renderCryptoMini(el, pill, list) {
+  const ok = list.filter((x) => x.ok), s = (f) => eur0(ok.reduce((t, x) => t + x[f], 0)), bad = list.some((x) => !x.ok && x.error);
+  pill.innerHTML = bad ? '<span class="pill neg">Erro</span>' : ok.length < list.length ? '<span class="pill">A ler…</span>' : ok.some((x) => x.stale) ? '<span class="pill warn">Em cache</span>' : '<span class="pill">Ligado</span>';
+  if (!ok.length) { el.innerHTML = `<div class="empty">${bad ? `Não foi possível ler ${exPrep('a', list)}.` : 'A ler os saldos…'}</div>`; return; }
+  const row = (t, v) => `<div class="krow"><div class="grow"><div class="kl">${t}</div></div><div class="kv">${v}</div></div>`;
+  el.innerHTML = (ok.length > 1 ? ok.map((x) => row(esc(x.name), eur0(x.total))).join('') : row(`Valor na ${esc(ok[0].name)}`, s('total')) + row('Em cripto', s('crypto'))) + row('Dinheiro livre', s('free'));
+}
+
 const ddmm = (iso) => iso ? new Date(iso + 'T12:00').toLocaleDateString('pt-PT', { day: '2-digit', month: '2-digit' }) : '';
 const ymdLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 // Dias úteis desde o extrato até hoje (sábados e domingos não contam)
@@ -2042,7 +2227,12 @@ function renderBroker() {
   // A rentabilidade é um cartão à parte: uma falha nela nunca pode esconder as posições
   try { renderReturns(); } catch (e) { console.error('[rentabilidade]', e); document.getElementById('rtBody').innerHTML = ''; }
   try { renderDividends(); } catch (e) { console.error('[dividendos]', e); document.getElementById('dvBody').innerHTML = ''; }
-  if (!list.length) { el.innerHTML = `<div class="empty">Sem corretora ligada. <a href="#" onclick="openSettings('ligacoes');return false">Adicionar uma ligação</a></div>`; meta.textContent = ''; totals.innerHTML = ''; return; }
+  try { renderCrypto(); } catch (e) { console.error('[cripto]', e); document.getElementById('cryptoBody').innerHTML = '<section class="card"><div class="empty">Não foi possível mostrar a cripto.</div></section>'; }
+  if (!list.length) {
+    const exs = exchangeList();
+    el.innerHTML = exs.length ? '' : `<div class="empty">Ainda não ligaste nenhuma corretora nem conta de cripto. <a href="#" onclick="openSettings('ligacoes');return false">Adicionar uma ligação</a></div>`;
+    meta.textContent = exs.length ? `Cripto · ${exNames(exs)}` : 'Ações, ETFs e cripto'; totals.innerHTML = ''; return;
+  }
   if (invSel !== 'all' && !list.some((b) => b.id === invSel)) invSel = 'all';
   if (list.length < 2) invSel = 'all';
   const v = invView(list), c = 'EUR';
@@ -2558,6 +2748,7 @@ function renderTax() {
       </div>
       ${yearSeg}
     </div>
+    ${exchangeList().length ? `<div class="conn-note tax-cr" role="note">As vendas de cripto ${exPrep('na', exchangeList())} não entram nesta estimativa.</div>` : ''}
     ${notes ? `<div class="tax-notes">${notes}</div>` : ''}
     ${errors.length ? `<div class="banner err" style="margin-top:18px"><div class="grow"><b>Parte do histórico não foi lida.</b> ${errors.map(esc).join(' ')}</div><button type="button" onclick="loadTaxEstimate(taxYear,true)">Ler outra vez</button></div>` : ''}
     ${missing.length ? `<div class="banner warn" style="margin-top:18px"><div class="grow"><b>A chave da Trading 212 não dá acesso a: ${missing.map((s) => SCOPE_LABEL[s] || esc(s)).join(', ')}.</b> Cria uma chave nova na Trading 212 (Definições → API) com as permissões de histórico, só de leitura, e troca-a em Ligações. Até lá, usa os campos à mão.</div><button class="primary" type="button" onclick="openSettings('ligacoes')">Ligações</button></div>` : ''}
@@ -2865,7 +3056,20 @@ const BROKER_INFO = {
   ibkr: { tile: 'IBKR', sub: 'Ações, ETFs, obrigações', link: 'https://www.interactivebrokers.com/docs/web-api/flex-web-service/introduction', linkText: 'Como criar o token Flex na IBKR',
     steps: ['No Client Portal, abre Desempenho e relatórios → Flex Queries', { text: 'Cria um relatório de atividade com estas secções:', list: [IB_SECTION.positions, IB_SECTION.cashReport, `${IB_SECTION.trades}, opção Execuções`, `${IB_SECTION.cash}, opção Detalhe`] }, 'Escolhe o formato XML e o período Últimos 365 dias, sem dividir por dia', 'Ativa o Flex Web Service e copia o token e o ID do relatório'],
     fields: [{ name: 'key', label: 'Token Flex' }, { name: 'secret', label: 'ID do relatório', plain: true }] },
+  binance: { tile: 'BIN', sub: 'Saldos de cripto, incluindo Earn', link: 'https://www.binance.com/en/my/settings/api-management', linkText: 'Abrir API Management na Binance',
+    notice: 'A Binance não tem licença na União Europeia (MiCA) e está a fechar contas em alguns países da UE. Vê os avisos na tua conta antes de a ligares.',
+    steps: ['Na Binance, abre API Management e cria uma chave gerada pelo sistema (System generated)', 'Nas permissões, deixa ligada só a leitura (Enable Reading). Negociar, levantar e transferir ficam desligados', 'Copia a chave e o segredo e cola-os abaixo. O segredo só aparece uma vez'],
+    after: 'A Moneta recusa chaves da Binance com mais permissões do que a leitura.',
+    fields: [{ name: 'key', label: 'Chave API (API Key)' }, { name: 'secret', label: 'Segredo (Secret Key)' }] },
+  kraken: { tile: 'KRK', sub: 'Saldos de cripto, incluindo Earn', link: 'https://support.kraken.com/hc/en-us/articles/360000919966-How-to-create-an-API-key', linkText: 'Como criar a chave na Kraken',
+    steps: ['Na Kraken, abre Settings → API e cria uma chave', 'Nas permissões, marca só Consultar fundos (Query Funds)', 'Copia a chave e a chave privada e cola-as abaixo'],
+    warn: '<b>Confirma as permissões na Kraken.</b> A Moneta não consegue ver o que a chave permite, por isso cabe-te deixar tudo o resto desligado.',
+    fields: [{ name: 'key', label: 'Chave API (API Key)' }, { name: 'secret', label: 'Chave privada (Private Key)' }] },
 };
+const isExchange = (pid) => (state.exchanges || []).includes(pid);
+const connPlatforms = () => [...new Set([...(state.brokers || []), ...(state.exchanges || [])])].filter((pid) => BROKER_INFO[pid]);
+// "3 posições" numa corretora, "3 moedas" numa conta de cripto
+const connCount = (pid, n) => isExchange(pid) ? `${n} ${n === 1 ? 'moeda' : 'moedas'}` : `${n} ${n === 1 ? 'posição' : 'posições'}`;
 let connW = null;      // { step, platform, label, testId, result, error, busy }
 let connSaved = null;  // id da ligação acabada de guardar (mostra "Nova")
 const brokerName = (pid) => state.platforms[pid] || pid;
@@ -2885,10 +3089,10 @@ function secretStoreHtml() {
 function renderLigacoes() {
   const el = document.getElementById('setLigacoes');
   if (connW) { el.innerHTML = connWizardHtml(); bindConnWizard(); return; }
-  const conns = state.keys.filter((k) => (state.brokers || []).includes(k.platform));
+  const conns = state.keys.filter((k) => connPlatforms().includes(k.platform));
   const saved = connSaved && conns.find((k) => k.id === connSaved);
   el.innerHTML = `
-    ${saved ? `<div class="conn-toast">✓ ${esc(brokerName(saved.platform))} ligada${saved.summary ? ` · ${saved.summary.positions} posições` : ''}</div>` : ''}
+    ${saved ? `<div class="conn-toast">✓ ${esc(brokerName(saved.platform))} ligada${saved.summary ? ` · ${connCount(saved.platform, saved.summary.positions)}` : ''}</div>` : ''}
     ${secretStoreHtml()}
     <div class="conn-list">
       ${conns.length ? conns.map((k) => `
@@ -2896,14 +3100,15 @@ function renderLigacoes() {
         ${brokerTile(k.platform)}
         <div class="grow">
           <div class="tname">${esc(k.label)}</div>
-          <div class="tsub">${esc(brokerName(k.platform))} · chave ${esc(k.hint)}${k.summary ? ` · ${k.summary.positions} posições` : ''}${k.platform === 'trading212' && k.env === 'demo' ? ' · demo' : ''}</div>
+          <div class="tsub">${esc(brokerName(k.platform))} · chave ${esc(k.hint)}${k.summary ? ` · ${connCount(k.platform, k.summary.positions)}` : ''}${k.platform === 'trading212' && k.env === 'demo' ? ' · demo' : ''}</div>
         </div>
         ${k.id === connSaved ? '<span class="conn-badge">Nova</span>' : k.active ? '<span class="conn-dot" title="Em uso"></span>' : `<button type="button" class="ghost" onclick="activateKey('${k.id}')">Usar</button>`}
+        ${isExchange(k.platform) && keyForm?.id !== k.id ? `<button type="button" class="ghost" onclick="editExchangeKey('${k.id}')" data-edit="${k.id}" aria-label="Editar ${esc(k.label)}">Editar</button>` : ''}
         <button type="button" class="ghost danger" onclick="deleteKey('${k.id}')" aria-label="Remover ${esc(k.label)}">Remover</button>
-      </div>`).join('') : '<div class="empty" style="padding:14px">Ainda não ligaste nenhuma corretora.</div>'}
+      </div>${isExchange(k.platform) && keyForm?.id === k.id ? exchangeKeyFormHtml(k) : ''}`).join('') : '<div class="empty" style="padding:14px">Ainda não ligaste nenhuma corretora nem conta de cripto.</div>'}
     </div>
     <button type="button" class="primary conn-new" onclick="connW={step:1,platform:null};connSaved=null;renderLigacoes()">+ Nova ligação</button>
-    <p class="hint">As chaves ficam só neste computador. A Moneta só lê dados; nunca envia ordens.</p>
+    <p class="hint">As chaves ficam só neste computador. A Moneta só lê dados; nunca envia ordens nem faz levantamentos.</p>
     <div class="conn-sep">Assistente</div>
     ${assistantKeysHtml()}`;
   const f = document.getElementById('fKey');
@@ -2915,36 +3120,40 @@ function connWizardHtml() {
   const w = connW, info = BROKER_INFO[w.platform];
   if (w.step === 1) return `
     <div class="conn-head"><b>Nova ligação</b><span class="tsub">1 de 3</span></div>${connProgress(1)}
-    <div class="conn-pick" role="radiogroup" aria-label="Corretora">
-      ${(state.brokers || []).map((pid) => {
+    <div class="conn-pick" role="radiogroup" aria-label="Conta a ligar">
+      ${[['Corretoras', connPlatforms().filter((p) => !isExchange(p))], ['Cripto', connPlatforms().filter(isExchange)]].filter(([, ids]) => ids.length).map(([g, ids]) => `<div class="conn-grp" role="group" aria-label="${g}"><span class="conn-gt" aria-hidden="true">${g}</span>${ids.map((pid) => {
         const has = state.keys.some((k) => k.platform === pid);
         return `<button type="button" role="radio" aria-checked="${w.platform === pid}" class="conn-opt${w.platform === pid ? ' on' : ''}" data-p="${pid}">
           ${brokerTile(pid)}<span class="grow"><span class="tname">${esc(brokerName(pid))}</span><span class="tsub">${has ? 'Já ligada · adicionar outra conta' : BROKER_INFO[pid].sub}</span></span><span class="conn-radio"></span></button>`;
-      }).join('')}
+      }).join('')}</div>`).join('')}
     </div>
     <div class="actions"><button type="button" onclick="connW=null;renderLigacoes()">Cancelar</button><span class="sp"></span>
       <button type="button" class="primary" id="connNext" ${w.platform ? '' : 'disabled'}>Continuar</button></div>`;
   if (w.step === 2) return `
     <div class="conn-head">${brokerTile(w.platform, 28)}<b>${esc(brokerName(w.platform))}</b><span class="tsub">2 de 3</span></div>${connProgress(2)}
+    ${info.notice ? `<div class="conn-note" role="note">${info.notice}</div>` : ''}
     <ol class="conn-steps">${info.steps.map((s) => `<li>${s.list ? `${esc(s.text)}<ul>${s.list.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : esc(s)}</li>`).join('')}</ol>
     <a class="conn-link" href="${info.link}" target="_blank" rel="noopener noreferrer">${info.linkText} ↗</a>
+    ${info.after ? `<div class="hint">${info.after}</div>` : ''}${info.warn ? `<div class="conn-warn" role="note">${info.warn}</div>` : ''}
     <form id="fConn" autocomplete="off">
-      ${info.fields.map((f) => `<label>${f.label}${f.optional ? ' <span class="tsub">(opcional)</span>' : ''}</label>
-        <div class="conn-field"><input name="${f.name}" type="${f.plain ? 'text' : 'password'}" value="${esc(w[f.name] || '')}" ${f.optional ? '' : 'required'}>
+      ${info.fields.map((f) => `<label for="conn-${f.name}">${f.label}${f.optional ? ' <span class="tsub">(opcional)</span>' : ''}</label>
+        <div class="conn-field"><input id="conn-${f.name}" name="${f.name}" type="${f.plain ? 'text' : 'password'}" value="${esc(w[f.name] || '')}" ${f.optional ? '' : 'required'}>
         ${navigator.clipboard?.readText ? `<button type="button" class="ghost" data-paste="${f.name}">Colar</button>` : ''}</div>`).join('')}
       ${info.env ? `<label>Conta</label><select name="env"><option value="live"${w.env === 'demo' ? '' : ' selected'}>Real</option><option value="demo"${w.env === 'demo' ? ' selected' : ''}>Demo / prática</option></select>` : ''}
-      <label>Nome <span class="tsub">(opcional)</span></label><input name="label" value="${esc(w.label || '')}" placeholder="${esc(brokerName(w.platform))} principal">
+      <label for="conn-label">Nome <span class="tsub">(opcional)</span></label><input id="conn-label" name="label" value="${esc(w.label || '')}" placeholder="${esc(brokerName(w.platform))} principal">
       ${w.error ? `<div class="conn-err" role="alert">${esc(w.error)}</div>` : ''}
       <div class="actions"><button type="button" onclick="connW.step=1;connW.error=null;renderLigacoes()">Voltar</button><span class="sp"></span>
         <button type="submit" class="primary" ${w.busy ? 'disabled' : ''}>${w.busy ? 'A testar…' : 'Testar ligação'}</button></div>
     </form>`;
-  const r = w.result;
+  const r = w.result, ex = isExchange(w.platform);
+  const exGaps = !ex ? [] : [r.unpriced ? `${r.unpriced === 1 ? 'Uma moeda não tem' : `${r.unpriced} moedas não têm`} preço conhecido. ${r.unpriced === 1 ? 'Aparece' : 'Aparecem'} em Investimentos, fora do total.` : '', ...(r.missing || []).map((m) => exMissing(brokerName(w.platform), m))].filter(Boolean);
   return `
     <div class="conn-head">${brokerTile(w.platform, 28)}<b>${esc(brokerName(w.platform))}</b><span class="tsub">3 de 3</span></div>${connProgress(3)}
-    <div class="conn-ok"><span class="conn-check">✓</span><div><b>Ligação a funcionar</b><div class="tsub">${r.account ? `Encontrámos a conta ${esc(r.account)}` : 'A chave foi aceite pela corretora'}</div></div></div>
-    <div class="conn-stats"><div><span class="tsub">Posições</span><b>${r.positions}</b></div><div><span class="tsub">Valor</span><b>${connEur(r.value)}</b></div><div><span class="tsub">Dinheiro</span><b>${connEur(r.cash)}</b></div></div>
-    <div class="conn-perm"><div><span>Ler posições e saldo</span><b class="pos">Sim</b></div><div><span>Fazer ordens</span><b>Nunca</b></div></div>
-    ${r.missing?.length ? `<div class="conn-warn" role="status"><b>Impostos e dividendos vão ficar incompletos.</b> Falta no relatório: ${r.missing.map((s) => esc(IB_SECTION[s] || s)).join(' e ')}. Podes guardar já e juntar depois no Client Portal, no mesmo relatório. O ID não muda.</div>` : ''}
+    <div class="conn-ok"><span class="conn-check">✓</span><div><b>Ligação a funcionar</b><div class="tsub">${r.account ? `Encontrámos a conta ${esc(r.account)}` : `A chave foi aceite pela ${esc(brokerName(w.platform))}`}</div></div></div>
+    <div class="conn-stats"><div><span class="tsub">${ex ? 'Moedas' : 'Posições'}</span><b>${r.positions}</b></div><div><span class="tsub">${ex ? 'Em cripto' : 'Valor'}</span><b>${connEur(r.value)}</b></div><div><span class="tsub">Dinheiro</span><b>${connEur(r.cash)}</b></div></div>
+    <div class="conn-perm"><div><span>${ex ? 'Ler saldos' : 'Ler posições e saldo'}</span><b class="pos">Sim</b></div><div><span>${ex ? 'Negociar ou levantar' : 'Fazer ordens'}</span><b>Nunca</b></div></div>
+    ${exGaps.length ? `<div class="conn-warn" role="status"><b>O total pode ficar incompleto.</b> ${exGaps.join(' ')}</div>` : ''}
+    ${!ex && r.missing?.length ? `<div class="conn-warn" role="status"><b>Impostos e dividendos vão ficar incompletos.</b> Falta no relatório: ${r.missing.map((s) => esc(IB_SECTION[s] || s)).join(' e ')}. Podes guardar já e juntar depois no Client Portal, no mesmo relatório. O ID não muda.</div>` : ''}
     ${w.error ? `<div class="conn-err" role="alert">${esc(w.error)}</div>` : ''}
     <div class="actions"><button type="button" onclick="connW.step=2;renderLigacoes()">Voltar</button><span class="sp"></span>
       <button type="button" class="primary" id="connSave" ${w.busy ? 'disabled' : ''}>${w.busy ? 'A guardar…' : 'Guardar ligação'}</button></div>`;
@@ -2952,7 +3161,12 @@ function connWizardHtml() {
 
 function bindConnWizard() {
   const el = document.getElementById('setLigacoes');
-  el.querySelectorAll('.conn-opt').forEach((b) => b.onclick = () => { connW.platform = b.dataset.p; connW.error = null; renderLigacoes(); });
+  el.querySelectorAll('.conn-opt').forEach((b) => b.onclick = () => {
+    // Outra plataforma: a chave e a conta (Real/Demo) escritas para a anterior não servem
+    connW = connW.platform === b.dataset.p ? { ...connW, error: null } : { step: 1, platform: b.dataset.p };
+    renderLigacoes();
+    el.querySelector('.conn-opt.on')?.focus();
+  });
   const next = document.getElementById('connNext');
   if (next) next.onclick = () => { connW.step = 2; renderLigacoes(); el.querySelector('input')?.focus(); };
   el.querySelectorAll('[data-paste]').forEach((b) => b.onclick = async () => {
@@ -2975,13 +3189,13 @@ function bindConnWizard() {
     connW.busy = true; renderLigacoes();
     try {
       const r = await api('/api/connections', { method: 'POST', body: { testId: connW.testId, label: connW.label } });
-      state = r; connSaved = r.savedId; connW = null; renderLigacoes(); loadAll(true).catch(() => {});
+      state = r; connSaved = r.savedId; connW = null; renderLigacoes(); if (sum) renderCrypto(); loadAll(true).catch(() => {});
     } catch (err) { Object.assign(connW, { busy: false, step: 2, error: err.message }); renderLigacoes(); }
   };
 }
 
 function assistantKeysHtml() {
-  const ai = Object.entries(state.platforms).filter(([pid]) => !(state.brokers || []).includes(pid));
+  const ai = Object.entries(state.platforms).filter(([pid]) => !(state.brokers || []).includes(pid) && !isExchange(pid));
   if (!ai.some(([pid]) => pid === 'local')) ai.push(['local', 'Modelo local']); // servidor antigo: o pedido devolve "Atualiza a Moneta"
   return ai.map(([pid, pname]) => {
     const keys = state.keys.filter((k) => k.platform === pid);
@@ -3008,6 +3222,34 @@ function assistantKeysHtml() {
       ${keyForm && keyForm.platform === pid && !keyForm.id ? keyFormHtml(pid, null) : ''}
     </div>`;
   }).join('');
+}
+// Binance e Kraken: mudar o nome ou trocar a chave. O servidor testa a chave nova antes de a guardar, por isso o erro fica no formulário.
+function editExchangeKey(id) {
+  keyForm = { platform: state.keys.find((k) => k.id === id).platform, id }; connSaved = null; renderLigacoes();
+  document.getElementById('kx-label')?.focus();
+}
+function closeExchangeKey(id) { keyForm = null; renderLigacoes(); document.querySelector(`[data-edit="${CSS.escape(id)}"]`)?.focus(); }
+function exchangeKeyFormHtml(k) {
+  return `<form class="key-form" id="fKey" autocomplete="off">
+    <div class="tname" style="margin-bottom:2px">Editar ligação</div>
+    <label for="kx-label">Nome</label><input id="kx-label" name="label" value="${esc(k.label)}" required>
+    ${BROKER_INFO[k.platform].fields.map((f) => `<label for="kx-${f.name}">${f.label}</label><input id="kx-${f.name}" name="${f.name}" type="password" autocomplete="off" aria-describedby="kx-hint">`).join('')}
+    <div class="hint" id="kx-hint">Para trocar a chave, cola as duas partes da nova. Se ficarem vazias, continua a atual.</div>
+    <div id="kx-err"></div>
+    <div class="actions" style="margin-top:14px"><span class="sp"></span>
+      <button type="button" onclick="closeExchangeKey('${k.id}')">Cancelar</button>
+      <button class="primary" type="submit">Guardar</button></div>
+  </form>`;
+}
+async function saveExchangeKey(form) {
+  const f = Object.fromEntries(new FormData(form)), { id, platform } = keyForm, btn = form.querySelector('[type="submit"]'), err = form.querySelector('#kx-err');
+  const fail = (m) => { err.innerHTML = `<div class="conn-err" role="alert">${esc(m)}</div>`; };
+  if (Boolean(f.key) !== Boolean(f.secret)) return fail('Para trocar a chave são precisas as duas partes.');
+  err.innerHTML = ''; btn.disabled = true; btn.textContent = f.key ? 'A testar…' : 'A guardar…';
+  try {
+    const st = await api(`/api/keys/${id}`, { method: 'POST', body: { platform, label: f.label, env: 'live', key: f.key, secret: f.secret } });
+    state = st; closeExchangeKey(id); loadAll(true).catch(() => {});
+  } catch (e) { btn.disabled = false; btn.textContent = 'Guardar'; fail(e.message); }
 }
 function keyFormHtml(pid, k) {
   return `
@@ -3177,6 +3419,7 @@ async function keyOp(promise) {
 }
 async function saveKey(e) {
   e.preventDefault();
+  if (isExchange(keyForm.platform)) return saveExchangeKey(e.target);
   const f = Object.fromEntries(new FormData(e.target));
   const body = { platform: keyForm.platform, label: f.label, env: f.env || 'live', key: f.key, secret: f.secret || '', activate: Boolean(f.activate) };
   const id = keyForm.id; keyForm = null;
@@ -3366,11 +3609,11 @@ let chat = []; // { role: 'user' | 'assistant', content }
 let chatBusy = false, chatSlow = false;
 // Perguntas de exemplo: saem do que a pessoa tem na Moneta e servem para quem ainda não tem nada
 function suggestions() {
-  const goal = mainGoal(), brokers = brokerList().length > 0, assets = state.assets || [], ppr = assets.some((a) => a.type === 'ppr');
+  const goal = mainGoal(), brokers = brokerList().length > 0, crypto = exchangeList().length > 0, assets = state.assets || [], ppr = assets.some((a) => a.type === 'ppr');
   return [
-    brokers || assets.length ? 'Como está o meu património e o que mudou?' : 'Por onde começo a organizar o meu dinheiro?',
+    brokers || crypto || assets.length ? 'Como está o meu património e o que mudou?' : 'Por onde começo a organizar o meu dinheiro?',
     goal ? `Como estou a avançar no objetivo “${goal.name}”?` : 'Que objetivo de poupança faz sentido definir primeiro?',
-    brokers ? 'A minha carteira está demasiado concentrada?' : 'Quanto devo ter de parte para imprevistos?',
+    brokers ? 'A minha carteira está demasiado concentrada?' : crypto ? 'Que peso tem a cripto no meu património?' : 'Quanto devo ter de parte para imprevistos?',
     ppr ? 'Quanto devo pôr no PPR até ao fim do ano?' : 'Compensa ter um PPR para pagar menos IRS?',
   ];
 }
@@ -3616,11 +3859,12 @@ function renderGoals() {
   const main = goals.find((g) => g.primary) || goals[0], rest = goals.filter((g) => g !== main);
   const v = goalNow(main), k = GOAL_KIND[main.kind] || GOAL_KIND.outro;
   const invest = [sum?.broker, sum?.ibkr].reduce((s, b) => s + (b && (!b.error || b.stale) ? Math.max(0, (b.totalEUR || 0) - (b.freeEUR ?? b.free ?? 0)) : 0), 0);
+  const coins = exchangeList().reduce((s, x) => s + Math.max(0, x.crypto), 0), all = invest + coins;
   const scen = [];
   if (v.need > 0 && main.monthly > 0) scen.push(`<div class="g-scen warn"><span class="tsub"><i style="background:#f5b84b"></i>Ao ritmo atual</span><b>${eur0(main.monthly)}/mês → ${idxLabel(v.paceEnd)}</b></div>`);
   if (v.required != null) scen.push(`<div class="g-scen"><span class="tsub"><i style="background:#3ddc97"></i>Para cumprir o prazo</span><b>${eur0(Math.ceil(v.required / 10) * 10)}/mês → ${idxLabel(v.deadline)}</b></div>`);
-  if (v.need > 0 && invest > 0 && (main.kind === 'casa' || main.kind === 'outro'))
-    scen.push(`<div class="g-scen"><span class="tsub">Contando os investimentos</span><b>${v.saved + invest >= v.target ? 'Já tens o valor' : `Faltam ${eur0(v.target - v.saved - invest)}`}</b><span class="tsub">${v.saved + invest >= v.target ? 'mas implica vender e pagar imposto' : `com ${eur0(invest)} investidos`}</span></div>`);
+  if (v.need > 0 && all > 0 && (main.kind === 'casa' || main.kind === 'outro'))
+    scen.push(`<div class="g-scen"><span class="tsub">Contando ${[invest > 0 && 'os investimentos', coins > 0 && 'a cripto'].filter(Boolean).join(' e ')}</span><b>${v.saved + all >= v.target ? 'Já tens o valor' : `Faltam ${eur0(v.target - v.saved - all)}`}</b><span class="tsub">${v.saved + all >= v.target ? `mas implica vender${invest > 0 ? ' e pagar imposto' : ''}` : `com ${eur0(all)} investidos`}</span></div>`);
   if (!main.monthly && v.need > 0 && main.kind !== 'ppr') scen.push(`<div class="g-scen"><span class="tsub">Ritmo</span><b>Indica quanto poupas por mês</b><button type="button" class="ghost" onclick="openGoal('${main.id}')">Editar</button></div>`);
   const qs = goalQuestions(main);
   el.innerHTML = moneyStrip(goals) + `
