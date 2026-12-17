@@ -33,7 +33,19 @@ const FAKE_IBKR = { broker: 'ibkr', currency: 'EUR', total: 1238, totalEUR: 1238
   cash: [{ ccy: 'EUR', amount: 150, eur: 150 }, { ccy: 'USD', amount: 420, eur: 388 }], positions: FAKE_IBKR_POSITIONS,
   statementDate: localYmd(new Date(Date.now() - 864e5)), fxDate: localYmd(new Date(Date.now() - 864e5)), fetchedAt: new Date().toISOString() };
 const FAKE_IBKR_KEY = { id: 'fake-ibkr', platform: 'ibkr', label: 'IBKR (teste)', env: 'live', hint: '••••0000', hasSecret: true, active: true, createdAt: new Date().toISOString() };
-const ALL_ROWS = FAKE_POSITIONS.length + 1; // CCC junta-se numa linha; EEE é a linha a mais
+// Binance e Kraken fictícias, com a forma de summary.exchanges. ADA está nas duas contas, com preços diferentes
+const EX_NAME = { binance: 'Binance', kraken: 'Kraken' };
+const coin = (asset, qty, price, earnQty = 0, kind = 'cripto') => ({ asset, qty, price, value: Math.round(qty * price * 100) / 100, kind, earnQty });
+const fakeEx = (id, items, extra = {}) => {
+  const sum = (f) => Math.round(items.filter(f).reduce((s, i) => s + i.value, 0) * 100) / 100;
+  return { id, name: EX_NAME[id], at: new Date(Date.now() - 3 * 6e4).toISOString(), totalEUR: sum(() => true), freeEUR: sum((i) => i.kind === 'dinheiro'), items, unpriced: [], missing: [], ...extra };
+};
+const BINANCE = fakeEx('binance', [coin('BTC', 0.01234567, 50000), coin('ADA', 1000, 0.5, 250), coin('SHIB', 1500000.5, 0.0000081), coin('EUR', 40, 1, 0, 'dinheiro')]);
+const KRAKEN = fakeEx('kraken', [coin('ADA', 500, 0.52, 500), coin('SOL', 2, 100), coin('USD', 100, 0.9, 0, 'dinheiro')]);
+const exKey = (id) => ({ id: 'fake-' + id, platform: id, label: `${EX_NAME[id]} (teste)`, env: 'live', hint: '••••0000', hasSecret: true, active: true, createdAt: new Date().toISOString(), summary: { positions: 3 } });
+const FAKE_RETURNS = { configured: true, missing: [], since: '2024-01-10', count: 3, netIn: 2500, deposited: 2500, withdrawn: 0, value: 3181.7, gain: 681.7, irr: 0.11, invested: null,
+  benchmark: { id: 'world', name: 'Mundo (VWCE)', value: 3000, gain: 500, irr: 0.08, options: [{ id: 'world', name: 'Mundo (VWCE)' }] } };
+const ALL_ROWS =FAKE_POSITIONS.length + 1; // CCC junta-se numa linha; EEE é a linha a mais
 
 // ---------- Impostos, dividendos e recuperação: respostas fictícias, com a forma que o servidor devolve ----------
 const YEAR = new Date().getFullYear();
@@ -124,7 +136,8 @@ async function validarDados({ browser, srv, size, ok, screenshots }) {
   let sc = {};
   const pub = (j) => {
     j.settings = { ...j.settings, t212: { ...(j.settings?.t212 || {}), configured: sc.t212, env: 'live' }, tax: sc.manual ? { [YEAR]: sc.manual } : {} };
-    j.keys = sc.ibkr ? [FAKE_IBKR_KEY] : [];
+    j.exchanges = ['binance', 'kraken']; j.platforms = { ...j.platforms, ...EX_NAME };
+    j.keys = [...(sc.ibkr ? [FAKE_IBKR_KEY] : []), ...(sc.exKeys || (sc.ex || []).map((x) => x.id)).map(exKey)];
     j.recovery = sc.recovery || null;
     if (sc.ai) j.aiProvider = 'gemini'; // as sugestões só aparecem com um assistente ligado
     if (sc.goals) j.goals = sc.goals;
@@ -139,7 +152,15 @@ async function validarDados({ browser, srv, size, ok, screenshots }) {
     if (sc.dismissFails) { sc.dismissFails = false; return r.fulfill({ status: 500, json: { error: 'disco cheio' } }); }
     sc.recovery = null; return r.fulfill({ json: pub(await getJson('/api/state')) });
   });
-  const summary = async (r) => r.fulfill({ json: { ...(await getJson('/api/summary')), broker: !sc.t212 ? null : sc.t212Error ? { error: sc.t212Error } : sc.brokerData || FAKE_BROKER, ibkr: sc.ibkr ? sc.ibkrData || FAKE_IBKR : null } });
+  const summary = async (r) => {
+    const s = await getJson('/api/summary'), ex = sc.ex || [], add = (f) => ex.reduce((t, x) => t + (x.items ? f(x) : 0), 0);
+    if (ex.length) { // como no servidor: a cripto em "cripto" e o dinheiro em "emergencia"
+      s.byCat = { ...s.byCat, cripto: (s.byCat?.cripto || 0) + add((x) => x.totalEUR - x.freeEUR), emergencia: (s.byCat?.emergencia || 0) + add((x) => x.freeEUR) };
+      s.assetsTotal += add((x) => x.totalEUR); s.net += add((x) => x.totalEUR);
+    }
+    return r.fulfill({ json: { ...s, broker: !sc.t212 ? null : sc.t212Error ? { error: sc.t212Error } : sc.brokerData || FAKE_BROKER, ibkr: sc.ibkr ? sc.ibkrData || FAKE_IBKR : null, exchanges: ex } });
+  };
+  await page.route('**/api/returns*', (r) => r.fulfill({ json: sc.t212 ? FAKE_RETURNS : { configured: false } }));
   await page.route('**/api/summary', summary);
   await page.route('**/api/broker/refresh', summary);
   await page.route('**/api/tax/estimate*', async (r) => { taxCalls.push(r.request().url()); if (sc.taxFails) return r.fulfill({ status: 502, json: { error: 'sem rede' } }); await sc.taxWait; return r.fulfill({ json: fakeTax(sc) }); });
@@ -412,6 +433,209 @@ async function validarDados({ browser, srv, size, ok, screenshots }) {
   await end('assistente-objetivo');
   await goTo('visao');
   await end('visao-dica');
+
+  // ---------- Cripto: Binance e Kraken ----------
+  const ONLY = { t212: false, ibkr: null, goals: [] };
+  const crRow = (s) => page.locator(`.cr-t tr[data-coin="${s}"]`);
+  const noNothing = (s) => !/Ainda não ligaste|Sem corretora|Liga uma corretora ou|Liga a tua conta|Sem ligação/.test(s);
+
+  w = at('cripto, só Binance');
+  await open('investimentos', { ...ONLY, ex: [BINANCE] });
+  t = await text('#v-investimentos');
+  ok(await page.locator('.cr-t tbody tr').count() === 3 && noNothing(t), `${w}: três moedas e nada que diga que não há contas ligadas`);
+  ok(noNothing(await text('#banners')), `${w}: sem o aviso para ligar uma conta`);
+  t = await text('.cr-t');
+  ok(/0,01234567/.test(t) && /1 ?500 ?000,5/.test(t) && !/0,012345670/.test(t), `${w}: quantidades com as casas todas, sem zeros no fim`);
+  ok(/0,0000081/.test(t), `${w}: um preço muito pequeno não aparece como zero`);
+  ok(/250 em Earn/.test(await text('.cr-t tr[data-coin="ADA"]')) && await crRow('EUR').count() === 0, `${w}: diz o que está em Earn, e o dinheiro não é uma moeda`);
+  t = await text('#cryptoBody');
+  ok(/1 ?129 ?€ em cripto · mais 40 ?€ em dinheiro/.test(t) && /Lida há \d+ min/.test(t), `${w}: total em cripto, dinheiro à parte e a hora da leitura`);
+  ok(/não mostra lucro nem prejuízo/.test(t) && !/corretoras/.test(t), `${w}: explica porque não há lucro, sem falar de corretoras`);
+  ok(await page.locator('#dvBody').innerHTML() === '' && await page.locator('#rtBody').innerHTML() === '', `${w}: sem dividendos nem rentabilidade`);
+  await end('cripto-binance');
+  await goTo('visao');
+  t = await text('#v-visao');
+  ok(noNothing(t) && await text('#t212Title') === 'Cripto' && /Valor na Binance 1 ?169/.test(t), `${w}: na Visão geral, o cartão da corretora passa a mostrar a cripto`);
+  ok(/Dinheiro livre/.test(await text('#distBars')) && /Cripto/.test(await text('#distBars')), `${w}: a Distribuição tem a cripto e o dinheiro`);
+  ok(/Os dividendos vêm de ações e ETFs/.test(await text('#nextDiv')), `${w}: o cartão de dividendos explica porque está vazio`);
+  if (size.name === 'desktop') ok(/Binance lida há \d+ min/.test(await text('#headSync')), `${w}: diz quando a Binance foi lida`);
+  await end('cripto-visao');
+  await goTo('impostos');
+  ok(/As vendas de cripto na Binance não entram nesta estimativa/.test(await text('.tax-cr')), `${w}: Impostos diz que a cripto fica de fora`);
+  await end('cripto-impostos');
+  await open('assistente', { ...ONLY, ex: [BINANCE], ai: true });
+  t = await text('.ai-sugs');
+  ok(/Que peso tem a cripto/.test(t) && /Como está o meu património/.test(t) && !/carteira/.test(t), `${w}: as sugestões falam do que a pessoa tem`);
+
+  w = at('cripto, só Kraken');
+  await open('investimentos', { ...ONLY, ex: [KRAKEN] });
+  t = await text('#cryptoBody');
+  ok(/tudo em Earn/.test(t) && /Dinheiro: 100 USD/.test(t) && /90 ?€ em dinheiro/.test(t) && !/Binance/.test(t), `${w}: Earn por inteiro, dólares com o valor em euros`);
+  await end('cripto-kraken');
+
+  w = at('cripto, nas duas');
+  await open('investimentos', { ...ONLY, ex: [BINANCE, KRAKEN] });
+  t = await text('.cr-t tr[data-coin="ADA"]');
+  ok(await crRow('ADA').count() === 1 && /1 ?500/.test(t) && /Binance: 1 ?000, 250 em Earn/.test(t) && /Kraken: 500, tudo em Earn/.test(t) && /760,00/.test(t), `${w}: a mesma moeda é uma linha, com a parte de cada conta`);
+  ok(/≈ 0,50/.test(t), `${w}: com preços diferentes, mostra a média`);
+  ok(/1 ?169/.test(await text('[data-exchange="binance"]')) && /550/.test(await text('[data-exchange="kraken"]')), `${w}: subtotal por conta`);
+  await end('cripto-duas');
+
+  w = at('cripto, com corretoras');
+  const strip = async (sel) => (await text(sel)).replace(/\d\d:\d\d/g, '').replace(/As vendas de cripto na .*? não entram nesta estimativa\. /, '');
+  const figures = async (extra) => {
+    const out = {};
+    await open('investimentos', { ...extra }); await page.locator('.rt-main').waitFor();
+    out.totais = await strip('#invTotals'); out.dividendos = await strip('#dvBody'); out.rentabilidade = await strip('#rtBody'); out.posicoes = await strip('#brokerBody');
+    await goTo('impostos'); out.impostos = await strip('#taxBody');
+    return out;
+  };
+  const bare = await figures({}), withEx = await figures({ ex: [BINANCE, KRAKEN] });
+  for (const k of Object.keys(bare)) ok(bare[k].length > 20 && bare[k] === withEx[k], `${w}: ${k} iguais com e sem cripto ligada`);
+  await goTo('investimentos');
+  ok(/à parte dos totais das corretoras/.test(await text('#cryptoBody')) && await page.locator('.ib-tab').count() === 3, `${w}: o cartão diz que é à parte, e os separadores das corretoras não mudam`);
+  await end('cripto-corretoras');
+  await goTo('visao');
+  ok(await text('#t212Title') === 'Trading 212', `${w}: com a Trading 212 ligada, o cartão da Visão geral é o dela`);
+
+  w = at('cripto, erro');
+  const XSS = '<img id="xc" src="x">';
+  await open('investimentos', { ...ONLY, ex: [{ id: 'binance', name: 'Binance', error: `Pedido recusado ${XSS}` }] });
+  t = await text('#banners');
+  ok(/Não foi possível ler a Binance/.test(t) && /Pedido recusado/.test(t) && /não inclui a cripto da Binance/.test(t) && await page.locator('#xc').count() === 0, `${w}: o aviso diz a causa e o efeito, sem interpretar HTML`);
+  ok(/Sem dados da Binance/.test(await text('#cryptoBody')) && !/0 ?€/.test(await text('#cryptoBody')), `${w}: o cartão não mostra um zero`);
+  await end('cripto-erro');
+  await goTo('visao');
+  ok(/Não foi possível ler a Binance/.test(await text('#t212Mini')), `${w}: a Visão geral também diz`);
+  await open('investimentos', { ...ONLY, ex: [{ id: 'binance', name: 'Binance', error: 'sem rede' }, KRAKEN] });
+  ok(/A Binance não entra neste total/.test(await text('#cryptoBody')) && /Sem dados/.test(await text('[data-exchange="binance"]')) && await crRow('SOL').count() === 1, `${w}: uma falha não esconde a outra conta`);
+  await end('cripto-erro-uma');
+
+  w = at('cripto, valores guardados');
+  await open('investimentos', { ...ONLY, ex: [{ ...BINANCE, stale: true, error: 'A Binance não respondeu.', at: new Date(Date.now() - 5 * 36e5).toISOString() }] });
+  t = await text('#cryptoBody');
+  ok(/Valores da Binance guardados há 5 h/.test(t) && /não respondeu/.test(t) && await page.locator('[data-exchange="binance"] .ib-ok.warn').count() === 1 && await crRow('BTC').count() === 1, `${w}: mostra os valores, a idade e o motivo`);
+  ok(!/Binance/.test(await text('#banners')), `${w}: sem aviso vermelho no topo`);
+  await page.getByRole('button', { name: 'Ler outra vez' }).focus(); await page.keyboard.press('Enter');
+  await page.waitForTimeout(250);
+  ok(await page.getByRole('button', { name: 'Ler outra vez' }).isEnabled(), `${w}: "Ler outra vez" volta a ficar ativo (teclado)`);
+  await end('cripto-guardados');
+
+  w = at('cripto, por ler');
+  await open('investimentos', { ...ONLY, exKeys: ['kraken'], ex: [] });
+  ok(/A ler a Kraken…/.test(await text('#cryptoBody')), `${w}: antes da primeira leitura diz que está a ler`);
+
+  w = at('cripto, sem preço e em falta');
+  await open('investimentos', { ...ONLY, ex: [{ ...BINANCE, unpriced: [{ asset: 'ZZZ', qty: 12.5 }, { asset: XSS, qty: 1 }], missing: ['funding', 'earn'] }] });
+  t = await text('#cryptoBody');
+  ok(/Sem preço, fora do total 12,5 ZZZ/.test(t) && await page.locator('#xc').count() === 0, `${w}: lista as moedas sem preço, sem interpretar HTML`);
+  ok(/carteira Funding da Binance.*não está no total/.test(t) && /Earn da Binance.*pode faltar/.test(t), `${w}: explica as partes por ler`);
+  await end('cripto-sem-preco');
+
+  w = at('cripto, conta vazia');
+  await open('investimentos', { ...ONLY, ex: [fakeEx('kraken', [])] });
+  ok(/Não há cripto na Kraken/.test(await text('#cryptoBody')), `${w}: diz que a conta está vazia`);
+  await end('cripto-vazia');
+
+  w = at('cripto, muitas moedas');
+  await open('investimentos', { ...ONLY, ex: [fakeEx('binance', Array.from({ length: 40 }, (_, i) => coin(`MOEDACOMPRIDA${i}`, 123456789.12345678 + i, 0.00001234)), { unpriced: Array.from({ length: 20 }, (_, i) => ({ asset: `ZZ${i}`, qty: i + 1 })) })] });
+  ok(await page.locator('.cr-t tbody tr').count() === 12, `${w}: mostra as 12 maiores`);
+  await end('cripto-muitas');
+  await page.locator('#crMore').focus(); await page.keyboard.press('Enter');
+  ok(await page.locator('.cr-t tbody tr').count() === 40 && await page.evaluate(() => document.activeElement?.id) === 'crMore', `${w}: "Mostrar mais" abre as restantes e guarda o foco`);
+
+  w = at('cripto, modo privado');
+  await open('investimentos', { ...ONLY, ex: [{ ...BINANCE, unpriced: [{ asset: 'ZZZ', qty: 12.5 }] }, KRAKEN], assets: [{ id: 'c1', type: 'cripto', name: 'Ledger (teste)', value: 900, updatedAt: new Date().toISOString() }] });
+  await page.evaluate(() => document.getElementById('btnPrivacy').click());
+  const bareNumbers = await page.evaluate(() => {
+    const c = document.getElementById('cryptoBody').cloneNode(true);
+    c.querySelectorAll('.m').forEach((m) => m.remove());
+    return c.textContent.replace(/há \d+ min/g, "").match(/\d[\d.,]*/g) || [];
+  });
+  ok(bareNumbers.length === 0 && await page.locator('#cryptoBody .m').first().evaluate((e) => getComputedStyle(e).filter !== 'none'), `${w}: esconde valores e quantidades (à vista: ${bareNumbers.join(' ') || 'nada'})`);
+  await end('cripto-privado');
+  await page.evaluate(() => document.getElementById('btnPrivacy').click());
+
+  w = at('cripto, registo à mão');
+  t = await text('#crDup');
+  ok(/mesma cripto duas vezes/.test(t) && /Ledger \(teste\)/.test(t), `${w}: avisa que pode contar duas vezes`);
+  await end('cripto-duplicada');
+  await page.getByRole('button', { name: 'Ver o registo' }).click();
+  ok(await page.locator('#dlgAsset').evaluate((d) => d.open) && await page.locator('#fAsset [name="name"]').inputValue() === 'Ledger (teste)', `${w}: "Ver o registo" abre o registo certo`);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'É outra cripto' }).focus(); await page.keyboard.press('Enter');
+  ok(await page.locator('#crDup').count() === 0 && await page.evaluate(() => document.activeElement?.id) === 'crT', `${w}: "É outra cripto" fecha o aviso e o foco segue para o cartão`);
+  await open('investimentos', { assets: [{ id: 'c1', type: 'cripto', name: 'Ledger (teste)', value: 900, updatedAt: new Date().toISOString() }] });
+  ok(await page.locator('#crDup').count() === 0 && await page.locator('.cr').count() === 0, `${w}: sem conta de cripto ligada não há aviso nem cartão`);
+
+  w = at('nada ligado');
+  await open('investimentos', ONLY);
+  ok(/corretora nem conta de cripto/.test(await text('#brokerBody')) && /Liga uma corretora ou uma conta de cripto/.test(await text('#banners')), `${w}: os textos falam das duas hipóteses`);
+
+  // Assistente de ligação das duas contas, a começar numa lista onde já está a Binance
+  w = at('ligar cripto');
+  let sent = null, reply = null;
+  await page.unroute('**/api/connections/test');
+  await page.route('**/api/connections/test', (r) => { sent = r.request().postDataJSON(); return r.fulfill({ json: reply }); });
+  const wizard = async (pid) => {
+    await page.getByRole('button', { name: '+ Nova ligação' }).click();
+    await page.locator(`.conn-opt[data-p="${pid}"]`).focus(); await page.keyboard.press('Enter');
+    await page.locator('#connNext').click();
+  };
+  const shot = async (n) => { if (screenshots) await page.screenshot({ path: path.join(OUT, `${size.name}-${n}.png`) }); };
+  await open('visao', { ...ONLY, ex: [BINANCE] });
+  await page.locator('#btnSettings').click();
+  await page.locator('#setTabs button[data-t="ligacoes"]').click();
+  t = await text('#setLigacoes');
+  ok(/Binance \(teste\)/.test(t) && /3 moedas/.test(t) && await page.getByRole('button', { name: 'Remover Binance (teste)' }).count() === 1, `${w}: a Binance aparece na lista de ligações`);
+  ok(await page.locator('#localGroup').count() === 1 && await page.locator('.set-group', { hasText: 'Kraken' }).count() === 0, `${w}: as contas de cripto não aparecem como chaves do assistente`);
+  await shot('ligacoes-cripto');
+  // Editar: o erro do servidor fica no formulário; ao guardar, o foco volta ao botão
+  let saved = null, refuse = true;
+  await page.route('**/api/keys/fake-binance', async (r) => { saved = r.request().postDataJSON(); return refuse ? r.fulfill({ status: 400, json: { error: `Esta chave faz mais do que ler ${XSS}` } }) : r.fulfill({ json: pub(await getJson('/api/state')) }); });
+  await page.getByRole('button', { name: 'Editar Binance (teste)' }).click();
+  await page.locator('#kx-key').fill('nova');
+  await page.locator('#fKey [type="submit"]').click();
+  ok(/duas partes/.test(await text('#kx-err')) && !saved, `${w}: editar com meia chave não envia nada e explica`);
+  await page.locator('#kx-secret').fill('novo');
+  await page.locator('#fKey [type="submit"]').click();
+  await page.locator('#kx-err', { hasText: 'mais do que ler' }).waitFor();
+  ok(await page.locator('#xc').count() === 0 && await page.locator('#kx-key').inputValue() === 'nova' && saved.secret === 'novo', `${w}: se a chave nova for recusada, o erro fica no formulário com o que foi escrito`);
+  await shot('editar-binance');
+  refuse = false;
+  await page.locator('#fKey [type="submit"]').click();
+  await page.locator('#fKey').waitFor({ state: 'detached' });
+  ok(await page.evaluate(() => document.activeElement?.dataset.edit) === 'fake-binance', `${w}: depois de guardar, o foco volta a "Editar"`);
+  await wizard('binance');
+  t = await text('#setLigacoes');
+  ok(/Enable Reading/.test(t) && /recusa chaves da Binance/.test(t) && /MiCA/.test(t) && !/Portugal/.test(t), `${w}: Binance com os passos, a recusa de chaves com mais permissões e o aviso`);
+  ok(await page.locator('.conn-link').getAttribute('href') === 'https://www.binance.com/en/my/settings/api-management' && await page.locator('#fConn [name="env"]').count() === 0, `${w}: Binance com a ligação certa e sem conta Demo`);
+  await shot('ligar-binance');
+  reply = { ok: false, error: `A chave pode negociar ${XSS}` };
+  await page.getByLabel('Chave API (API Key)').fill('ficticia'); await page.getByLabel('Segredo (Secret Key)').fill('ficticio');
+  await page.locator('#fConn button[type="submit"]').click();
+  await page.locator('.conn-err').waitFor();
+  ok(/A chave pode negociar/.test(await text('.conn-err')) && await page.locator('#xc').count() === 0 && sent.platform === 'binance', `${w}: mostra o erro do servidor, sem interpretar HTML`);
+  reply = { ok: true, testId: 'x', result: { positions: 3, value: 1129, cash: 40, currency: 'EUR', account: null, unpriced: 2, missing: ['funding'] } };
+  await page.locator('#fConn button[type="submit"]').click();
+  await page.locator('#connSave').waitFor();
+  t = await text('#setLigacoes');
+  ok(/aceite pela Binance/.test(t) && /2 moedas não têm preço/.test(t) && /Funding/.test(t) && /Negociar ou levantar Nunca/.test(t) && !/Impostos e dividendos/.test(t), `${w}: o resultado diz o que falta, em palavras simples`);
+  await shot('ligar-binance-resultado');
+  const inDlg = await page.locator('#dlgSettings').evaluate((d) => d.scrollWidth - d.clientWidth);
+  ok(inDlg <= 1, `${w}: a janela não tem scroll para o lado (${inDlg}px a mais)`);
+  await page.locator('#setTabs button[data-t="ligacoes"]').click();
+  await page.getByRole('button', { name: '+ Nova ligação' }).click();
+  await shot('ligar-escolha');
+  ok(/Corretoras.*Interactive Brokers.*Cripto.*Binance.*Kraken/.test(await text('.conn-pick')), `${w}: as opções estão separadas em Corretoras e Cripto`);
+  await page.locator('#setTabs button[data-t="ligacoes"]').click();
+  await wizard('kraken');
+  t = await text('#setLigacoes');
+  ok(/Consultar fundos \(Query Funds\)/.test(t) && /não consegue ver o que a chave permite/.test(t) && /support\.kraken\.com/.test(await page.locator('.conn-link').getAttribute('href')), `${w}: Kraken com a permissão certa e a responsabilidade de quem cria a chave`);
+  ok(await page.locator('#fConn [name="key"]').inputValue() === '', `${w}: a chave da outra conta não passa para esta`);
+  await shot('ligar-kraken');
+  await page.unroute('**/api/connections/test');
+  await open('visao', {});
 
   // Ligar a IBKR com um relatório incompleto: avisa, mas deixa guardar
   w = at('ligar IBKR');

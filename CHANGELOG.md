@@ -4,6 +4,17 @@ All notable changes to Moneta. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+### Features
+
+- **crypto:** connect Binance and Kraken with read-only keys. Moneta shows your coins, including Earn, with their value in euros, and adds them to your net worth.
+- **crypto:** Binance keys that can trade, withdraw or transfer are refused.
+- **assistant:** knows your exchange balances, and says that crypto sales are not in the tax estimate.
+
+### Documentation
+
+- **readme:** how to connect Binance and Kraken, and what is not covered.
+- **site:** Binance and Kraken are no longer marked as coming soon.
+
 ## [0.3.2] - 2026-12-10
 
 **To update:** run `git pull` and `npm ci`, then restart Moneta. If `git pull` complains about `package-lock.json`, run `git checkout -- package-lock.json` first.

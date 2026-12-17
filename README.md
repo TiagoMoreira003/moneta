@@ -185,6 +185,8 @@ Open **Definições → Ligações** and follow the three steps: choose, paste t
 |---|---|---|
 | **Trading 212** | An API key with read-only permissions (Account data, Portfolio, Metadata, History). No trading permissions. | Positions, cash, history |
 | **Interactive Brokers** | A Flex Web Service token and query ID. [How to create it](https://www.interactivebrokers.com/docs/web-api/flex-web-service/introduction) | Positions, cash, sales, dividends, interest (daily statement) |
+| **Binance** | A read-only API key and its secret. See [Crypto exchanges](#crypto-exchanges) | Balances and value in euros |
+| **Kraken** | An API key with only the "Query Funds" permission, and its private key. See [Crypto exchanges](#crypto-exchanges) | Balances and value in euros |
 | **Anthropic (Claude)** | An API key from console.anthropic.com | Assistant |
 | **Google Gemini** | A free API key from aistudio.google.com. On the free tier Google may use the data to improve its products. | Assistant |
 
@@ -201,14 +203,25 @@ Then enable the Flex Web Service and copy the token and the query ID. Without Tr
 
 IBKR sends one statement per day, with at most 365 days of history. Moneta keeps what it has already read, so the history grows over time. The tax page warns you when a year is only partly covered.
 
+### Crypto exchanges
+
+- **Binance:** in [API Management](https://www.binance.com/en/my/settings/api-management), create a key with only **Enable Reading** on. Moneta refuses keys that can trade, withdraw or transfer.
+- **Kraken:** [create a key](https://support.kraken.com/hc/en-us/articles/360000919966-How-to-create-an-API-key) with only **Query Funds** ticked. Moneta can't check the permissions of a Kraken key, so leave everything else off.
+
+Moneta reads balances, including coins in Earn, and shows their value in euros. Coins without a known price are listed but left out of the total. Profit and tax on crypto sales are not calculated. If an exchange can't be reached, Moneta keeps showing the last reading and says how old it is.
+
+If you already added the same crypto by hand, delete that entry, or it counts twice.
+
+Binance has no EU (MiCA) licence and has announced account closures in some EU countries. Check the notices in your account before relying on it.
+
 ## Privacy
 
 - The server listens only on `127.0.0.1` and rejects requests from other hosts. With Docker, the port is published only on `127.0.0.1`.
-- Your data is in `patrimonio.json`, in the data folder, next to the history and caches read from your brokers.
+- Your data is in `patrimonio.json`, in the data folder, next to the history and caches read from your brokers and exchanges.
 - Moneta keeps daily copies of that file in `backups/` (the last 7, without API keys). If the file is damaged, Moneta sets it aside, restores the latest copy and tells you. The copies are on the same disk, so keep your own backup of the folder somewhere else too.
 - API keys go to the system vault (Windows DPAPI, macOS Keychain, or libsecret on Linux). **Without a vault, which is always the case in Docker, they are stored in plain text in `patrimonio.json`.** Definições → Ligações shows which one is in use. Keep the folder private and don't sync it to a shared cloud drive.
 - Network requests leave your machine only to:
-  - the brokers you connect;
+  - the brokers and crypto exchanges you connect;
   - the assistant provider you choose. Each question goes with a summary of your finances;
   - frankfurter.app, for exchange rates;
   - Yahoo Finance, for the index prices in the return comparison. It receives only the symbol of the index ETF;
@@ -239,7 +252,7 @@ Moneta is a personal tool, not financial or tax advice. Tax figures are estimate
 
 ## Português
 
-**Moneta** junta o teu património num só sítio: ações, ETFs, poupanças, PPR, dívidas, impostos e objetivos. Corre no teu computador e os dados ficam num ficheiro teu.
+**Moneta** junta o teu património num só sítio: ações, ETFs, cripto, poupanças, PPR, dívidas, impostos e objetivos. Corre no teu computador e os dados ficam num ficheiro teu.
 
 **Para correr:** instala o [Node.js 20+](https://nodejs.org), depois
 
@@ -254,7 +267,7 @@ e abre **http://localhost:3210** (no Windows, depois do `npm ci`, basta abrir o 
 
 **Com Docker:** `docker compose up -d` arranca a Moneta e um assistente local, sem chaves nem configuração. Da primeira vez descarrega cerca de 8 GB. Atenção: `docker compose down -v` apaga os teus dados. Detalhes em [Docker](#docker).
 
-**Ligações:** em Definições → Ligações, cria uma chave da Trading 212 só de leitura, cola, testa e guarda. A Interactive Brokers liga-se com um relatório Flex: vê [que secções incluir](#interactive-brokers-report). Para o assistente podes usar uma chave da Anthropic ou uma chave gratuita do Google Gemini.
+**Ligações:** em Definições → Ligações, cria uma chave da Trading 212 só de leitura, cola, testa e guarda. A Interactive Brokers liga-se com um relatório Flex: vê [que secções incluir](#interactive-brokers-report). A Binance e a Kraken ligam-se com uma chave só de leitura e mostram os saldos em euros, sem lucro nem IRS das vendas de cripto: vê [como criar a chave](#crypto-exchanges). Para o assistente podes usar uma chave da Anthropic ou uma chave gratuita do Google Gemini.
 
 **Os teus dados** ficam em `%APPDATA%\Moneta` (Windows). As chaves ficam no cofre do sistema; sem cofre, como no Docker, ficam em texto simples no ficheiro de dados. Não sincronizes essa pasta com a nuvem. A Moneta guarda cópias diárias em `backups` (as últimas 7, sem chaves) e recupera a mais recente se o ficheiro se danificar.
 
