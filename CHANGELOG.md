@@ -4,6 +4,11 @@ All notable changes to Moneta. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+### Bug Fixes
+
+- **investments:** the account bar always stays on one row. On a computer, accounts that do not fit move to a "Mais" button that opens a list; on a phone the bar slides and fades where there is more.
+- **overview:** the overview shows every connected account. The "Trading 212" card is now "Corretoras", with the value, freshness and open profit of each account, and "Património líquido" lists every place your money is, adding up to your assets.
+
 ## [0.4.1] - 2026-12-17
 
 **To update:** run `git pull` and `npm ci`, then restart Moneta.
