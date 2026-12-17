@@ -217,6 +217,20 @@ h2 .acc{color:var(--accent)}
 .foot ul a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;font-weight:600;font-size:15px}
 .foot ul a:hover{color:var(--accent)}
 
+/* Opening: title written, then the text and buttons, then the screenshot (timing in main.js).
+   Colour, opacity and transform only, so nothing moves in the layout. */
+.hero{position:relative}
+.intro .hero h1{color:transparent}
+.intro .hero h1.in{color:inherit}
+.intro .hero h1.fade{transition:color .4s var(--ease)}
+::highlight(unwritten){color:transparent}
+.hero-caret{position:absolute;left:0;top:0;background:var(--accent);pointer-events:none}
+.intro .hero :is(.lead,.ctas,.hint){opacity:0}
+.intro .hero :is(.lead,.ctas,.hint).in{opacity:1;transition:opacity .3s var(--ease)}
+.intro .hero .ctas:focus-within{opacity:1;transition:none}
+.intro .shot-hero{opacity:0;transform:translateY(32px)}
+.intro .shot-hero.in{opacity:1;transform:none;transition:opacity .65s var(--ease),transform .65s var(--ease)}
+
 /* Motion: reveal + motif (only when JS is on and motion is allowed) */
 .js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
 .js .reveal.in{opacity:1;transform:none}
