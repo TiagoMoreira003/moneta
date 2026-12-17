@@ -152,13 +152,22 @@ async function validarDados({ browser, srv, size, ok, screenshots }) {
     if (sc.dismissFails) { sc.dismissFails = false; return r.fulfill({ status: 500, json: { error: 'disco cheio' } }); }
     sc.recovery = null; return r.fulfill({ json: pub(await getJson('/api/state')) });
   });
+  // O resumo, com as mesmas regras de summary() em server.js: o dinheiro livre vai para "emergencia" e uma conta sem dados não conta
   const summary = async (r) => {
-    const s = await getJson('/api/summary'), ex = sc.ex || [], add = (f) => ex.reduce((t, x) => t + (x.items ? f(x) : 0), 0);
-    if (ex.length) { // como no servidor: a cripto em "cripto" e o dinheiro em "emergencia"
-      s.byCat = { ...s.byCat, cripto: (s.byCat?.cripto || 0) + add((x) => x.totalEUR - x.freeEUR), emergencia: (s.byCat?.emergencia || 0) + add((x) => x.freeEUR) };
-      s.assetsTotal += add((x) => x.totalEUR); s.net += add((x) => x.totalEUR);
+    const s = await getJson('/api/summary'), ex = sc.ex || [], byCat = {};
+    const broker = !sc.t212 ? null : sc.t212Loading ? undefined : sc.t212Error ? { error: sc.t212Error } : sc.brokerData || FAKE_BROKER, ibkr = sc.ibkr ? sc.ibkrData || FAKE_IBKR : null;
+    const put = (k, v) => { if (v) byCat[k] = (byCat[k] || 0) + v; };
+    let assetsTotal = 0, liabilities = 0;
+    for (const a of sc.assets || (await getJson('/api/state')).assets) {
+      if (a.type === 'divida') liabilities += a.value || 0; else { assetsTotal += a.value || 0; put(a.type, a.value || 0); }
     }
-    return r.fulfill({ json: { ...s, broker: !sc.t212 ? null : sc.t212Error ? { error: sc.t212Error } : sc.brokerData || FAKE_BROKER, ibkr: sc.ibkr ? sc.ibkrData || FAKE_IBKR : null, exchanges: ex } });
+    for (const b of [broker, ibkr]) if (b && (!b.error || b.stale)) {
+      const pos = b.positions.reduce((t, p) => t + p.value, 0);
+      put('emergencia', b.freeEUR); assetsTotal += b.totalEUR;
+      for (const p of b.positions) put(p.type === 'ETF' ? 'etf' : 'acoes', p.value / pos * (b.totalEUR - b.freeEUR));
+    }
+    for (const x of ex) if (x.items) { put('cripto', x.totalEUR - x.freeEUR); put('emergencia', x.freeEUR); assetsTotal += x.totalEUR; }
+    return r.fulfill({ json: { ...s, assetsTotal, liabilities, net: assetsTotal - liabilities, byCat, broker, ibkr, exchanges: ex } });
   };
   await page.route('**/api/returns*', (r) => r.fulfill({ json: sc.t212 ? FAKE_RETURNS : { configured: false } }));
   await page.route('**/api/summary', summary);
@@ -476,7 +485,111 @@ async function validarDados({ browser, srv, size, ok, screenshots }) {
   ok(/Custo médio por saber/.test(t) && /Dividendos Não paga/.test(t) && /não entram na estimativa de impostos/.test(t) && !/28%|anexo J|lote/.test(t), `${w}: custo por saber, não paga dividendos e sem a frase dos 28%`);
   await end('corretoras-quatro');
   ok(await page.evaluate(() => [...document.querySelectorAll('.ib-tab')].every((b) => b.getBoundingClientRect().height >= 44 && b.scrollWidth <= b.clientWidth + 1)), `${w}: nenhum separador cortado, todos com 44 px`);
-  if (!size.isMobile) ok(await page.evaluate(() => { const b = document.querySelector('.ib-tabs'); return b.scrollWidth <= b.clientWidth + 1; }), `${w}: os cinco separadores cabem a 1440`);
+  // A barra de contas: sempre uma linha, e cada conta à vista ou na lista "Mais N"
+  const bar = () => page.evaluate(() => {
+    const R = (e) => e.getBoundingClientRect(), box = document.querySelector('.ib-box'), strip = box.querySelector('.ib-tabs'), more = box.querySelector('.ib-more'), b = R(box);
+    const tabs = [...strip.children], seen = tabs.filter((t) => !t.hidden), on = strip.querySelector('.on'), pills = [...seen, ...(more.hidden ? [] : [more])];
+    const listed = [...box.querySelectorAll('.ib-mi')].map((x) => x.dataset.pick), slide = box.classList.contains('slide');
+    return { slide, more: !more.hidden, n: seen.length, rows: new Set(pills.map((t) => Math.round(R(t).top))).size, box: b.right - R(document.getElementById('ibWidth')).right, all: !seen.length || seen[0].dataset.broker === 'all',
+      lost: tabs.filter((t) => t.hidden !== listed.includes(t.dataset.broker) && !more.hidden).length + (more.hidden ? tabs.length - seen.length : 0),
+      cut: pills.filter((t) => t.scrollWidth > t.clientWidth + 1 || (!slide && (R(t).left < b.left || R(t).right > b.right + .5))).length,
+      on: R(on).left >= R(strip).left - 1 && R(on).right <= R(strip).right + 1 && !on.hidden,
+      fade: [strip.classList.contains('more-l'), strip.classList.contains('more-r')], x: strip.scrollLeft, max: strip.scrollWidth - strip.clientWidth, low: pills.filter((t) => R(t).height < 44).length };
+  });
+  const RICH = { ...FAKE_BROKER, total: 1234567, totalEUR: 1234567 };
+  for (const [n, data] of [[3, {}], [4, { ex: [KRAKEN] }], [5, { ex: [BINANCE, KRAKEN] }], [5, { ex: [BINANCE, KRAKEN], brokerData: RICH }]]) {
+    await open('investimentos', data);
+    const bad = [], mores = [];
+    for (const sel of await page.$$eval('.ib-tab', (ts) => ts.map((x) => x.dataset.broker))) {
+      for (const px of size.isMobile ? [360, 375] : [720, 768, 820, 900, 1000, 1100, 1101, 1240, 1440, 560]) {
+        await page.setViewportSize({ width: px, height: size.height });
+        await page.evaluate((s) => setInvSel(s), sel);
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+        const b = await bar();
+        if (b.more) mores.push(px);
+        if (b.rows !== 1 || b.box > 1 || !b.all || b.lost || b.cut || !b.on || b.low || (!size.isMobile && b.slide) || (size.isMobile && !b.slide)) bad.push(`${sel} a ${px}: ${JSON.stringify(b)}`);
+      }
+    }
+    ok(!bad.length, `${w}: barra com ${n} separadores${data.brokerData ? ' e valores grandes' : ''}, uma linha, nada cortado, tudo alcançável (${bad.slice(0, 2).join(' | ') || `"Mais" a ${[...new Set(mores)].join(', ') || 'nenhuma largura'}`})`);
+    if (n === 5 && !size.isMobile) ok(mores.length > 0, `${w}: com pouco espaço aparece o botão "Mais"`);
+  }
+  await page.setViewportSize({ width: size.width, height: size.height });
+  if (size.isMobile) {
+    // Há mais à direita: a conta seguinte vê-se cortada a meio do texto, com pelo menos 28 px do nome
+    const peeks = [];
+    for (const data of [{}, { ex: [KRAKEN] }, { ex: [BINANCE, KRAKEN] }, { ex: [BINANCE, KRAKEN], brokerData: RICH }]) {
+      await open('investimentos', data);
+      for (const px of [320, 360, 375, 390, 412, 600, 700]) {
+        await page.setViewportSize({ width: px, height: size.height });
+        for (const sel of await page.$$eval('.ib-tab', (ts) => ts.map((x) => x.dataset.broker))) {
+          await page.evaluate((s) => setInvSel(s), sel);
+          await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+          const b = await bar(), p = await page.evaluate(() => {
+            const strip = document.querySelector('.ib-tabs'), x = strip.scrollLeft, end = strip.getBoundingClientRect().right;
+            const box = (e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
+            strip.scrollLeft = 0;
+            const t = [...strip.children].find((e) => e.getBoundingClientRect().right > end + 1);
+            const n = t && box(t.querySelector('.ib-n')), s = t && box(t.querySelector('.ib-s'));
+            strip.scrollLeft = x;
+            return t ? { seen: Math.min(end, n.right) - n.left, hidden: Math.max(n.right, s.right) - end } : null;
+          });
+          if (b.rows !== 1 || !b.on || b.low || b.box > 1 || (b.max > 1) !== Boolean(p) || (p && (p.seen < 28 || p.hidden < 8))) peeks.push(`${b.n} a ${px}, ${sel}: ${JSON.stringify({ ...p, ...b })}`);
+          if (screenshots && px === 600 && b.n === 5 && sel === 'all' && !data.brokerData) await page.screenshot({ path: path.join(OUT, 'telemovel-barra-600.png') });
+        }
+      }
+    }
+    ok(!peeks.length, `${w}: ao deslizar, a conta seguinte vê-se a meio, de 320 a 700 px (${peeks.slice(0, 3).join(' | ') || 'sempre'})`);
+    await page.setViewportSize({ width: size.width, height: size.height });
+    await open('investimentos', { ex: [BINANCE, KRAKEN] });
+    let b = await bar();
+    ok(b.max > 50 && !b.fade[0] && b.fade[1] && await page.locator('.ib-tabs').evaluate((e) => getComputedStyle(e).maskImage.includes('24px')), `${w}: no telemóvel a barra desliza e esbate do lado onde há mais`);
+    if (screenshots) await page.screenshot({ path: path.join(OUT, 'telemovel-barra-inicio.png') });
+    await page.locator('.ib-tabs').evaluate((e) => { e.scrollLeft = 90; }); await page.waitForTimeout(80);
+    await page.evaluate(() => renderBroker()); b = await bar();
+    ok(Math.abs(b.x - 90) < 2 && b.fade[0] && b.fade[1], `${w}: uma leitura nova não mexe na posição (${b.x})`);
+    await page.locator('.ib-tabs').evaluate((e) => { e.scrollLeft = 9999; }); await page.waitForTimeout(80);
+    b = await bar(); ok(b.fade[0] && !b.fade[1], `${w}: no fim não há esbatido`);
+    await tab('binance').tap(); b = await bar();
+    ok(b.on && await tab('binance').getAttribute('aria-selected') === 'true', `${w}: o escolhido fica inteiro`);
+    if (screenshots) await page.screenshot({ path: path.join(OUT, 'telemovel-barra-escolhida.png') });
+  } else {
+    const NARROW = { width: 560, height: size.height }, more = page.locator('.ib-more'), menu = page.locator('.ib-menu');
+    await page.setViewportSize(NARROW);
+    await open('investimentos', { ex: [BINANCE, KRAKEN] });
+    ok(/^Mais 2 1 ?719 €/.test(await text('.ib-more')) && await page.locator('[role="tablist"] .ib-more').count() === 0 && await more.getAttribute('aria-expanded') === 'false', `${w}: "Mais 2" com a soma, fora da lista de separadores`);
+    await more.click();
+    ok(await more.getAttribute('aria-expanded') === 'true' && /^Binance Atualizado há \d+ min 1 ?169 € Kraken Atualizado há \d+ min 550 €$/.test(await text('.ib-menu')), `${w}: a lista tem nome, frescura e valor`);
+    ok(await page.evaluate(() => { const m = document.querySelector('.ib-menu').getBoundingClientRect(), b = document.querySelector('.ib-box').getBoundingClientRect();
+      return Math.abs(m.right - b.right) < 2 && m.top > b.bottom && [...document.querySelectorAll('.ib-mi')].every((i) => { const r = i.getBoundingClientRect(); return r.height >= 44 && i.contains(document.elementFromPoint(r.left + r.width / 2, r.bottom - 4)); }); }), `${w}: a lista fica por baixo do botão, alinhada à direita e por cima do resto`);
+    if (screenshots) await page.screenshot({ path: path.join(OUT, 'desktop-barra-lista.png') });
+    await page.evaluate(() => renderBroker());
+    ok(await menu.isVisible() && await page.evaluate(() => document.activeElement.dataset.pick) === 'binance', `${w}: uma leitura nova não fecha a lista`);
+    await page.keyboard.press('Escape');
+    ok(!await menu.isVisible() && await page.evaluate(() => document.activeElement.className) === 'ib-more', `${w}: Esc fecha e o foco volta ao botão`);
+    await page.keyboard.press('Enter'); await page.keyboard.press('ArrowDown');
+    ok(await page.evaluate(() => document.activeElement.dataset.pick) === 'kraken', `${w}: as setas andam na lista`);
+    await page.keyboard.press('Enter');
+    const b = await bar();
+    ok(b.on && b.more && await tab('kraken').isVisible() && !await tab('ibkr').isVisible() && await page.evaluate(() => document.activeElement.dataset.broker) === 'kraken' && /^Kraken/.test(await text('#brokerMeta')), `${w}: a conta escolhida entra na barra, no lugar da última, com o foco`);
+    if (screenshots) await page.screenshot({ path: path.join(OUT, 'desktop-barra-escolhida.png') });
+    await page.keyboard.press('ArrowLeft');
+    ok(await page.evaluate(() => document.activeElement.dataset.broker) === 't212', `${w}: as setas andam nos separadores`);
+    await more.click(); await page.locator('#brokerMeta').click();
+    ok(!await menu.isVisible(), `${w}: clicar fora fecha a lista`);
+    await page.evaluate(() => document.getElementById('btnPrivacy').click()); await more.click();
+    ok(await page.locator('.ib-more .m, .ib-mi .m').evaluateAll((es) => es.length === 3 && es.every((e) => getComputedStyle(e).filter !== 'none')), `${w}: o modo privado esconde os valores do botão e da lista`);
+    await page.evaluate(() => document.getElementById('btnPrivacy').click());
+    await page.setViewportSize({ width: 1440, height: size.height }); await page.waitForTimeout(80);
+    ok(!(await bar()).more, `${w}: ao alargar a janela, voltam todas à barra`);
+    await page.setViewportSize({ width: 500, height: size.height });
+    await open('investimentos', { ex: [{ ...BINANCE, stale: true, error: 'x' }, { id: 'kraken', name: 'Kraken', error: 'sem rede' }] });
+    ok(/^Mais 2 1 ?169 €/.test(await text('.ib-more')) && await more.locator('.ib-n.err').count() === 1 && /sem dados: Kraken; valores antigos: Binance/.test(await more.textContent()), `${w}: uma conta escondida que falhou vê-se no botão e não soma`);
+    await more.click();
+    ok(/Kraken Sem dados –$/.test(await text('.ib-menu')), `${w}: na lista, a que falhou diz "Sem dados", sem 0 €`);
+    if (screenshots) await page.screenshot({ path: path.join(OUT, 'desktop-barra-falhou.png') });
+    await page.setViewportSize({ width: size.width, height: size.height });
+  }
+  await open('investimentos', { ex: [BINANCE, KRAKEN] });
   // O último separador, com o teclado: fica à vista e com o foco
   await tab('kraken').focus(); await page.keyboard.press('Enter');
   ok(await page.evaluate(() => { const b = document.querySelector('.ib-tabs').getBoundingClientRect(), o = document.querySelector('.ib-tab.on').getBoundingClientRect(); return document.activeElement.dataset.broker === 'kraken' && o.left >= b.left - 1 && o.right <= b.right + 1; }), `${w}: o separador escolhido fica à vista e com o foco`);
@@ -488,7 +601,7 @@ async function validarDados({ browser, srv, size, ok, screenshots }) {
   ok(await page.locator('#dvBody').innerHTML() === '' && await page.locator('#rtBody').innerHTML() === '', `${w}: numa exchange não há dividendos nem rentabilidade`);
   await end('corretoras-binance');
   await goTo('visao');
-  ok(await text('#t212Title') === 'Trading 212', `${w}: com a Trading 212 ligada, o cartão da Visão geral é o dela`);
+  ok(await page.locator('#accounts .bk.sm').count() === 4, `${w}: o cartão da Visão geral tem as quatro contas`);
   await page.locator('.dvs-link').click(); await page.waitForTimeout(200);
   ok(await page.locator('#dividendos').isVisible() && await tab('all').getAttribute('aria-selected') === 'true', `${w}: "Ver calendário" volta a "Todas" se o separador era o de uma exchange`);
 
@@ -528,10 +641,10 @@ async function validarDados({ browser, srv, size, ok, screenshots }) {
   await end('cripto-binance');
   await goTo('visao');
   t = await text('#v-visao');
-  ok(noNothing(t) && await text('#t212Title') === 'Cripto' && /Valor na Binance 1 ?169/.test(t), `${w}: na Visão geral, o cartão da corretora passa a mostrar a cripto`);
+  ok(noNothing(t) && /^Binance Atualizado há \d+ min Valor da conta 1 ?169 € Em cripto 1 ?129 € Dinheiro livre 40 €$/.test(await text('#accounts')), `${w}: na Visão geral, o cartão tem o nome e os valores da Binance, sem lucro`);
   ok(/Dinheiro livre/.test(await text('#distBars')) && /Cripto/.test(await text('#distBars')), `${w}: a Distribuição tem a cripto e o dinheiro`);
   ok(/Os dividendos vêm de ações e ETFs/.test(await text('#nextDiv')), `${w}: o cartão de dividendos explica porque está vazio`);
-  if (size.name === 'desktop') ok(/Binance lida há \d+ min/.test(await text('#headSync')), `${w}: diz quando a Binance foi lida`);
+  if (size.name === 'desktop') ok(/^Binance: atualizado há \d+ min$/.test(await text('#headSync')), `${w}: diz quando a Binance foi lida`);
   await end('cripto-visao');
   await goTo('impostos');
   ok(/As vendas de cripto na Binance não entram nesta estimativa/.test(await text('.tax-cr')), `${w}: Impostos diz que a cripto fica de fora`);
@@ -566,7 +679,7 @@ async function validarDados({ browser, srv, size, ok, screenshots }) {
   ok(/Sem dados da Binance/.test(await text('#brokerBody')) && !/\d ?€/.test(await text('#v-investimentos')), `${w}: a página não mostra um zero`);
   await end('cripto-erro');
   await goTo('visao');
-  ok(/Não foi possível ler a Binance/.test(await text('#t212Mini')), `${w}: a Visão geral também diz`);
+  ok(/Não foi possível ler a Binance/.test(await text('#accounts')) && await page.getByRole('button', { name: 'Rever ligação' }).count() === 2 && !/€/.test(await text('#accounts')), `${w}: a Visão geral também diz`);
   await open('investimentos', { ex: [{ id: 'binance', name: 'Binance', error: 'sem rede' }, KRAKEN] });
   ok(await tab('binance').locator('.ib-n.err').count() === 1 && /sem dados/.test(await text('.ib-tab[data-broker="binance"]')) && !/€/.test(await text('.ib-tab[data-broker="binance"]')), `${w}: bolinha vermelha e "sem dados", sem valor`);
   ok(/^3 corretoras/.test(await text('#brokerMeta')) && /Sem dados/.test(await text('[data-account="binance"]')) && await row('c:SOL').count() === 1, `${w}: uma falha não esconde as outras contas`);
@@ -640,6 +753,130 @@ async function validarDados({ browser, srv, size, ok, screenshots }) {
   w = at('nada ligado');
   await open('investimentos', ONLY);
   ok(/corretora nem conta de cripto/.test(await text('#brokerBody')) && /Liga uma corretora ou uma conta de cripto/.test(await text('#banners')), `${w}: os textos falam das duas hipóteses`);
+
+  // ---------- Visão geral: todas as contas e todos os sítios onde há dinheiro ----------
+  const HOME = [{ id: 'a1', type: 'ppr', name: 'PPR (teste)', value: 500, contribYear: 500 }, { id: 'a2', type: 'conta', name: 'Conta A', value: 800 }, { id: 'a3', type: 'conta', name: 'Conta B', value: 200.4 },
+    { id: 'a4', type: 'emergencia', name: 'Fundo', value: 3000 }, { id: 'a5', type: 'outro', name: 'Vazio', value: 0 }, { id: 'a6', type: 'divida', name: 'Crédito', value: 150 }].map((a) => ({ ...a, updatedAt: new Date().toISOString() }));
+  const acct = (id) => page.locator(`#accounts [data-acc="${id}"]`);
+  const places = async () => (await page.locator('#places li').allInnerTexts()).map((x) => x.replace(/\s+/g, ' '));
+  // As linhas somam os Ativos (nos valores mostrados, com a margem dos arredondamentos, e ao cêntimo nos dados)
+  const addsUp = async (where) => {
+    const r = await page.evaluate(() => {
+      const n = (e) => Number(e.textContent.replace(/[^\d,-]/g, '').replace(',', '.'));
+      const shown = [...document.querySelectorAll('#places .pl-v:not(.none)')].map(n), data = moneyPlaces().reduce((s, p) => s + (p.v ?? 0), 0);
+      return { rows: shown.length, shown: shown.reduce((s, x) => s + x, 0), assets: n(document.getElementById('kAssets')), diff: Math.abs(data - sum.assetsTotal) };
+    });
+    ok(r.diff < 0.01 && Math.abs(r.shown - r.assets) <= r.rows / 2 + 0.5, `${where}: as linhas somam os Ativos (${r.shown} de ${r.assets})`);
+  };
+  // Sem scroll para o lado, nada cortado, colunas alinhadas em baixo e alvos de 44 px no telemóvel
+  const fits = async (where) => {
+    const widths = size.isMobile ? [360, 375] : [768, 1000, 1101, 1170, 1440];
+    for (const px of widths) {
+      await page.setViewportSize({ width: px, height: size.height });
+      // O gráfico da Evolução acerta o tamanho uns instantes depois da janela
+      await page.waitForFunction(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1, null, { timeout: 2000 }).catch(() => {});
+      const r = await page.evaluate(() => {
+        const cut = [...document.querySelectorAll('#accounts .bk-n, #accounts .bk-v, #accounts .bk-p, #accounts .bk-d b, #places .pl-n, #places .pl-v')].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map((e) => e.textContent);
+        const card = document.querySelector('.b-acc').getBoundingClientRect(), out = [...document.querySelectorAll('#accounts *')].filter((e) => e.getBoundingClientRect().right > card.right - 10).length;
+        const ends = [...document.querySelectorAll('.bento > .col')].map((c) => c.lastElementChild.getBoundingClientRect().bottom);
+        return { over: document.documentElement.scrollWidth - document.documentElement.clientWidth, cut, out, spread: Math.max(...ends) - Math.min(...ends),
+          small: [...document.querySelectorAll('#accounts a, #accounts button')].filter((e) => e.getBoundingClientRect().height < 44).length };
+      });
+      ok(r.over <= 1 && !r.cut.length && !r.out, `${where}: a ${px} px nada sai nem fica cortado (${r.over}px a mais; ${r.cut.join(', ') || 'nada cortado'}; ${r.out} fora do cartão)`);
+      if (px > 1100) ok(r.spread < 1.5, `${where}: a ${px} px as três colunas acabam alinhadas (${r.spread.toFixed(1)}px)`);
+      if (size.isMobile) ok(!r.small, `${where}: a ${px} px, ligações e botões com 44 px`);
+    }
+    await page.setViewportSize({ width: size.width, height: size.height });
+  };
+  const sync = () => page.locator('#headSync').evaluate((e) => e.textContent);
+  const foot = () => page.locator('#footSync').evaluate((e) => e.textContent);
+
+  w = at('visão, nenhuma conta');
+  await open('visao', { ...ONLY, assets: [] });
+  ok(/Liga uma conta/.test(await text('#accounts')) && await page.locator('#accounts button').count() === 1 && await page.locator('#places').innerHTML() === '' && await sync() === '' && await foot() === '', `${w}: convida a ligar, sem lista vazia`);
+  await fits(w); await end('visao-0-contas');
+  await open('visao', { ...ONLY, assets: HOME });
+  ok((await places()).join('|').replace(/(\d) (\d)/g, '$1$2') === 'Fundo de emergência|Contas e depósitos|PPR'.split('|').map((n, i) => `${n} ${['3000', '1000', '500'][i]} €`).join('|'), `${w}: um tipo por linha, por valor, sem zeros nem dívidas (${(await places()).join('|')})`);
+  await addsUp(w);
+
+  w = at('visão, uma conta');
+  await open('visao', { ibkr: null, assets: [HOME[0]] });
+  ok(/^Trading 212 Atualizado (agora|há \d+ min) Valor da conta 3 ?182 € Lucro em aberto \+133 € · 5,2% Dinheiro livre 507 €$/.test(await text('#accounts')), `${w}: nome, frescura e três linhas`);
+  ok(/^Trading 212: atualizado/.test(await sync()) && /^Trading 212: atualizado.*\.$/.test(await foot()), `${w}: o topo e o rodapé dizem quando foi lida`);
+  ok((await places()).length === 2 && /^Trading 212 3 ?182 €$/.test((await places())[0]), `${w}: a lista tem a conta e o PPR`);
+  await addsUp(w); await fits(w); await end('visao-1-conta');
+  await page.locator('#accounts a').focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(150);
+  ok(await page.locator('#v-investimentos').isVisible() && /^Trading 212 · /.test(await text('#brokerMeta')), `${w}: abre Investimentos`);
+
+  w = at('visão, duas contas');
+  await open('visao', { assets: HOME });
+  t = await text('#accounts');
+  ok(/^Corretoras 4 ?420 € \+143 € · 4,4% 545|^Corretoras 4 ?420 € \+143 € · 4,4% 1 ?045 € livres/.test(t) && !/cripto/.test(t), `${w}: total, lucro e dinheiro livre das duas (${t.slice(0, 60)})`);
+  ok(/Trading 212 3 ?182 €.*Lucro em aberto Dinheiro livre \+133 € · 5,2% 507 €/.test(await text('#accounts [data-acc="t212"]')) && /Interactive Brokers 1 ?238 € Extrato de ontem.*\+10 € · 1,4% 538 €/.test(await text('#accounts [data-acc="ibkr"]')), `${w}: blocos com detalhe`);
+  await addsUp(w); await fits(w); await end('visao-2-contas');
+  await acct('ibkr').focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(150);
+  ok(await tab('ibkr').getAttribute('aria-selected') === 'true' && await page.evaluate(() => location.hash === '#investimentos' && document.activeElement?.dataset.broker === 'ibkr'), `${w}: o bloco abre o separador dela, com o foco`);
+  await page.goBack(); await page.waitForTimeout(150);
+  ok(await page.locator('#v-visao').isVisible(), `${w}: "Voltar" regressa à Visão geral`);
+
+  w = at('visão, Trading 212 e Binance');
+  await open('visao', { ibkr: null, ex: [BINANCE], assets: [HOME[0]] });
+  t = await text('#accounts [data-acc="binance"]');
+  ok(/Em cripto Dinheiro livre 1 ?129 € 40 €/.test(t) && !/Lucro|por saber/.test(t) && /\+133 € · 5,2% sem cripto · 547 € livres/.test(await text('.bk-sub')), `${w}: a Binance sem lucro, e o total diz "sem cripto"`);
+  ok((await places()).some((x) => /^Binance 1 ?169 €$/.test(x)), `${w}: a Binance está na lista do património`);
+  await addsUp(w); await fits(w); await end('visao-2-contas-binance');
+
+  w = at('visão, quatro contas');
+  await open('visao', { ex: [BINANCE, KRAKEN], assets: HOME });
+  ok(await page.locator('#accounts a.bk.sm').count() === 4 && !/[+−-]\d|Lucro/.test(await text('#accounts [data-acc="binance"]') + await text('#accounts [data-acc="kraken"]')), `${w}: quatro blocos compactos, sem lucro nas exchanges`);
+  ok(/^Trading 212 3 ?182 €\|Fundo de emergência 3 ?000 €\|Interactive Brokers 1 ?238 €\|Binance 1 ?169 €\|Contas e depósitos 1 ?000 €\|Kraken 550 €\|PPR 500 €$/.test((await places()).join('|')), `${w}: sete linhas, por valor, e o fundo de emergência sem o dinheiro das corretoras`);
+  ok(await sync() === '4 contas atualizadas' && await foot() === '4 contas atualizadas.', `${w}: topo e rodapé curtos`);
+  const card = await text('.bk-tot'), plHome = (await text('.bk-sub')).match(/^\S+ € · [\d,]+%/)?.[0];
+  await addsUp(w); await fits(w); await end('visao-4-contas');
+  await acct('kraken').click(); await page.waitForTimeout(150);
+  ok(await tab('kraken').getAttribute('aria-selected') === 'true' && /^Kraken/.test(await text('#brokerMeta')), `${w}: a Kraken abre no separador dela`);
+  await tab('all').click();
+  t = await text('#invTotals');
+  ok(plHome && t.includes(plHome) && t.includes('Valor total ' + card), `${w}: o total e o lucro são os de Investimentos (${card}, ${plHome})`);
+  await page.goto('about:blank'); await page.goto(`${srv.url}/#investimentos/binance`, { waitUntil: 'networkidle' });
+  ok(await tab('binance').getAttribute('aria-selected') === 'true', `${w}: a ligação também serve num separador novo do browser`);
+
+  w = at('visão, uma conta falhou');
+  await open('visao', { ex: [{ id: 'binance', name: 'Binance', error: `sem rede ${XSS}` }, KRAKEN], assets: HOME });
+  t = await text('#accounts [data-acc="binance"]');
+  ok(/– Sem dados Não foi possível ler a Binance\. O total não a inclui\. Rever ligação/.test(t) && !/€/.test(t) && await acct('binance').locator('.ib-ok.err').count() === 1 && await page.locator('#xc').count() === 0, `${w}: diz o que se passa, sem 0 €`);
+  ok(/^Sem a Binance · /.test(await text('.bk-sub')) && (await places()).at(-1) === 'Binance sem dados' && await sync() === '3 de 4 contas atualizadas', `${w}: o total, a lista e o topo dizem que falta`);
+  await addsUp(w); await fits(w); await end('visao-conta-falhou');
+  await acct('binance').getByRole('button').click();
+  ok(await page.locator('#setLigacoes').isVisible(), `${w}: "Rever ligação" abre as Ligações`);
+  await open('visao', { t212Error: 'A chave foi recusada.', assets: [] });
+  ok(/^Só a IBKR · 538 € livres$/.test(await text('.bk-sub')), `${w}: com duas, diz qual é a única no total`);
+  await fits(w);
+
+  w = at('visão, uma conta a ler');
+  await open('visao', { ibkr: null, exKeys: ['kraken'], ex: [], assets: HOME });
+  ok(/– A ler os saldos…$/.test(await text('#accounts [data-acc="kraken"]')) && /^Falta a Kraken · /.test(await text('.bk-sub')) && (await places()).at(-1) === 'Kraken a ler…', `${w}: diz que está a ler, sem 0 €`);
+  await addsUp(w); await fits(w); await end('visao-conta-a-ler');
+  await open('visao', { ...ONLY, exKeys: ['kraken'], ex: [], assets: [] });
+  ok(/^Kraken A ler os saldos…$/.test(await text('#accounts')) && await sync() === 'Kraken: a ler…' && await foot() === 'Kraken: a ler.', `${w}: e quando é a única`);
+
+  w = at('visão, perdas e valores antigos');
+  const OLD = { ...FAKE_IBKR, statementDate: localYmd(new Date(Date.now() - 10 * 864e5)) }, LOSS = { ...FAKE_BROKER, ppl: -210, currency: 'USD', total: 3181.7 * 2, invested: 5000 };
+  await open('visao', { brokerData: LOSS, ibkrData: OLD, ex: [{ ...BINANCE, stale: true, error: 'x' }, { ...KRAKEN, missing: ['earn'], unpriced: [{ asset: 'ZZZ', qty: 1 }] }], assets: HOME });
+  ok(await acct('t212').locator('.bk-p.neg').count() === 1 && /-105 €/.test(await text('#accounts [data-acc="t212"]')) && await page.locator('.bk-p.neg').evaluate((e) => getComputedStyle(e).color) === 'rgb(255, 107, 107)', `${w}: o prejuízo a vermelho, e em euros numa conta em dólares`);
+  ok(/Ainda não chegou um extrato/.test(await text('#accounts [data-acc="ibkr"]')) && /valores guardados/.test(await text('#accounts [data-acc="binance"]')) && /Por ler: o Earn.*Uma moeda sem preço/.test(await text('#accounts [data-acc="kraken"]')) && await page.locator('#accounts .ib-ok.warn').count() === 2, `${w}: extrato antigo e valores guardados a âmbar, e o que ficou por ler`);
+  await fits(w); await end('visao-estados');
+
+  w = at('visão, modo privado');
+  await page.evaluate(() => document.getElementById('btnPrivacy').click());
+  const seen = await page.evaluate(() => ['accounts', 'places', 'kAssets', 'kLiab', 'net'].flatMap((id) => {
+    const c = document.getElementById(id).cloneNode(true);
+    c.querySelectorAll('.m, .ib-tag').forEach((m) => m.remove());
+    return c.textContent.replace(/Trading 212|há \d+ (min|h)|Extrato de \d\d\/\d\d|[\d,]+%/g, '').match(/\d[\d.,]*|€/g) || [];
+  }));
+  ok(!seen.length && await page.locator('#accounts .m, #places .m').evaluateAll((es) => es.length > 8 && es.every((e) => getComputedStyle(e).filter !== 'none')), `${w}: todos os valores dos dois cartões escondidos (à vista: ${seen.join(' ') || 'nada'})`);
+  await end('visao-privado');
+  await page.evaluate(() => document.getElementById('btnPrivacy').click());
 
   // Assistente de ligação das duas contas, a começar numa lista onde já está a Binance
   w = at('ligar cripto');
