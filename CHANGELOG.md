@@ -4,16 +4,20 @@ All notable changes to Moneta. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-17
+
+**To update:** run `git pull` and `npm ci`, then restart Moneta.
+
 ### Features
 
-- **crypto:** connect Binance and Kraken with read-only keys. Moneta shows your coins, including Earn, with their value in euros, and adds them to your net worth.
-- **crypto:** Binance keys that can trade, withdraw or transfer are refused.
-- **assistant:** knows your exchange balances, and says that crypto sales are not in the tax estimate.
+- **crypto:** connect Binance and Kraken with read-only keys. Moneta shows your coins, including Earn, with their value in euros, and adds them to your net worth. ([#22])
+- **crypto:** Binance keys that can trade, withdraw or transfer are refused. ([#22])
+- **assistant:** knows your exchange balances, and says that crypto sales are not in the tax estimate. ([#22])
 
 ### Documentation
 
-- **readme:** how to connect Binance and Kraken, and what is not covered.
-- **site:** Binance and Kraken are no longer marked as coming soon.
+- **readme:** how to connect Binance and Kraken, and what is not covered. ([#22])
+- **site:** Binance and Kraken are no longer marked as coming soon. ([#22])
 
 ## [0.3.2] - 2026-12-10
 
@@ -91,7 +95,8 @@ All notable changes to Moneta. The format follows [Keep a Changelog](https://kee
 
 First release: net worth, Trading 212 investments, tax estimate, PPR, goals, assistant and resources, in a local app.
 
-[Unreleased]: https://github.com/TiagoMoreira003/moneta/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/TiagoMoreira003/moneta/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/TiagoMoreira003/moneta/compare/v0.3.2...v0.4.0
 [0.3.2]: https://github.com/TiagoMoreira003/moneta/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/TiagoMoreira003/moneta/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/TiagoMoreira003/moneta/compare/v0.2.0...v0.3.0
@@ -110,3 +115,4 @@ First release: net worth, Trading 212 investments, tax estimate, PPR, goals, ass
 [#16]: https://github.com/TiagoMoreira003/moneta/pull/16
 [#18]: https://github.com/TiagoMoreira003/moneta/pull/18
 [#20]: https://github.com/TiagoMoreira003/moneta/pull/20
+[#22]: https://github.com/TiagoMoreira003/moneta/pull/22
