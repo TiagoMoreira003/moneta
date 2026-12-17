@@ -20,7 +20,15 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="styles.css">
-<script>if("IntersectionObserver"in window)document.documentElement.classList.add("js")</script>
+<script>
+// "js" arms the reveals, "intro" hides the hero for its opening. main.js clears the timer; if it never runs, everything shows.
+if("IntersectionObserver"in window){
+  const c=document.documentElement.classList;
+  c.add("js");
+  if(!location.hash&&!matchMedia("(prefers-reduced-motion: reduce)").matches)c.add("intro");
+  window.showAll=setTimeout(()=>c.remove("js","intro"),2000);
+}
+</script>
 <script src="main.js" defer></script>
 </head>
 <body>
@@ -60,7 +68,7 @@
   <p class="hint">Um comando: <code>docker compose up</code></p>
 </section>
 
-<div class="shot-hero wrap reveal">
+<div class="shot-hero wrap">
   <figure class="browser">
     <div class="browser-bar" aria-hidden="true"><i></i><i></i><i></i><span>localhost:3210</span></div>
     <img src="assets/overview.png" width="1440" height="1075" fetchpriority="high"

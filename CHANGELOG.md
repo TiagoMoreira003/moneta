@@ -4,6 +4,10 @@ All notable changes to Moneta. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+### Features
+
+- **site:** a short opening on the website: the title is written, then the net worth screenshot rises into place. It is skipped with reduced motion.
+
 ## [0.3.2] - 2026-12-10
 
 **To update:** run `git pull` and `npm ci`, then restart Moneta. If `git pull` complains about `package-lock.json`, run `git checkout -- package-lock.json` first.
