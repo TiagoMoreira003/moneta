@@ -7,6 +7,7 @@ const path = require('path');
 const crypto = require('crypto');
 const calc = require('./lib/calc');
 const cripto = require('./lib/cripto');
+const { recordDay } = require('./lib/history');
 const ibkrReport = require('./lib/ibkr');
 const localllm = require('./lib/localllm');
 const secrets = require('./lib/secrets');
@@ -859,12 +860,8 @@ async function summary() {
   // Guarda uma fotografia diária (substitui a de hoje)
   const today = new Date().toISOString().slice(0, 10);
   const snap = { date: today, net: round(net), assets: round(assetsTotal), liabilities: round(liabilities), byCat: mapRound(byCat) };
-  const last = data.history[data.history.length - 1];
-  // Uma exchange ligada que ainda não se conseguiu ler faria o gráfico descer sem razão: hoje fica sem fotografia
-  if (exchanges.every(exchangeOk)) {
-    if (last && last.date === today) data.history[data.history.length - 1] = snap;
-    else data.history.push(snap);
-  }
+  // Uma conta ligada sem leitura utilizável faria o gráfico descer sem razão: não se grava, e a fotografia que já houver de hoje fica
+  recordDay(data.history, snap, { brokers: [broker, ibkr], exchanges });
   recordGoalHistory(); // e o valor de cada objetivo nesse dia
   save();
 
